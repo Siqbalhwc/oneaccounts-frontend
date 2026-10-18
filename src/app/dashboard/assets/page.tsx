@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import PremiumGuard from "@/components/PremiumGuard"
 import { generateAssetRegisterPDF } from "@/lib/pdf/assetRegisterPDF"
 
@@ -302,8 +303,10 @@ function AssetsContent() {
         <div className="oa-list-actions">
           <button className="oa-btn" onClick={fetchAssets} title="Refresh list"><RefreshCw size={14} /> Refresh</button>
           <button className="oa-btn" onClick={async () => {
+            const contact = await getCompanyContact(contextCompanyId)
             const pdfData = {
               companyName: companyName || "OneAccounts",
+              ...contact,
               companyTagline: companyTagline || "",
               logoUrl: logoUrl || null,
               asOfDate: new Date().toLocaleDateString("en-PK", { year:"numeric", month:"long", day:"numeric" }),

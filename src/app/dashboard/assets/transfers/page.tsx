@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function TransferHistoryPage() {
   const router = useRouter()
@@ -14,6 +16,7 @@ export default function TransferHistoryPage() {
   const [transfers, setTransfers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -32,18 +35,19 @@ export default function TransferHistoryPage() {
     })
   }, [])
 
-  const exportPDF = () => {
-    const doc = new jsPDF({ orientation: "landscape" })
-    doc.setFontSize(14)
-    doc.text("Asset Transfer History", 14, 20)
-    const head = [["Asset", "Transfer Date", "From Location", "To Location"]]
-    const body = transfers.map(t => [
-      `${t.assets?.name} (${t.assets?.asset_no})`,
-      t.transfer_date,
-      t.from_location?.name || "—",
-      t.to_location?.name || "—",
-    ])
-    autoTable(doc, { head, body, startY: 30, styles: { fontSize: 9 } })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Asset Transfer History",
+      subtitleLines: [],
+      head: ["Asset", "Transfer Date", "From Location", "To Location"],
+      body: transfers.map(t => [`${t.assets?.name} (${t.assets?.asset_no})`, t.transfer_date, t.from_location?.name || "-", t.to_location?.name || "-"]),
+      rightAlignCols: [],
+    })
     doc.save("transfer_history.pdf")
   }
 

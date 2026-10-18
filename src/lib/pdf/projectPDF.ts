@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 
 const NAVY        = [7, 8, 91]      as [number, number, number]
@@ -87,7 +88,7 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
 
   // ── Report title (right) ─────────────────────────────────────
   doc.setFont("helvetica", "bold")
-  doc.setFontSize(22)
+  doc.setFontSize(24)
   doc.setTextColor(...NAVY)
   doc.text("PROJECT BUDGET", PW - MR, LOGO_Y + 12, { align: "right" })
 
@@ -98,7 +99,7 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
   doc.text(`Donor: ${data.donorName || "—"}`, PW - MR, LOGO_Y + 24, { align: "right" })
 
   // ── Divider ──────────────────────────────────────────────────
-  const HEADER_BOTTOM = LOGO_Y + LOGO_SIZE + 5
+  const HEADER_BOTTOM = Math.max(LOGO_Y + LOGO_SIZE + 5, contactBottomY(LOGO_Y, data))
   doc.setDrawColor(...NAVY)
   doc.setLineWidth(0.6)
   doc.line(ML, HEADER_BOTTOM, PW - MR, HEADER_BOTTOM)
@@ -194,7 +195,7 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
   // ── Render table ──────────────────────────────────────────────
   autoTable(doc, {
     startY: Y,
-    margin: { left: ML, right: MR },
+    margin: { left: ML, right: MR, bottom: 18 },
     head: [allColumns.map(col => col.header)],
     body: tableRows.map(row => allColumns.map(col => row[col.dataKey] ?? "")),
     columns: allColumns.map(col => ({ dataKey: col.dataKey, header: col.header })),
@@ -259,5 +260,6 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
     PW / 2, PH - 8, { align: "center" }
   )
 
+  addPageNumbersOnly(doc)
   return doc
 }

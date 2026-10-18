@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateVendorLedgerPDF } from "@/lib/pdf/vendorLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -21,7 +22,7 @@ export default function VendorLedgerPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role } = useRole()
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const canView = role === "admin" || role === "accountant"
 
   const urlSupplierId = searchParams.get("supplierId")
@@ -378,11 +379,10 @@ export default function VendorLedgerPage() {
 
   const handlePrintPDF = async () => {
     if (!supplier || sortedLines.length === 0) return
+    const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
       companyName:    companyName || "",
-      companyAddress: "",
-      companyPhone:   "",
-      companyEmail:   "",
+      ...contact,
       companyTagline: companyTagline || "",
       logoUrl:        logoUrl,
       supplierName:   supplier.name,

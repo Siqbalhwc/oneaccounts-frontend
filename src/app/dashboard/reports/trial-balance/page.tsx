@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-rea
 import { useRouter, useSearchParams } from "next/navigation"
 import { generateTrialBalancePDF } from "@/lib/pdf/trialBalancePDF"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -69,7 +70,7 @@ export default function TrialBalancePage() {
   const filterType = searchParams.get("type") || ""
   const filterCategory = searchParams.get("category") || ""
 
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const { theme: themeMode } = useTheme()
 
   const isDarkTheme = themeMode === "dark" || themeMode === "system"
@@ -161,8 +162,10 @@ export default function TrialBalancePage() {
   }
 
   const handleExportPDF = async () => {
+    const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
       companyName: companyName || "OneAccounts",
+      ...contact,
       companyTagline: companyTagline || "",
       logoUrl: logoUrl || null,
       startDate,

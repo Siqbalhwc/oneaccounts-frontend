@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import * as XLSX from "xlsx"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 import { Download } from "lucide-react"
 
 export default function RemainingFundsPage() {
@@ -16,6 +18,7 @@ export default function RemainingFundsPage() {
   )
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -61,14 +64,19 @@ export default function RemainingFundsPage() {
     XLSX.writeFile(wb, `remaining_funds_${fiscalYear}.xlsx`)
   }
 
-  const exportPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text("Remaining Funds", 14, 20)
-    doc.setFontSize(10)
-    doc.text(`Fiscal Year: ${fiscalYear}`, 14, 28)
-    const body = rows.map(r => [r.project, r.budget, r.actual, r.remaining, `${r.pct}%`])
-    autoTable(doc, { head: [["Project","Budget","Actual","Remaining","Util %"]], body, startY: 35 })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Remaining Funds",
+      subtitleLines: [`Fiscal Year: ${fiscalYear}`],
+      head: ["Project", "Budget (PKR)", "Actual (PKR)", "Remaining (PKR)", "Util %"],
+      body: rows.map(r => [r.project, fmtMoney(r.budget), fmtMoney(r.actual), fmtMoney(r.remaining), `${r.pct}%`]),
+      rightAlignCols: [1, 2, 3, 4],
+    })
     doc.save(`remaining_funds_${fiscalYear}.pdf`)
   }
 

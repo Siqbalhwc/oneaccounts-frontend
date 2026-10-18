@@ -6,8 +6,9 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
 
 // Employee Loan / Salary Advance ledger, built from the accounts:
 //   Dr "Employee Loans & Advances" when money is paid to the employee,
@@ -42,6 +43,7 @@ export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
 
   const [companyId, setCompanyId] = useState("")
   const [company, setCompany] = useState<any>(null)
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [employees, setEmployees] = useState<any[]>([])
   const [from, setFrom] = useState(`${new Date().getFullYear()}-01-01`)
   const [to, setTo] = useState(todayStr())
@@ -149,11 +151,8 @@ export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
 
   const diff = recordsBalance === null ? 0 : Math.round((recordsBalance - totals.closing) * 100) / 100
 
-  const downloadPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(16); doc.text(company?.name || "Company", 14, 18)
-    doc.setFontSize(12); doc.text(title, 14, 26)
-    doc.setFontSize(10); doc.text(`From ${from} to ${to}`, 14, 33)
+  const downloadPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const body: any[] = []
     for (const g of groups) {
       body.push([{ content: `${g.code} - ${g.name}`, colSpan: 3, styles: { fontStyle: "bold", fillColor: [235, 238, 245] } },
@@ -164,12 +163,17 @@ export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
       body.push([{ content: "Closing balance", colSpan: 3, styles: { fontStyle: "bold" } }, { content: fmt(g.issued), styles: { fontStyle: "bold", halign: "right" } }, { content: fmt(g.recovered), styles: { fontStyle: "bold", halign: "right" } }, { content: fmt(g.closing), styles: { fontStyle: "bold", halign: "right" } }])
     }
     body.push([{ content: "TOTAL", colSpan: 3, styles: { fontStyle: "bold" } }, { content: fmt(totals.issued), styles: { fontStyle: "bold", halign: "right" } }, { content: fmt(totals.recovered), styles: { fontStyle: "bold", halign: "right" } }, { content: fmt(totals.closing), styles: { fontStyle: "bold", halign: "right" } }])
-    ;(doc as any).autoTable({
-      startY: 38,
-      head: [["Date", "Entry", "Description", issuedWord, "Recovered", "Balance"]],
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title,
+      subtitleLines: [`From ${from} to ${to}`],
+      head: ["Date", "Entry", "Description", issuedWord, "Recovered", "Balance"],
       body,
-      styles: { fontSize: 8 },
-      columnStyles: { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" } },
+      rightAlignCols: [3, 4, 5],
+      lastRowIsTotal: true,
     })
     doc.save(`${title.replace(/ /g, "_")}_${from}_${to}.pdf`)
   }

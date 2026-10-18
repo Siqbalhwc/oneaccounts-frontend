@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Search, Download, ArrowLeft } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -31,6 +32,7 @@ export default function AssetLedgerPage() {
   const canView = role === "admin" || role === "accountant" || role === "viewer"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [assets, setAssets] = useState<any[]>([])
   const [selectedAssetId, setSelectedAssetId] = useState<number | null>(
     initialAssetId ? Number(initialAssetId) : null
@@ -137,20 +139,20 @@ export default function AssetLedgerPage() {
 
   const selectedAsset = assets.find(a => a.id === selectedAssetId)
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
     if (!selectedAsset) return
-    const doc = new jsPDF({ orientation: "landscape" })
-    doc.setFontSize(14)
-    doc.text(`Asset Ledger – ${selectedAsset.asset_no} (${selectedAsset.name})`, 14, 20)
-    const head = [["Date", "Description", "Debit", "Credit", "Running NBV"]]
-    const body = ledger.map(line => [
-      line.date,
-      line.description,
-      line.debit > 0 ? fmtMoney(line.debit) : "",
-      line.credit > 0 ? fmtMoney(line.credit) : "",
-      fmtMoney(line.runningNBV),
-    ])
-    autoTable(doc, { head, body, startY: 30, styles: { fontSize: 9 } })
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Asset Ledger",
+      subtitleLines: [`${selectedAsset.asset_no} (${selectedAsset.name})`],
+      head: ["Date", "Description", "Debit (PKR)", "Credit (PKR)", "Running NBV (PKR)"],
+      body: ledger.map(line => [line.date, line.description, line.debit > 0 ? fmtMoney(line.debit) : "", line.credit > 0 ? fmtMoney(line.credit) : "", fmtMoney(line.runningNBV)]),
+      rightAlignCols: [2, 3, 4],
+    })
     doc.save(`asset_ledger_${selectedAsset.asset_no}.pdf`)
   }
 

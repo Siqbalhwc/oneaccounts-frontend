@@ -5,6 +5,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, FileText, Settings2 } from "lucide-react"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import { generateProjectPDF } from "@/lib/pdf/projectPDF"
 
@@ -22,7 +23,7 @@ export default function ProjectsPage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
   const router = useRouter()
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const { theme: themeMode } = useTheme()
 
   const [projects, setProjects] = useState<any[]>([])
@@ -141,8 +142,10 @@ export default function ProjectsPage() {
     const res = await fetch(`/api/projects/report?projectId=${project.id}`)
     const reportData = await res.json()
 
+    const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
       companyName: companyName || "OneAccounts",
+      ...contact,
       companyTagline: companyTagline || "",
       logoUrl: logoUrl || null,
       projectName: project.name,

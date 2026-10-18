@@ -6,8 +6,9 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
 
 // Employee-wise overtime, from the posted payroll entries (Overtime Expense, tagged with the employee).
 // Reversed runs are netted off automatically.
@@ -25,6 +26,7 @@ export default function EmployeeOvertimePage() {
   const canView = role === "admin" || role === "accountant"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [company, setCompany] = useState<any>(null)
   const [from, setFrom] = useState(`${new Date().getFullYear()}-01-01`)
   const [to, setTo] = useState(new Date().toISOString().split("T")[0])
@@ -103,18 +105,26 @@ export default function EmployeeOvertimePage() {
 
   const grand = rows.reduce((s, r) => s + r.total, 0)
 
-  const downloadPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(16); doc.text(company?.name || "Company", 14, 18)
-    doc.setFontSize(12); doc.text("Employee-wise Overtime", 14, 26)
-    doc.setFontSize(10); doc.text(`From ${from} to ${to}`, 14, 33)
+  const downloadPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const body: any[] = []
     for (const r of rows) {
       body.push([{ content: r.code, styles: { fontStyle: "bold" } }, { content: r.name, styles: { fontStyle: "bold" } }, { content: fmt(r.total), styles: { fontStyle: "bold", halign: "right" } }])
       for (const [m, a] of r.months) body.push(["", `   ${m}`, { content: fmt(a as number), styles: { halign: "right" } }])
     }
     body.push([{ content: "TOTAL", colSpan: 2, styles: { fontStyle: "bold" } }, { content: fmt(grand), styles: { fontStyle: "bold", halign: "right" } }])
-    ;(doc as any).autoTable({ startY: 38, head: [["Code", "Employee / Month", "Overtime"]], body, styles: { fontSize: 9 }, columnStyles: { 2: { halign: "right" } } })
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Employee-wise Overtime",
+      subtitleLines: [`From ${from} to ${to}`],
+      head: ["Code", "Employee / Month", "Overtime"],
+      body,
+      rightAlignCols: [2],
+      lastRowIsTotal: true,
+    })
     doc.save(`Employee_Overtime_${from}_${to}.pdf`)
   }
 

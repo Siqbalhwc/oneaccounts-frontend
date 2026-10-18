@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import * as XLSX from "xlsx"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 import { ArrowLeft, Download } from "lucide-react"
 
 export default function OverspentPage() {
@@ -20,6 +22,7 @@ export default function OverspentPage() {
   const initialDonor = searchParams.get("donor") || ""
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -69,14 +72,19 @@ export default function OverspentPage() {
     XLSX.writeFile(wb, `overspent_projects_${fiscalYear}.xlsx`)
   }
 
-  const exportPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text("Overspent Projects", 14, 20)
-    doc.setFontSize(10)
-    doc.text(`Fiscal Year: ${fiscalYear}`, 14, 28)
-    const body = rows.map(r => [r.project, r.budget, r.actual, r.over, `${r.pct}%`])
-    autoTable(doc, { head: [["Project","Budget","Actual","Overspent","Util %"]], body, startY: 35 })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Overspent Projects",
+      subtitleLines: [`Fiscal Year: ${fiscalYear}`],
+      head: ["Project", "Budget (PKR)", "Actual (PKR)", "Overspent (PKR)", "Util %"],
+      body: rows.map(r => [r.project, fmtMoney(r.budget), fmtMoney(r.actual), fmtMoney(r.over), `${r.pct}%`]),
+      rightAlignCols: [1, 2, 3, 4],
+    })
     doc.save(`overspent_projects_${fiscalYear}.pdf`)
   }
 

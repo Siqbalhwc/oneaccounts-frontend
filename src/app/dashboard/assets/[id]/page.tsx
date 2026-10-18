@@ -6,6 +6,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Truck, DollarSign, Download } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateMonthlyDepreciationPDF } from "@/lib/pdf/monthlyDepreciationPDF"
 import { generateDepreciationEntryPDF } from "@/lib/pdf/depreciationEntryPDF"
 
@@ -225,7 +226,7 @@ export default function AssetDetailPage() {
             {depSchedule.length > 0 && (
               <button
                 className="btn"
-                onClick={() => {
+                onClick={async () => {
                   const latestPeriod = depSchedule[depSchedule.length - 1].period;
                   const entries = depSchedule.map(e => ({
                     assetNo: asset.asset_no,
@@ -233,8 +234,10 @@ export default function AssetDetailPage() {
                     period: e.period,
                     depreciationAmount: Number(e.depreciation_amount),
                   }));
+                  const contact = await getCompanyContact(companyId)
                   const pdfData = {
                     companyName: companyName || "OneAccounts",
+                    ...contact,
                     companyTagline: companyTagline || "",
                     logoUrl: logoUrl || null,
                     reportMonth: latestPeriod || "",
@@ -278,7 +281,7 @@ export default function AssetDetailPage() {
             {journalLines.length > 0 && (
               <button
                 className="btn"
-                onClick={() => {
+                onClick={async () => {
                   const entries = journalLines.map(line => ({
                     date: new Date(line.journal_entries?.date).toLocaleDateString("en-PK", { year:"numeric", month:"short", day:"numeric" }),
                     entryNo: line.journal_entries?.entry_no || "—",
@@ -287,8 +290,10 @@ export default function AssetDetailPage() {
                     debit: Number(line.debit),
                     credit: Number(line.credit),
                   }));
+                  const contact = await getCompanyContact(companyId)
                   const pdfData = {
                     companyName: companyName || "OneAccounts",
+                    ...contact,
                     companyTagline: companyTagline || "",
                     logoUrl: logoUrl || null,
                     fromDate: "2000-01-01",

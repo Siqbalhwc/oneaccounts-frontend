@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import { fmtMoney } from "../money"
 
 // ─── Brand colours ────────────────────────────────────────────────
@@ -107,7 +108,7 @@ export async function generateBalanceSheetPDF(data: BalanceSheetPDFData): Promis
 
   // ── REPORT TITLE (right-aligned) ─────────────────────────────────
   doc.setFont("helvetica", "bold")
-  doc.setFontSize(28)
+  doc.setFontSize(24)
   doc.setTextColor(...NAVY)
   doc.text("BALANCE SHEET", PW - MR, LOGO_Y + 10, { align: "right" })
 
@@ -117,7 +118,7 @@ export async function generateBalanceSheetPDF(data: BalanceSheetPDFData): Promis
   doc.text(`As at: ${data.asOfDate}`, PW - MR, LOGO_Y + 18, { align: "right" })
 
   // ── Divider under header ──────────────────────────────────────────
-  const HEADER_BOTTOM = LOGO_Y + LOGO_SIZE + 5
+  const HEADER_BOTTOM = Math.max(LOGO_Y + LOGO_SIZE + 5, contactBottomY(LOGO_Y, data))
   doc.setDrawColor(...NAVY)
   doc.setLineWidth(0.6)
   doc.line(ML, HEADER_BOTTOM, PW - MR, HEADER_BOTTOM)
@@ -290,5 +291,6 @@ export async function generateBalanceSheetPDF(data: BalanceSheetPDFData): Promis
   ].filter(Boolean)
   doc.text(footerParts.join("  ·  "), PW / 2, PH - 8, { align: "center" })
 
+  addPageNumbersOnly(doc)
   return doc
 }

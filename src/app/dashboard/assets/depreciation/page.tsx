@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function DepreciationSchedulePage() {
   const router = useRouter()
@@ -14,6 +16,7 @@ export default function DepreciationSchedulePage() {
   const [schedule, setSchedule] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -32,18 +35,19 @@ export default function DepreciationSchedulePage() {
     })
   }, [])
 
-  const exportPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(14)
-    doc.text("Depreciation Schedule", 14, 20)
-    const head = [["Asset", "Period", "Amount", "Posted"]]
-    const body = schedule.map(row => [
-      `${row.assets?.name} (${row.assets?.asset_no})`,
-      row.period,
-      row.depreciation_amount?.toLocaleString(),
-      row.posted ? "Yes" : "No",
-    ])
-    autoTable(doc, { head, body, startY: 30, styles: { fontSize: 9 } })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Depreciation Schedule",
+      subtitleLines: [],
+      head: ["Asset", "Period", "Amount (PKR)", "Posted"],
+      body: schedule.map(row => [`${row.assets?.name} (${row.assets?.asset_no})`, row.period, fmtMoney(row.depreciation_amount), row.posted ? "Yes" : "No"]),
+      rightAlignCols: [2],
+    })
     doc.save("depreciation_schedule.pdf")
   }
 

@@ -6,8 +6,10 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function PayslipPage() {
   const supabase = createBrowserClient(
@@ -20,6 +22,7 @@ export default function PayslipPage() {
   const canView = role === "admin" || role === "accountant"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [employees, setEmployees] = useState<any[]>([])
   const [selectedEmployee, setSelectedEmployee] = useState<number | null>(null)
   const [month, setMonth] = useState("")
@@ -99,34 +102,31 @@ export default function PayslipPage() {
     if (selectedEmployee && month) fetchPayslip()
   }, [selectedEmployee, month])
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     if (!payslip) return
-    const doc = new jsPDF()
     const emp = payslip.employees
     const components = payslip.salary_structure_snapshot?.components || []
-
-    // Header
-    doc.setFontSize(16)
-    doc.text(company?.name || "Company", 14, 20)
-    doc.setFontSize(12)
-    doc.text("Payslip", 14, 30)
-    doc.setFontSize(10)
-    doc.text(`Employee: ${emp?.full_name} (${emp?.employee_code})`, 14, 38)
-    doc.text(`Month: ${new Date(runData.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`, 14, 44)
-
-    // Table
-    const rows = components.map((c: any) => [c.name, c.type, c.amount.toLocaleString()])
-    ;(doc as any).autoTable({
-      startY: 52,
-      head: [["Component", "Type", "Amount"]],
-      body: rows,
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      orientation: "portrait",
+      title: "Payslip",
+      subtitleLines: [
+        `Employee: ${emp?.full_name} (${emp?.employee_code})`,
+        `Month: ${new Date(runData.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`,
+      ],
+      head: ["Component", "Type", "Amount (PKR)"],
+      body: components.map((c: any) => [c.name, c.type, fmtMoney(c.amount)]),
+      rightAlignCols: [2],
+      summary: [
+        { label: "Gross Pay", value: fmtMoney(payslip.gross_amount) },
+        { label: "Total Deductions", value: fmtMoney(payslip.total_deductions) },
+        { label: "Net Pay", value: fmtMoney(payslip.net_amount), strong: true },
+      ],
     })
-
-    // Totals
-    const finalY = (doc as any).lastAutoTable.finalY + 10
-    doc.text(`Gross Pay: PKR ${payslip.gross_amount.toLocaleString()}`, 14, finalY)
-    doc.text(`Total Deductions: PKR ${payslip.total_deductions.toLocaleString()}`, 14, finalY + 7)
-    doc.text(`Net Pay: PKR ${payslip.net_amount.toLocaleString()}`, 14, finalY + 14)
     doc.save(`Payslip_${emp?.employee_code}_${month}.pdf`)
   }
 

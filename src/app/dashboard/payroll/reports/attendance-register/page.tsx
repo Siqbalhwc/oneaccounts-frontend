@@ -6,8 +6,9 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
 
 export default function AttendanceRegisterPage() {
   const supabase = createBrowserClient(
@@ -20,6 +21,7 @@ export default function AttendanceRegisterPage() {
   const canView = role === "admin" || role === "accountant"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [month, setMonth] = useState("")
   const [register, setRegister] = useState<any[]>([])
   const [company, setCompany] = useState<any>(null)
@@ -102,35 +104,24 @@ export default function AttendanceRegisterPage() {
   const totalLeave = register.reduce((s, r) => s + r.leave, 0)
   const totalHalf = register.reduce((s, r) => s + r.halfDay, 0)
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     if (register.length === 0) return
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text(company?.name || "Company", 14, 20)
-    doc.setFontSize(12)
-    doc.text("Attendance Register", 14, 30)
-    doc.setFontSize(10)
-    doc.text(`Month: ${new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`, 14, 38)
-
-    const rows = register.map((r) => [
-      r.code,
-      r.name,
-      r.present.toString(),
-      r.absent.toString(),
-      r.leave.toString(),
-      r.halfDay.toString(),
-    ])
-    ;(doc as any).autoTable({
-      startY: 45,
-      head: [["Code", "Employee", "Present", "Absent", "Leave", "Half Days"]],
+    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const rows: any[][] = register.map((r) => [r.code, r.name, String(r.present), String(r.absent), String(r.leave), String(r.halfDay)])
+    rows.push(["TOTAL", "", String(totalPresent), String(totalAbsent), String(totalLeave), String(totalHalf)])
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Attendance Register",
+      subtitleLines: [`Month: ${monthLabel}`],
+      head: ["Code", "Employee", "Present", "Absent", "Leave", "Half Days"],
       body: rows,
+      rightAlignCols: [2, 3, 4, 5],
+      lastRowIsTotal: true,
     })
-
-    const finalY = (doc as any).lastAutoTable.finalY + 10
-    doc.text(`Total Present: ${totalPresent}`, 14, finalY)
-    doc.text(`Total Absent: ${totalAbsent}`, 14, finalY + 7)
-    doc.text(`Total Leave: ${totalLeave}`, 14, finalY + 14)
-    doc.text(`Total Half Days: ${totalHalf}`, 14, finalY + 21)
     doc.save(`Attendance_Register_${month}.pdf`)
   }
 

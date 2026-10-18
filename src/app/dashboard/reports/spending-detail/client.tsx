@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import * as XLSX from "xlsx"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function SpendingDetailClient() {
   const router = useRouter()
@@ -20,6 +22,7 @@ export default function SpendingDetailClient() {
   const initialDonor = searchParams.get("donor") || ""
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [fiscalYear, setFiscalYear] = useState(initialFiscalYear)
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -139,17 +142,19 @@ export default function SpendingDetailClient() {
     XLSX.writeFile(wb, `spending_detail_${fiscalYear}.xlsx`)
   }
 
-  const exportPDF = () => {
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text("Spending Detail", 14, 20)
-    doc.setFontSize(10)
-    doc.text(`Fiscal Year: ${fiscalYear}`, 14, 28)
-    const body = rows.map(r => [
-      r.date, r.project, r.donor, r.activity, r.location,
-      r.account_code, r.account_name, r.debit, r.credit, r.net
-    ])
-    autoTable(doc, { head: [["Date","Project","Donor","Activity","Loc","Code","Account","Debit","Credit","Net"]], body, startY: 35 })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Spending Detail",
+      subtitleLines: [`Fiscal Year: ${fiscalYear}`],
+      head: ["Date", "Project", "Donor", "Activity", "Loc", "Code", "Account", "Debit (PKR)", "Credit (PKR)", "Net (PKR)"],
+      body: rows.map(r => [r.date, r.project, r.donor, r.activity, r.location, r.account_code, r.account_name, fmtMoney(r.debit), fmtMoney(r.credit), fmtMoney(r.net)]),
+      rightAlignCols: [7, 8, 9],
+    })
     doc.save(`spending_detail_${fiscalYear}.pdf`)
   }
 

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateProductLedgerPDF } from "@/lib/pdf/productLedgerPDF"
 
 type SortField = "date" | "type" | "ref" | "qty_in" | "qty_out" | "balance"
@@ -20,7 +21,7 @@ export default function ProductLedgerPage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
 
   const [companyId, setCompanyId] = useState<string>("")
   const [product, setProduct] = useState<any>(null)
@@ -151,8 +152,10 @@ export default function ProductLedgerPage() {
 
   const handlePrintPDF = async () => {
     if (!product || sortedLines.length === 0) return
+    const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
-      companyName, companyAddress: "", companyPhone: "", companyEmail: "",
+      companyName, 
+      ...contact,
       companyTagline: companyTagline || "", logoUrl,
       productName: product.name, productCode: product.code,
       startDate, endDate,

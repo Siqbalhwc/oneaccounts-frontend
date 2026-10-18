@@ -6,8 +6,10 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function SalarySummaryPage() {
   const supabase = createBrowserClient(
@@ -20,6 +22,7 @@ export default function SalarySummaryPage() {
   const canView = role === "admin" || role === "accountant"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [month, setMonth] = useState("")
   const [summaryData, setSummaryData] = useState<any[]>([])
   const [company, setCompany] = useState<any>(null)
@@ -104,27 +107,24 @@ export default function SalarySummaryPage() {
   const totalDeductions = summaryData.reduce((s, r) => s + r.deductions, 0)
   const totalNet = summaryData.reduce((s, r) => s + r.net, 0)
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     if (summaryData.length === 0) return
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text(company?.name || "Company", 14, 20)
-    doc.setFontSize(12)
-    doc.text("Salary Summary (Department‑wise)", 14, 30)
-    doc.setFontSize(10)
-    doc.text(`Month: ${new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`, 14, 38)
-
-    const rows = summaryData.map((r) => [r.dept, r.count.toString(), r.gross.toLocaleString(), r.deductions.toLocaleString(), r.net.toLocaleString()])
-    ;(doc as any).autoTable({
-      startY: 45,
-      head: [["Department", "Employees", "Gross", "Deductions", "Net"]],
+    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const rows: any[][] = summaryData.map((r) => [r.dept, String(r.count), fmtMoney(r.gross), fmtMoney(r.deductions), fmtMoney(r.net)])
+    rows.push(["TOTAL", String(summaryData.reduce((n, r) => n + (Number(r.count) || 0), 0)), fmtMoney(totalGross), fmtMoney(totalDeductions), fmtMoney(totalNet)])
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Salary Summary",
+      subtitleLines: ["Department-wise", `Month: ${monthLabel}`],
+      head: ["Department", "Employees", "Gross (PKR)", "Deductions (PKR)", "Net (PKR)"],
       body: rows,
+      rightAlignCols: [1, 2, 3, 4],
+      lastRowIsTotal: true,
     })
-
-    const finalY = (doc as any).lastAutoTable.finalY + 10
-    doc.text(`Total Gross: PKR ${totalGross.toLocaleString()}`, 14, finalY)
-    doc.text(`Total Deductions: PKR ${totalDeductions.toLocaleString()}`, 14, finalY + 7)
-    doc.text(`Total Net Pay: PKR ${totalNet.toLocaleString()}`, 14, finalY + 14)
     doc.save(`Salary_Summary_${month}.pdf`)
   }
 

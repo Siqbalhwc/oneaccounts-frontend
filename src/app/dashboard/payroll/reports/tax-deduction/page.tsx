@@ -6,8 +6,10 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import jsPDF from "jspdf"
-import "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function TaxDeductionPage() {
   const supabase = createBrowserClient(
@@ -20,6 +22,7 @@ export default function TaxDeductionPage() {
   const canView = role === "admin" || role === "accountant"
 
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [month, setMonth] = useState("")
   const [taxRecords, setTaxRecords] = useState<any[]>([])
   const [company, setCompany] = useState<any>(null)
@@ -111,25 +114,24 @@ export default function TaxDeductionPage() {
   const totalTax = taxRecords.reduce((sum, r) => sum + r.total, 0)
   const totalIncome = taxRecords.reduce((sum, r) => sum + r.income, 0)
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     if (taxRecords.length === 0) return
-    const doc = new jsPDF()
-    doc.setFontSize(16)
-    doc.text(company?.name || "Company", 14, 20)
-    doc.setFontSize(12)
-    doc.text("Salary Tax Report", 14, 30)
-    doc.setFontSize(10)
-    doc.text(`Month: ${new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`, 14, 38)
-
-    const rows = taxRecords.map((r) => [r.code, r.name, r.cnic || "", r.income.toLocaleString(), r.total.toLocaleString()])
-    ;(doc as any).autoTable({
-      startY: 45,
-      head: [["Code", "Employee", "CNIC", "Taxable Income", "Tax Deducted"]],
+    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const rows: any[][] = taxRecords.map((r) => [r.code, r.name, r.cnic || "", fmtMoney(r.income), fmtMoney(r.total)])
+    rows.push(["TOTAL", "", "", fmtMoney(totalIncome), fmtMoney(totalTax)])
+    const doc = await generateTableReportPDF({
+      companyName: companyName || company?.name || "Company",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Salary Tax Report",
+      subtitleLines: [`Month: ${monthLabel}`],
+      head: ["Code", "Employee", "CNIC", "Taxable Income (PKR)", "Tax Deducted (PKR)"],
       body: rows,
+      rightAlignCols: [3, 4],
+      lastRowIsTotal: true,
     })
-
-    const finalY = (doc as any).lastAutoTable.finalY + 10
-    doc.text(`Total taxable income: PKR ${totalIncome.toLocaleString()}   Total tax deducted: PKR ${totalTax.toLocaleString()}`, 14, finalY)
     doc.save(`Tax_Deduction_${month}.pdf`)
   }
 

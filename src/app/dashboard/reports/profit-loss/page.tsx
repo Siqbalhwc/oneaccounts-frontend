@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import * as XLSX from "xlsx"
 import { generateProfitLossPDF } from "@/lib/pdf/profitLossPDF"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -43,7 +44,7 @@ export default function ProfitLossPage() {
   const [compareRows, setCompareRows] = useState<any[]>([])
   const [compareLoading, setCompareLoading] = useState(false)
 
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const { theme: themeMode } = useTheme()
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
@@ -291,8 +292,10 @@ export default function ProfitLossPage() {
 
   const handleExportPDF = async () => {
     if (compareMode) {
+      const contact = await getCompanyContact(ctxCompanyId)
       const pdfData = {
         companyName: companyName || "OneAccounts",
+        ...contact,
         companyTagline: companyTagline || "",
         logoUrl: logoUrl || null,
         startDate,
@@ -306,8 +309,10 @@ export default function ProfitLossPage() {
       const doc = await generateProfitLossPDF(pdfData)
       doc.save(`Profit_Loss_Compare_${startDate}_to_${endDate}.pdf`)
     } else {
+      const contact = await getCompanyContact(ctxCompanyId)
       const pdfData = {
         companyName: companyName || "OneAccounts",
+        ...contact,
         companyTagline: companyTagline || "",
         logoUrl: logoUrl || null,
         startDate,

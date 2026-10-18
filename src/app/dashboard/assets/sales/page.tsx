@@ -4,8 +4,10 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
-import jsPDF from "jspdf"
-import autoTable from "jspdf-autotable"
+import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { useCompany } from "@/contexts/CompanyContext"
+import { fmtMoney } from "@/lib/money"
 
 export default function SaleHistoryPage() {
   const router = useRouter()
@@ -14,6 +16,7 @@ export default function SaleHistoryPage() {
   const [sales, setSales] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -32,18 +35,19 @@ export default function SaleHistoryPage() {
     })
   }, [])
 
-  const exportPDF = () => {
-    const doc = new jsPDF({ orientation: "landscape" })
-    doc.setFontSize(14)
-    doc.text("Asset Sale History", 14, 20)
-    const head = [["Asset", "Sale Date", "Sale Amount", "Gain/Loss"]]
-    const body = sales.map(s => [
-      `${s.assets?.name} (${s.assets?.asset_no})`,
-      s.sale_date,
-      s.sale_amount?.toLocaleString(),
-      "—"   // Gain/loss not directly stored; you may later compute it, for now just show amount
-    ])
-    autoTable(doc, { head, body, startY: 30, styles: { fontSize: 9 } })
+  const exportPDF = async () => {
+    const contact = await fetchCompanyContact(supabase, ctxCompanyId)
+    const doc = await generateTableReportPDF({
+      companyName: companyName || "OneAccounts",
+      companyTagline: companyTagline || "",
+      logoUrl: logoUrl || null,
+      ...contact,
+      title: "Asset Sale History",
+      subtitleLines: [],
+      head: ["Asset", "Sale Date", "Sale Amount (PKR)", "Gain/Loss"],
+      body: sales.map(s => [`${s.assets?.name} (${s.assets?.asset_no})`, s.sale_date, fmtMoney(s.sale_amount), "-"]),
+      rightAlignCols: [2],
+    })
     doc.save("sale_history.pdf")
   }
 

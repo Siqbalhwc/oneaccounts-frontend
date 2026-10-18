@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateGeneralLedgerPDF } from "@/lib/pdf/generalLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -23,7 +24,7 @@ export default function GeneralLedgerPage() {
   const router       = useRouter()
   const searchParams = useSearchParams()
   const { role }     = useRole()
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const canView = role === "admin" || role === "accountant"
 
   const urlAccountId = searchParams.get("accountId")
@@ -172,11 +173,10 @@ export default function GeneralLedgerPage() {
   // ── PDF ───────────────────────────────────────────────────────────
   const handlePrintPDF = async () => {
     if (!account || sortedLines.length === 0) return
+    const contact = await getCompanyContact(ctxCompanyId)
     const doc = await generateGeneralLedgerPDF({
       companyName:    companyName    || "",
-      companyAddress: "",
-      companyPhone:   "",
-      companyEmail:   "",
+      ...contact,
       companyTagline: companyTagline || "",
       logoUrl,
       accountName:    account.name,

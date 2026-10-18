@@ -7,6 +7,7 @@ import PremiumGuard from "@/components/PremiumGuard"
 import * as XLSX from "xlsx"
 import { generateBalanceSheetPDF } from "@/lib/pdf/balanceSheetPDF"
 import { useCompany } from "@/contexts/CompanyContext"
+import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import { round2 } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -133,7 +134,7 @@ function BalanceSheetContent() {
   const now = new Date()
   const asOfDate = now.toISOString().split("T")[0]
 
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const { theme: themeMode } = useTheme()
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
@@ -273,8 +274,10 @@ function BalanceSheetContent() {
       indent: 8,
     })
 
+    const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
       companyName: companyName || "OneAccounts",
+      ...contact,
       companyTagline: companyTagline || "",
       logoUrl: logoUrl || null,
       asOfDate,
