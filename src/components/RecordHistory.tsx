@@ -1,9 +1,9 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useCompany } from "@/contexts/CompanyContext"   // ← reads companyId from context
 
-async function resolveUserEmail(userId: string): Promise<string> {
+// ---------- who ----------
+async function resolveUserEmail(userId: string): Promise<string | null> {
   if (userId.includes("@")) return userId
   try {
     const res = await fetch("/api/admin/user-email", {
@@ -12,12 +12,129 @@ async function resolveUserEmail(userId: string): Promise<string> {
       body: JSON.stringify({ userId }),
     })
     const data = await res.json()
-    return data.email || userId
+    return data.email || null
   } catch {
-    return userId
+    return null
   }
 }
 
+// ---------- which fields are worth showing ----------
+const HIDDEN_FIELDS = new Set([
+  "id", "company_id", "created_by", "updated_by", "deleted_by",
+  "created_at", "updated_at", "deleted_at",
+])
+function isHidden(key: string) {
+  return HIDDEN_FIELDS.has(key) || key.endsWith("_id") || key.endsWith("_at")
+}
+
+const LABELS: Record<string, string> = {
+  total_tax: "Tax",
+  total_cogs: "Cost of goods",
+  due_date: "Due date",
+  invoice_no: "Number",
+  qty_on_hand: "Stock quantity",
+  opening_qty: "Opening quantity",
+  opening_balance: "Opening balance",
+  wht_amount: "Withholding tax",
+  gross_amount: "Gross amount",
+}
+function labelFor(key: string) {
+  if (LABELS[key]) return LABELS[key]
+  const s = key.replace(/_/g, " ").trim()
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+const KEEP_AS_TEXT = /(code|no|number|phone|mobile|cnic|ntn|strn|reference|ref)$/i
+
+function fmtDate(d: Date) {
+  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+}
+function fmtDateTime(iso: string) {
+  const d = new Date(iso)
+  const date = fmtDate(d)
+  const time = d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true })
+  return `${date}, ${time}`
+}
+function fmtValue(key: string, v: any): string {
+  if (v === null || v === undefined || v === "") return "empty"
+  if (typeof v === "boolean") return v ? "Yes" : "No"
+  if (typeof v === "object") return "updated"
+  const s = String(v)
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const d = new Date(s)
+    if (!isNaN(d.getTime())) return fmtDate(d)
+  }
+  if (!KEEP_AS_TEXT.test(key) && /^-?\d+(\.\d+)?$/.test(s)) {
+    return Number(s).toLocaleString("en-US", { maximumFractionDigits: 2 })
+  }
+  return s
+}
+
+function parse(v: any) {
+  if (!v) return null
+  if (typeof v === "string") { try { return JSON.parse(v) } catch { return null } }
+  return v
+}
+
+// ---------- group raw log rows into readable events ----------
+type Change = { key: string; from: any; to: any }
+type Event = { id: string; kind: "created" | "edited" | "deleted"; who: string | null; at: string; changes: Change[] }
+
+function buildEvents(rows: any[]): Event[] {
+  const asc = [...rows].sort(
+    (a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime()
+  )
+  const groups: any[][] = []
+  for (const r of asc) {
+    const last = groups[groups.length - 1]
+    const prev = last?.[last.length - 1]
+    const sameWho = prev && (prev.changed_by || null) === (r.changed_by || null)
+    const close = prev && Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
+    if (last && sameWho && close) last.push(r)
+    else groups.push([r])
+  }
+
+  const events: Event[] = []
+  for (const g of groups) {
+    const first = g[0]
+    const kind: Event["kind"] =
+      g.some(r => r.action === "INSERT") ? "created"
+      : g.some(r => r.action === "DELETE") ? "deleted"
+      : "edited"
+
+    const changes: Change[] = []
+    if (kind === "edited") {
+      const map: Record<string, { from: any; to: any }> = {}
+      for (const r of g) {
+        if (r.action !== "UPDATE") continue
+        const o = parse(r.old_values) || {}
+        const n = parse(r.new_values) || {}
+        for (const key of Object.keys(n)) {
+          if (isHidden(key)) continue
+          if (JSON.stringify(o[key]) === JSON.stringify(n[key])) continue
+          if (!map[key]) map[key] = { from: o[key], to: n[key] }
+          else map[key].to = n[key]
+        }
+      }
+      for (const [key, v] of Object.entries(map)) {
+        if (JSON.stringify(v.from) !== JSON.stringify(v.to)) changes.push({ key, from: v.from, to: v.to })
+      }
+      // an "edit" that only touched hidden/system fields is not shown
+      if (changes.length === 0) continue
+    }
+
+    events.push({
+      id: String(first.id),
+      kind,
+      who: first.changed_by || null,
+      at: first.changed_at,
+      changes,
+    })
+  }
+  return events.reverse() // newest first
+}
+
+// ---------- screen ----------
 export default function RecordHistory({
   tableName,
   recordId,
@@ -25,114 +142,68 @@ export default function RecordHistory({
   tableName: string
   recordId: string
 }) {
-  const { companyId } = useCompany()   // ← automatically gets the current company
-
-  const [logs, setLogs] = useState<any[]>([])
+  const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
-  const [userNames, setUserNames] = useState<Record<string, string>>({})
+  const [names, setNames] = useState<Record<string, string | null>>({})
 
   useEffect(() => {
-    if (!tableName || !recordId || !companyId) return
+    if (!tableName || !recordId) return
+    let cancelled = false
     setLoading(true)
 
     fetch(
-      `/api/audit-logs?tableName=${encodeURIComponent(tableName)}&recordId=${encodeURIComponent(recordId)}&companyId=${encodeURIComponent(companyId)}`
+      `/api/audit-logs?tableName=${encodeURIComponent(tableName)}&recordId=${encodeURIComponent(recordId)}`
     )
       .then(res => res.json())
       .then(async (data) => {
-        const logs = Array.isArray(data) ? data : []
-        setLogs(logs)
-
-        const ids = [...new Set(logs.map(l => l.changed_by).filter(Boolean))]
-        const resolved: Record<string, string> = {}
-        for (const id of ids) {
-          resolved[id] = await resolveUserEmail(id)
-        }
-        setUserNames(resolved)
+        const rows = Array.isArray(data) ? data : []
+        const evs = buildEvents(rows)
+        const ids = [...new Set(evs.map(e => e.who).filter(Boolean))] as string[]
+        const resolved: Record<string, string | null> = {}
+        await Promise.all(ids.map(async id => { resolved[id] = await resolveUserEmail(id) }))
+        if (cancelled) return
+        setEvents(evs)
+        setNames(resolved)
         setLoading(false)
       })
-      .catch(() => setLoading(false))
-  }, [tableName, recordId, companyId])
+      .catch(() => { if (!cancelled) setLoading(false) })
 
-  if (loading) return <p style={{ padding: 12, color: "#94A3B8" }}>Loading history…</p>
-  if (logs.length === 0)
-    return <p style={{ padding: 12, color: "#94A3B8" }}>No changes recorded yet.</p>
+    return () => { cancelled = true }
+  }, [tableName, recordId])
+
+  if (loading) return <p style={{ padding: 12, color: "var(--text-muted)" }}>Loading history…</p>
+  if (events.length === 0)
+    return <p style={{ padding: 12, color: "var(--text-muted)" }}>No changes recorded yet.</p>
 
   return (
     <div style={{ fontSize: 13 }}>
-      {logs.map((log) => {
-        const who = userNames[log.changed_by] || log.changed_by || "System"
+      {events.map((ev) => {
+        const verb = ev.kind === "created" ? "Created" : ev.kind === "deleted" ? "Deleted" : "Edited"
+        const who = ev.who ? (names[ev.who] || "a team member") : null
         return (
-          <div key={log.id} style={{
-            borderBottom: "1px solid #1E293B",
-            padding: "10px 0",
-            display: "grid",
-            gridTemplateColumns: "140px 1fr",
-            gap: 12,
-            alignItems: "start",
-          }}>
-            <div>
-              <div style={{ color: "#94A3B8", fontSize: 12, marginBottom: 2 }}>
-                {new Date(log.changed_at).toLocaleString()}
+          <div key={ev.id} style={{ borderBottom: "1px solid var(--border)", padding: "10px 0" }}>
+            <div style={{ color: "var(--text)" }}>
+              <strong>{verb}</strong>
+              {who && <> by <strong>{who}</strong></>}
+              <span style={{ color: "var(--text-muted)" }}> · {fmtDateTime(ev.at)}</span>
+            </div>
+            {ev.changes.length > 0 && (
+              <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 3 }}>
+                {ev.changes.map((c) => (
+                  <div key={c.key} style={{ color: "var(--text-soft)" }}>
+                    {labelFor(c.key)}:{" "}
+                    <span style={{ color: "var(--text-muted)", textDecoration: "line-through" }}>
+                      {fmtValue(c.key, c.from)}
+                    </span>
+                    {" → "}
+                    <strong style={{ color: "var(--text)" }}>{fmtValue(c.key, c.to)}</strong>
+                  </div>
+                ))}
               </div>
-              <div style={{ fontSize: 11, color: "#64748B" }}>by {who}</div>
-              <div style={{
-                fontWeight: 600, fontSize: 11, marginTop: 4,
-                color: log.action === "INSERT" ? "#10B981" : log.action === "DELETE" ? "#EF4444" : "#F59E0B",
-              }}>{log.action}</div>
-            </div>
-            <div>
-              {log.action === "UPDATE" ? (
-                <DiffViewer old={log.old_values} new={log.new_values} />
-              ) : log.action === "INSERT" ? (
-                <FieldValues values={log.new_values} />
-              ) : (
-                <FieldValues values={log.old_values} />
-              )}
-            </div>
+            )}
           </div>
         )
       })}
-    </div>
-  )
-}
-
-function FieldValues({ values }: { values: any }) {
-  if (!values) return <span>—</span>
-  const obj = typeof values === "string" ? JSON.parse(values) : values
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-      {Object.entries(obj)
-        .filter(([key]) => !["id","company_id","deleted_at","updated_at","created_at"].includes(key))
-        .map(([key, value]) => (
-          <span key={key} style={{ background: "#0F172A", borderRadius: 4, padding: "2px 6px", fontSize: 11, color: "#E2E8F0" }}>
-            <strong>{key}:</strong> {String(value)}
-          </span>
-        ))}
-    </div>
-  )
-}
-
-function DiffViewer({ old, new: newVals }: { old: any; new: any }) {
-  if (!old || !newVals) return <span>—</span>
-  const oldObj = typeof old === "string" ? JSON.parse(old) : old
-  const newObj = typeof newVals === "string" ? JSON.parse(newVals) : newVals
-
-  const changes = Object.keys(newObj).filter((key) => {
-    if (["updated_at","created_at","id","company_id","deleted_at"].includes(key)) return false
-    return JSON.stringify(oldObj[key]) !== JSON.stringify(newObj[key])
-  })
-  if (changes.length === 0) return <span>No visible changes</span>
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      {changes.map((key) => (
-        <div key={key} style={{ fontSize: 11 }}>
-          <strong style={{ color: "#E2E8F0" }}>{key}:</strong>{" "}
-          <span style={{ color: "#EF4444", textDecoration: "line-through" }}>{String(oldObj[key] ?? "—")}</span>{" "}
-          → <span style={{ color: "#10B981" }}>{String(newObj[key] ?? "—")}</span>
-        </div>
-      ))}
     </div>
   )
 }
