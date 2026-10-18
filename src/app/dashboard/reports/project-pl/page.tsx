@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import * as XLSX from "xlsx"
 import { Download } from "lucide-react"
+import DrillLink from "@/components/DrillLink"
 
 export default function ProjectProfitLossPage() {
   const supabase = createBrowserClient(
@@ -15,6 +16,9 @@ export default function ProjectProfitLossPage() {
   const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  // ids kept separately so the exported/displayed row objects stay unchanged
+  const [projectIdByName, setProjectIdByName] = useState<Record<string, string>>({})
+  const [accountIdByCode, setAccountIdByCode] = useState<Record<string, string>>({})
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -67,11 +71,15 @@ export default function ProjectProfitLossPage() {
               supabase.from("projects").select("id, name").in("id", projectIds).eq("company_id", companyId)
                 .then(({ data: projects }) => {
                   const projectNameMap = new Map(projects?.map(p => [p.id, p.name]) || [])
+                  const idByName: Record<string, string> = {}
                   const rows = Object.entries(projectMap).map(([pid, accMap]) => {
-                    const projectName = pid === "no_project" ? "No Project" : projectNameMap.get(pid) || pid
+                    const projectName = pid === "no_project" ? "No Project" : (projectNameMap.get(pid) ?? projectNameMap.get(Number(pid) as any)) || pid
+                    if (pid !== "no_project") idByName[projectName] = pid
                     const total = Object.values(accMap).reduce((s, v) => s + v, 0)
                     return { project: projectName, total, ...Object.fromEntries(accounts.map(acc => [acc.code, accMap[acc.id] || 0])) }
                   })
+                  setProjectIdByName(idByName)
+                  setAccountIdByCode(Object.fromEntries(accounts.map(acc => [acc.code, String(acc.id)])))
                   setData(rows)
                   setLoading(false)
                 })
@@ -121,10 +129,10 @@ export default function ProjectProfitLossPage() {
             <tbody>
               {data.map((row, idx) => (
                 <tr key={idx} style={{ borderBottom: "1px solid #E2E8F0" }}>
-                  <td style={{ padding: 8, fontWeight: 600 }}>{row.project}</td>
+                  <td style={{ padding: 8, fontWeight: 600 }}>{projectIdByName[row.project] ? <DrillLink href={`/dashboard/reports/spending-detail?project=${projectIdByName[row.project]}&fy=${fiscalYear}`} title="Open the transactions">{row.project}</DrillLink> : row.project}</td>
                   <td style={{ padding: 8, textAlign: "right", fontWeight: 600 }}>{row.total.toLocaleString()}</td>
                   {Object.keys(row).filter(k => k !== "project" && k !== "total").map(code => (
-                    <td key={code} style={{ padding: 8, textAlign: "right" }}>{row[code].toLocaleString()}</td>
+                    <td key={code} style={{ padding: 8, textAlign: "right" }}>{projectIdByName[row.project] && accountIdByCode[code] && row[code] !== 0 ? <DrillLink href={`/dashboard/reports/spending-detail?project=${projectIdByName[row.project]}&account=${accountIdByCode[code]}&fy=${fiscalYear}`} title="Open the transactions">{row[code].toLocaleString()}</DrillLink> : row[code].toLocaleString()}</td>
                   ))}
                 </tr>
               ))}

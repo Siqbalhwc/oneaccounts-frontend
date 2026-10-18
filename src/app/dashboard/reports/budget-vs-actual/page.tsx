@@ -8,6 +8,7 @@ import * as XLSX from "xlsx"
 import { Download, FileText, ClipboardList } from "lucide-react"
 import { generateBudgetVsActualPDF } from "@/lib/pdf/budgetVsActualPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import DrillLink from "@/components/DrillLink"
 
 export default function BudgetVsActualReportPage() {
   const supabase = createBrowserClient(
@@ -320,7 +321,12 @@ export default function BudgetVsActualReportPage() {
                           <td style={{ ...tdStyle, textAlign: "left", color: "var(--text-muted)" }}>{locName}</td>
                           <td style={{ ...tdStyle, textAlign: "left", fontFamily: "monospace" }}>{acc?.code} - {acc?.name}</td>
                           <td style={tdStyle}>{budget.toLocaleString()}</td>
-                          <td style={tdStyle}>{actual.toLocaleString()}</td>
+                          <td style={tdStyle}>
+                            <DrillLink
+                              href={`/dashboard/reports/spending-detail?project=${selectedProjectId}${businessType === "ngo" && selectedDonorId ? `&donor=${selectedDonorId}` : ""}&activity=${actId}&location=${locId}&account=${accId}&fy=all`}
+                              title="Open the transactions behind this amount"
+                            >{actual.toLocaleString()}</DrillLink>
+                          </td>
                           <td style={{ ...tdStyle, fontWeight: 600, color: variance < 0 ? "#EF4444" : variance > 0 ? "#10B981" : "var(--text-muted)" }}>
                             {variance === 0 ? "-" : (variance > 0 ? "+" : "") + variance.toLocaleString()}
                           </td>

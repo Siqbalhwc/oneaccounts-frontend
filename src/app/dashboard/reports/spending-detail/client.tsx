@@ -8,6 +8,8 @@ import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
+import DrillLink from "@/components/DrillLink"
+import { journalHref } from "@/lib/drilldown"
 
 export default function SpendingDetailClient() {
   const router = useRouter()
@@ -17,13 +19,18 @@ export default function SpendingDetailClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
-  const initialFiscalYear = parseInt(searchParams.get("fy") || "") || new Date().getFullYear()
+  const fyParam = searchParams.get("fy")
+  const initialFiscalYear: number | "all" = fyParam === "all" ? "all" : (parseInt(fyParam || "") || new Date().getFullYear())
+  // Optional drill-down filters (used when arriving from Budget vs Actual)
+  const drillActivity = searchParams.get("activity") || ""
+  const drillLocation = searchParams.get("location") || ""
+  const drillAccount = searchParams.get("account") || ""
   const initialProject = searchParams.get("project") || ""
   const initialDonor = searchParams.get("donor") || ""
 
   const [companyId, setCompanyId] = useState("")
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
-  const [fiscalYear, setFiscalYear] = useState(initialFiscalYear)
+  const [fiscalYear, setFiscalYear] = useState<number | "all">(initialFiscalYear)
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<any[]>([])
@@ -36,7 +43,7 @@ export default function SpendingDetailClient() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return
-      const cid = (user?.app_metadata as any)?.company_id
+      const cid = ctxCompanyId || (user?.app_metadata as any)?.company_id
       if (cid) {
         setCompanyId(cid)
         supabase.from("projects").select("id, name").eq("company_id", cid).order("name").then(r => r.data && setProjects(r.data))
@@ -47,11 +54,11 @@ export default function SpendingDetailClient() {
           })
       }
     })
-  }, [])
+  }, [ctxCompanyId])
 
   // ── 2. Fetch rows once everything is ready ─────────────────────────────
   useEffect(() => {
-    if (!companyId || expenseAccountIds.length === 0) return
+    if (!companyId || (expenseAccountIds.length === 0 && !drillAccount)) return
     setLoading(true)
 
     let query = supabase
@@ -65,14 +72,22 @@ export default function SpendingDetailClient() {
         location_id,
         debit,
         credit,
-        journal_entries!inner(date, entry_no)
+        journal_entries!inner(id, date, entry_no)
       `)
       .eq("company_id", companyId)
-      .gte("journal_entries.date", `${fiscalYear}-01-01`)
-      .lte("journal_entries.date", `${fiscalYear}-12-31`)
-      .in("account_id", expenseAccountIds)
       .order("journal_entries(date)", { ascending: false })
       .limit(500)
+
+    if (fiscalYear !== "all") {
+      query = query
+        .gte("journal_entries.date", `${fiscalYear}-01-01`)
+        .lte("journal_entries.date", `${fiscalYear}-12-31`)
+    }
+    // A specific account (drill-down) is matched directly; otherwise show expense accounts only
+    if (drillAccount) query = query.eq("account_id", drillAccount)
+    else query = query.in("account_id", expenseAccountIds)
+    if (drillActivity) query = query.eq("activity_id", drillActivity)
+    if (drillLocation) query = query.eq("location_id", drillLocation)
 
     if (selectedProjectId) query = query.eq("project_id", selectedProjectId)
     if (selectedDonorId) query = query.eq("donor_id", selectedDonorId)
@@ -112,6 +127,7 @@ export default function SpendingDetailClient() {
 
       const enriched = (lines || []).map((l: any) => ({
         date: l.journal_entries?.date,
+        entry_id: l.journal_entries?.id,
         entry_no: l.journal_entries?.entry_no,
         project: projs[l.project_id]?.name || "",
         donor: dons[l.donor_id]?.name || "",
@@ -150,7 +166,7 @@ export default function SpendingDetailClient() {
       logoUrl: logoUrl || null,
       ...contact,
       title: "Spending Detail",
-      subtitleLines: [`Fiscal Year: ${fiscalYear}`],
+      subtitleLines: [fiscalYear === "all" ? "All years" : `Fiscal Year: ${fiscalYear}`],
       head: ["Date", "Project", "Donor", "Activity", "Loc", "Code", "Account", "Debit (PKR)", "Credit (PKR)", "Net (PKR)"],
       body: rows.map(r => [r.date, r.project, r.donor, r.activity, r.location, r.account_code, r.account_name, fmtMoney(r.debit), fmtMoney(r.credit), fmtMoney(r.net)]),
       rightAlignCols: [7, 8, 9],
@@ -263,7 +279,8 @@ export default function SpendingDetailClient() {
 
       {/* Filters & Export */}
       <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
-        <select className="filter-select" value={fiscalYear} onChange={e => setFiscalYear(Number(e.target.value))}>
+        <select className="filter-select" value={fiscalYear} onChange={e => setFiscalYear(e.target.value === "all" ? "all" : Number(e.target.value))}>
+          <option value="all">All years</option>
           {[2024,2025,2026,2027].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
         <select className="filter-select" value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>
@@ -280,6 +297,17 @@ export default function SpendingDetailClient() {
         </div>
       </div>
 
+      {(drillActivity || drillLocation || drillAccount) && rows.length > 0 && (
+        <div style={{ marginBottom: 12, fontSize: 13, color: "var(--text-muted)" }}>
+          Showing only: {[rows[0].activity, rows[0].location, drillAccount ? `${rows[0].account_code} ${rows[0].account_name}` : ""].filter(Boolean).join(" · ")}
+        </div>
+      )}
+      {rows.length >= 500 && (
+        <div style={{ marginBottom: 12, fontSize: 13, color: "var(--text-muted)" }}>
+          Showing the latest 500 lines. Use the filters above to narrow down.
+        </div>
+      )}
+
       {/* Table */}
       <div className="card">
         {loading ? (
@@ -291,6 +319,7 @@ export default function SpendingDetailClient() {
             <thead>
               <tr>
                 <th>Date</th>
+                <th>Entry</th>
                 <th>Project</th>
                 <th>Donor</th>
                 <th>Activity</th>
@@ -306,6 +335,7 @@ export default function SpendingDetailClient() {
               {rows.map((r, i) => (
                 <tr key={i}>
                   <td>{r.date}</td>
+                  <td style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(r.entry_id)} title="Open journal entry">{r.entry_no || "—"}</DrillLink></td>
                   <td style={{ fontWeight: 600, color: "var(--primary)" }}>{r.project}</td>
                   <td>{r.donor || "—"}</td>
                   <td>{r.activity || "—"}</td>
@@ -319,7 +349,7 @@ export default function SpendingDetailClient() {
               ))}
               {rows.length > 0 && (
                 <tr style={{ fontWeight: 700, borderTop: "2px solid var(--border)" }}>
-                  <td colSpan={7} style={{ textAlign: "right", color: "var(--text)" }}>Total</td>
+                  <td colSpan={8} style={{ textAlign: "right", color: "var(--text)" }}>Total</td>
                   <td style={{ textAlign: "right", color: "#EF4444" }}>{rows.reduce((s,r)=>s+(r.debit||0),0).toLocaleString()}</td>
                   <td style={{ textAlign: "right", color: "#10B981" }}>{rows.reduce((s,r)=>s+(r.credit||0),0).toLocaleString()}</td>
                   <td style={{ textAlign: "right", color: "var(--text)" }}>{rows.reduce((s,r)=>s+(r.net||0),0).toLocaleString()}</td>

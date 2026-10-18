@@ -9,6 +9,7 @@ import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 import { ArrowLeft, Download } from "lucide-react"
+import DrillLink from "@/components/DrillLink"
 
 export default function OverspentPage() {
   const router = useRouter()
@@ -52,6 +53,8 @@ export default function OverspentPage() {
 
       setRows(filtered.map((p: any) => ({
         project: p.project_name,
+        projectId: p.project_id,
+        donorId: p.donor_id,
         budget: p.budget || 0,
         actual: p.actual || 0,
         over: (p.actual || 0) - (p.budget || 0),
@@ -154,7 +157,7 @@ export default function OverspentPage() {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i}>
-                  <td style={{ fontWeight: 600 }}>{r.project}</td>
+                  <td style={{ fontWeight: 600 }}><DrillLink href={r.projectId ? `/dashboard/reports/spending-detail?project=${r.projectId}${r.donorId ? `&donor=${r.donorId}` : ""}&fy=${fiscalYear}` : undefined} title="Open the transactions">{r.project}</DrillLink></td>
                   <td style={{ textAlign: "right" }}>{formatPKR(r.budget)}</td>
                   <td style={{ textAlign: "right", fontWeight: 600, color: "#dc2626" }}>{formatPKR(r.actual)}</td>
                   <td style={{ textAlign: "right", fontWeight: 600, color: "#dc2626" }}>{formatPKR(r.over)}</td>
