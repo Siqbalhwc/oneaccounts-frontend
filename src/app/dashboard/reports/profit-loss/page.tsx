@@ -200,6 +200,15 @@ export default function ProfitLossPage() {
   }
 
   const openTrialForAccount = (account: any) => {
+    // No project filter: go straight to the account's ledger (the ledger has no project filter)
+    if (!selectedProjectId && account?.id) {
+      const lp = new URLSearchParams()
+      lp.set("accountId", String(account.id))
+      if (startDate) lp.set("startDate", startDate)
+      if (endDate) lp.set("endDate", endDate)
+      router.push(`/dashboard/reports/ledger?${lp.toString()}`)
+      return
+    }
     if (account.type === "Revenue") navigateToTrialBalance("Revenue")
     else navigateToTrialBalance("Expense", getCategory(account))
   }

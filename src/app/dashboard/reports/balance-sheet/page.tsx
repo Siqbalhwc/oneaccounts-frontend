@@ -11,6 +11,7 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import { round2 } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import DrillLink from "@/components/DrillLink"
 
 // ── helpers ────────────────────────────────────────────────────────
 function getCategory(account: any): string {
@@ -450,7 +451,7 @@ function BalanceSheetContent() {
   )
 
   const fixedAssetRows: React.ReactElement[] = [
-    <h3 key="h3fa" style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}>Fixed Assets</h3>
+    <div key="h3fa" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 16px" }}><h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", margin: 0 }}>Fixed Assets</h3><span style={{ fontSize: 12, color: "var(--primary)" }}><DrillLink href="/dashboard/assets" title="Open asset register">Asset Register &rarr;</DrillLink></span></div>
   ]
   FIXED_ASSET_CATS.forEach(cat => {
     const items = grouped[cat] || []

@@ -35,6 +35,22 @@ export function sourceHref(sourceType?: string | null, sourceId?: number | strin
       return `/dashboard/banking/bank-transfers`
     case "inventory_adjustment":
       return `/dashboard/inventory/adjustments`
+    case "customer_refund":
+    case "supplier_refund":
+      return `/dashboard/advance-refunds`
+    case "customer_opening":
+      return `/dashboard/reports/customer-ledger?customerId=${sourceId}`
+    case "supplier_opening":
+      return `/dashboard/reports/vendor-ledger?supplierId=${sourceId}`
+    case "employee_loan":
+      return `/dashboard/payroll/loans`
+    case "salary_advance":
+      return `/dashboard/payroll/advances`
+    case "payroll":
+      return `/dashboard/payroll/runs`
+    case "investor_contribution":
+    case "investor_contribution_reversal":
+      return `/dashboard/settings/investor-capital`
     default:
       return undefined
   }

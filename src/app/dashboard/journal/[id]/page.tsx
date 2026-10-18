@@ -6,6 +6,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, ExternalLink } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 import RecordHistory from "@/components/RecordHistory"
+import { sourceHref } from "@/lib/drilldown"
 
 interface JournalLine {
   id: number
@@ -27,32 +28,7 @@ interface Entry {
 
 // Map source_type to a route
 function getSourceLink(sourceType: string, sourceId: number): string {
-  switch (sourceType) {
-    case "sale_invoice":
-    case "invoice":
-      return `/dashboard/invoices/${sourceId}`
-    case "purchase_bill":
-    case "bill":
-      return `/dashboard/bills/${sourceId}`
-    case "purchase_return":
-      return `/dashboard/purchase-returns/${sourceId}`
-    case "sale_return":
-      return `/dashboard/sales-returns/${sourceId}`
-    case "cash_sale":
-    case "cash_sale_reversal":
-    case "cash_sale_return":
-      return `/dashboard/cash-sales/${sourceId}`
-    case "receipt":
-      return `/dashboard/receipts/${sourceId}`
-    case "payment":
-      return `/dashboard/payments/${sourceId}`
-    case "bank_transfer":
-      return `/dashboard/banking/bank-transfers`
-    case "inventory_adjustment":
-      return `/dashboard/inventory/adjustments`
-    default:
-      return ""
-  }
+  return sourceHref(sourceType, sourceId) || ""
 }
 
 export default function JournalDetailPage() {
@@ -143,7 +119,7 @@ export default function JournalDetailPage() {
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{entry.entry_no}</p>
           </div>
           {sourceLink && (
-            <a href={sourceLink} target="_blank" rel="noopener noreferrer" className="oa-btn">
+            <a href={sourceLink} className="oa-btn">
               <ExternalLink size={14} /> View Source Document
             </a>
           )}
