@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   // 2. Company is taken from the logged-in user, never from the URL
   const { data: roleRow } = await supabaseAdmin
     .from('user_roles')
-    .select('company_id')
+    .select('company_id, role')
     .eq('user_id', user.id)
     .eq('is_active', true)
     .limit(1)
@@ -35,6 +35,12 @@ export async function GET(request: NextRequest) {
 
   if (!roleRow?.company_id) {
     return NextResponse.json({ error: 'No active company' }, { status: 403 })
+  }
+
+  // Salary-related history is visible to admins only
+  const ADMIN_ONLY_TABLES = ['employees', 'employee_loans', 'salary_advances']
+  if (ADMIN_ONLY_TABLES.includes(tableName) && roleRow.role !== 'admin') {
+    return NextResponse.json([])
   }
 
   const { data, error } = await supabaseAdmin

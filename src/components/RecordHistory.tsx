@@ -88,7 +88,8 @@ function buildEvents(rows: any[]): Event[] {
   for (const r of asc) {
     const last = groups[groups.length - 1]
     const prev = last?.[last.length - 1]
-    const sameWho = prev && (prev.changed_by || null) === (r.changed_by || null)
+    // Same person, or one of the two entries has no name (database trigger run by a server route)
+    const sameWho = prev && (!prev.changed_by || !r.changed_by || prev.changed_by === r.changed_by)
     const close = prev && Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
     if (last && sameWho && close) last.push(r)
     else groups.push([r])
@@ -126,7 +127,7 @@ function buildEvents(rows: any[]): Event[] {
     events.push({
       id: String(first.id),
       kind,
-      who: first.changed_by || null,
+      who: g.map(r => r.changed_by).find(Boolean) || null,
       at: first.changed_at,
       changes,
     })
