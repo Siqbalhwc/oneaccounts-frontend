@@ -39,3 +39,14 @@ export function sourceHref(sourceType?: string | null, sourceId?: number | strin
       return undefined
   }
 }
+// Aging reports: the database function returns real documents with a positive id.
+// Opening balances / advances use negative ids (no document to open).
+// AR cash-sale dues use ids at or below -5,000,001 (cash sale id = -id - 5,000,000).
+export function agingDocHref(kind: "ar" | "ap", id?: number | null): string | undefined {
+  if (id === null || id === undefined) return undefined
+  const n = Number(id)
+  if (!Number.isFinite(n)) return undefined
+  if (n > 0) return kind === "ar" ? `/dashboard/invoices/${n}` : `/dashboard/bills/${n}`
+  if (kind === "ar" && n <= -5000001) return `/dashboard/cash-sales/${-n - 5000000}`
+  return undefined
+}

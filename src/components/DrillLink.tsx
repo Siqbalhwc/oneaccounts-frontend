@@ -19,6 +19,7 @@ export default function DrillLink({
     <Link
       href={href}
       title={title || "Open"}
+      onClick={(e) => e.stopPropagation()}
       style={{
         color: "inherit",
         textDecoration: "underline",

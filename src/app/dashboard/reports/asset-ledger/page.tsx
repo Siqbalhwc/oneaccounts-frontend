@@ -10,6 +10,7 @@ import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import DrillLink from "@/components/DrillLink"
 
 interface LedgerLine {
   date: string
@@ -17,6 +18,7 @@ interface LedgerLine {
   debit: number
   credit: number
   runningNBV: number
+  href?: string
 }
 
 export default function AssetLedgerPage() {
@@ -84,6 +86,7 @@ export default function AssetLedgerPage() {
     // 1. Purchase / Opening
     lines.push({
       date: asset.purchase_date,
+      href: `/dashboard/assets/${assetId}`,
       description: `Purchase / Acquisition – ${asset.name} (${asset.asset_no})`,
       debit: asset.cost_price,
       credit: 0,
@@ -104,6 +107,7 @@ export default function AssetLedgerPage() {
           nbv -= d.depreciation_amount
           lines.push({
             date: d.period.slice(0, 10),
+            href: `/dashboard/assets/${assetId}`,
             description: `Monthly depreciation – ${d.period.slice(0, 7)}`,
             debit: 0,
             credit: d.depreciation_amount,
@@ -126,6 +130,7 @@ export default function AssetLedgerPage() {
       const remainingNBV = nbv
       lines.push({
         date: sale.sale_date,
+        href: `/dashboard/assets/sales`,
         description: `Disposal / Sale – remaining value written off`,
         debit: 0,
         credit: remainingNBV,
@@ -222,7 +227,7 @@ export default function AssetLedgerPage() {
                 {ledger.map((line, idx) => (
                   <tr key={idx}>
                     <td>{line.date}</td>
-                    <td>{line.description}</td>
+                    <td><DrillLink href={line.href} title="Open">{line.description}</DrillLink></td>
                     <td className="text-right">{line.debit > 0 ? fmtMoney(line.debit) : ""}</td>
                     <td className="text-right">{line.credit > 0 ? fmtMoney(line.credit) : ""}</td>
                     <td className="text-right" style={{ fontWeight:600 }}>{fmtMoney(line.runningNBV)}</td>

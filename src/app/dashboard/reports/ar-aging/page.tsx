@@ -8,8 +8,11 @@ import { generateAgingPDF } from "@/lib/pdf/agingPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
+import DrillLink from "@/components/DrillLink"
+import { agingDocHref } from "@/lib/drilldown"
 
 interface InvoiceRow {
+  invoiceId: number
   invoiceNo: string
   invoiceDate: string
   dueDate: string
@@ -225,6 +228,7 @@ export default function ARAgingPage() {
           group.over90 += over90
           group.total += bal
           group.invoices.push({
+            invoiceId: inv.invoice_id,
             invoiceNo: inv.invoice_no,
             invoiceDate: inv.date,
             dueDate: inv.due_date,
@@ -511,7 +515,7 @@ export default function ARAgingPage() {
               <div className="ar-group-row" onClick={() => toggleExpand(g.customerId)}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, color: "var(--primary)" }}>
                   <ChevronRight size={16} style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }} />
-                  {g.customerName}
+                  <DrillLink href={`/dashboard/reports/customer-ledger?customerId=${g.customerId}`} title="Open customer ledger">{g.customerName}</DrillLink>
                   {isRisky && (
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 8px", borderRadius: 20, background: "#FEF2F2", color: "#B91C1C", fontSize: 11, fontWeight: 600 }}>
                       <AlertTriangle size={12} /> At risk
@@ -533,7 +537,7 @@ export default function ARAgingPage() {
                 <div>
                   {g.invoices.map(inv => (
                     <div key={inv.invoiceNo} className="ar-invoice-row">
-                      <div>{inv.invoiceNo} <span style={{ color: "var(--text-muted)", fontSize: 11 }}>· {inv.invoiceDate}</span></div>
+                      <div><DrillLink href={agingDocHref("ar", inv.invoiceId)} title="Open document">{inv.invoiceNo}</DrillLink> <span style={{ color: "var(--text-muted)", fontSize: 11 }}>· {inv.invoiceDate}</span></div>
                       <Cell value={inv.current} muted />
                       <Cell value={inv.days1to30} muted />
                       <Cell value={inv.days31to60} muted />
