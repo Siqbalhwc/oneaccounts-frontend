@@ -10,6 +10,8 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateCustomerLedgerPDF } from "@/lib/pdf/customerLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import DrillLink from "@/components/DrillLink"
+import { journalHref } from "@/lib/drilldown"
 
 type SortField = "date" | "entry_no" | "description" | "debit" | "credit" | "running_balance"
 type SortDir = "asc" | "desc"
@@ -123,7 +125,7 @@ export default function CustomerLedgerPage() {
         ? await supabase
             .from("journal_lines")
             .select(`
-              source_id,
+              source_id, entry_id,
               journal_entries ( created_at )
             `)
             .eq("company_id", companyId)
@@ -133,10 +135,14 @@ export default function CustomerLedgerPage() {
         : { data: [] as any[] }
 
       const invoiceCreatedAtById = new Map<number, string>()
+      const invoiceEntryIdById = new Map<number, number>()
       for (const line of invoiceJournalLines || []) {
         const je = (line as any).journal_entries
         if (je?.created_at && line.source_id != null) {
           invoiceCreatedAtById.set(line.source_id, je.created_at)
+        }
+        if ((line as any).entry_id && line.source_id != null) {
+          invoiceEntryIdById.set(line.source_id, (line as any).entry_id)
         }
       }
 
@@ -268,6 +274,8 @@ export default function CustomerLedgerPage() {
           entry_no: inv.type === "sale" ? `INV-${inv.invoice_no}` : `SR-${inv.invoice_no}`,
           date: inv.date,
           created_at: invoiceCreatedAtById.get(inv.id) || `${inv.date}T00:00:00`,
+          entry_id: invoiceEntryIdById.get(inv.id) || null,
+          href: inv.type === "sale" ? `/dashboard/invoices/${inv.id}` : `/dashboard/sales-returns/${inv.id}`,
           description: inv.type === "sale" ? `Sales Invoice ${inv.invoice_no}` : `Sales Return ${inv.invoice_no}`,
           debit,
           credit,
@@ -295,6 +303,8 @@ export default function CustomerLedgerPage() {
 
         periodLines.push({
           id: `rec-${line.id}`,
+          entry_id: (line as any).entry_id || null,
+          href: `/dashboard/receipts/${line.source_id}`,
           entry_no: isReversal ? `Rev-${receiptNo}` : `REC-${receiptNo}`,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -319,6 +329,7 @@ export default function CustomerLedgerPage() {
         if (lineDate > endDate) continue
         periodLines.push({
           id: `op-${line.id}`,
+          entry_id: (line as any).entry_id || null,
           entry_no: "OB",
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -348,6 +359,8 @@ export default function CustomerLedgerPage() {
 
         periodLines.push({
           id: `cs-${line.id}`,
+          entry_id: (line as any).entry_id || null,
+          href: `/dashboard/cash-sales/${line.source_id}`,
           entry_no: isReversal ? `Rev-CS-${saleNo}` : `CS-${saleNo}`,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -378,6 +391,7 @@ export default function CustomerLedgerPage() {
 
         periodLines.push({
           id: `csbal-${line.id}`,
+          entry_id: (line as any).entry_id || null,
           entry_no: isReversal ? `Rev-CSBAL-${saleNo}` : `CSBAL-${saleNo}`,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -408,6 +422,7 @@ export default function CustomerLedgerPage() {
 
         periodLines.push({
           id: `crf-${line.id}`,
+          entry_id: (line as any).entry_id || null,
           entry_no: isReversal ? `Rev-${refundNo}` : refundNo,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -688,10 +703,10 @@ export default function CustomerLedgerPage() {
                 <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
                   <span style={{ fontSize: 12 }}>{line.date}</span>
                   <span style={{ color: "var(--primary)", fontSize: 12 }} title={line.entry_no || ""}>
-                    {line.entry_no || "—"}
+                    <DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no || "—"}</DrillLink>
                   </span>
                   <span title={line.description}>
-                    {line.description}
+                    <DrillLink href={line.href} title="Open document">{line.description}</DrillLink>
                   </span>
                   <span style={{ textAlign: "right", color: line.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit > 0 ? 600 : 400 }}>
                     {line.debit > 0 ? fmtMoney(line.debit) : "—"}

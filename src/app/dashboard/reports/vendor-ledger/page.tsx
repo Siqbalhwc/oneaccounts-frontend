@@ -10,6 +10,8 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateVendorLedgerPDF } from "@/lib/pdf/vendorLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import DrillLink from "@/components/DrillLink"
+import { journalHref } from "@/lib/drilldown"
 
 type SortField = "date" | "entry_no" | "description" | "debit" | "credit" | "running_balance"
 type SortDir = "asc" | "desc"
@@ -117,7 +119,7 @@ export default function VendorLedgerPage() {
         ? await supabase
             .from("journal_lines")
             .select(`
-              source_id,
+              source_id, entry_id,
               journal_entries ( created_at )
             `)
             .eq("company_id", companyId)
@@ -127,10 +129,14 @@ export default function VendorLedgerPage() {
         : { data: [] as any[] }
 
       const billCreatedAtById = new Map<number, string>()
+      const billEntryIdById = new Map<number, number>()
       for (const line of billJournalLines || []) {
         const je = (line as any).journal_entries
         if (je?.created_at && line.source_id != null) {
           billCreatedAtById.set(line.source_id, je.created_at)
+        }
+        if ((line as any).entry_id && line.source_id != null) {
+          billEntryIdById.set(line.source_id, (line as any).entry_id)
         }
       }
 
@@ -211,6 +217,8 @@ export default function VendorLedgerPage() {
           entry_no: isReturn ? bill.invoice_no : `BILL-${bill.invoice_no}`,
           date: bill.date,
           created_at: billCreatedAtById.get(bill.id) || `${bill.date}T00:00:00`,
+          entry_id: billEntryIdById.get(bill.id) || null,
+          href: isReturn ? `/dashboard/purchase-returns/${bill.id}` : `/dashboard/bills/${bill.id}`,
           description: isReturn ? `Purchase Return ${bill.invoice_no}` : `Purchase Bill ${bill.invoice_no}`,
           debit,
           credit,
@@ -239,6 +247,8 @@ export default function VendorLedgerPage() {
 
         periodLines.push({
           id: `pay-${line.id}`,
+          entry_id: (line as any).entry_id || null,
+          href: `/dashboard/payments/${line.source_id}`,
           entry_no: isReversal ? `Rev-${paymentNo}` : `PAY-${paymentNo}`,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -263,6 +273,7 @@ export default function VendorLedgerPage() {
       if (lineDate > endDate) continue
       periodLines.push({
       id: `ob-${line.id}`,
+      entry_id: (line as any).entry_id || null,
       entry_no: je?.entry_no || "OB",
       date: lineDate,
       created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -293,6 +304,7 @@ export default function VendorLedgerPage() {
 
         periodLines.push({
           id: `srf-${line.id}`,
+          entry_id: (line as any).entry_id || null,
           entry_no: isReversal ? `Rev-${refundNo}` : refundNo,
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
@@ -560,10 +572,10 @@ export default function VendorLedgerPage() {
                 <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
                   <span className="cell-no-wrap" style={{ fontSize: 12 }}>{line.date}</span>
                   <span className="cell-no-wrap" style={{ color: "var(--primary)", fontSize: 12 }} title={line.entry_no || ""}>
-                    {line.entry_no || "—"}
+                    <DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no || "—"}</DrillLink>
                   </span>
                   <span className="cell-no-wrap" title={line.description} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {line.description}
+                    <DrillLink href={line.href} title="Open document">{line.description}</DrillLink>
                   </span>
                   <span className="cell-no-wrap" style={{ textAlign: "right", color: line.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit > 0 ? 600 : 400 }}>
                     {line.debit > 0 ? fmtMoney(line.debit) : "—"}

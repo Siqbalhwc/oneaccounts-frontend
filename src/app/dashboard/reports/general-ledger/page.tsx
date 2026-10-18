@@ -10,6 +10,8 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateGeneralLedgerPDF } from "@/lib/pdf/generalLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import DrillLink from "@/components/DrillLink"
+import { journalHref, sourceHref } from "@/lib/drilldown"
 
 type SortField = "date" | "description" | "debit" | "credit" | "running_balance"
 type SortDir   = "asc" | "desc"
@@ -346,8 +348,8 @@ export default function GeneralLedgerPage() {
                 {paginatedLines.map((line, idx) => (
                   <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
                     <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
-                    <span style={{ color: "var(--primary)", fontSize: 12 }}>{line.entry_no}</span>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.description}</span>
+                    <span style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no}</DrillLink></span>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open document">{line.description}</DrillLink></span>
                     <span style={{ textAlign: "right", color: line.debit  > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
                     <span style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>
                     <span style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "#10B981" : "#EF4444" }}>

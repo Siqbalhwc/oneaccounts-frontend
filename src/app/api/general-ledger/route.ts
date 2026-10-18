@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   try {
     const { data: allLines, error: allErr } = await baseQuery(
       supabase.from('journal_lines')
-        .select('id, debit, credit, journal_entries!inner(entry_no, date, description, id, created_at)')
+        .select('id, debit, credit, source_type, source_id, journal_entries!inner(entry_no, date, description, id, created_at)')
     )
 
     if (allErr) throw new Error(allErr.message)
@@ -96,6 +96,8 @@ export async function GET(request: NextRequest) {
           id: line.id,
           entry_no: line.journal_entries?.entry_no || '',
           entry_id: line.journal_entries?.id || null,
+          source_type: line.source_type || null,
+          source_id: line.source_id ?? null,
           date,
           description: line.journal_entries?.description || '',
           debit: line.debit || 0,
