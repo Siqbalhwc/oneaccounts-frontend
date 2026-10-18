@@ -50,3 +50,27 @@ export function agingDocHref(kind: "ar" | "ap", id?: number | null): string | un
   if (kind === "ar" && n <= -5000001) return `/dashboard/cash-sales/${-n - 5000000}`
   return undefined
 }
+// Product ledger: every stock movement stores source_type + source_id.
+export function stockMoveHref(
+  moveType?: string | null,
+  sourceType?: string | null,
+  sourceId?: number | string | null,
+): string | undefined {
+  if (sourceType === "adjustment" || moveType === "adjustment") return `/dashboard/inventory/adjustments`
+  if (sourceId === null || sourceId === undefined || sourceId === "") return undefined
+  switch (sourceType) {
+    case "invoice":
+      return moveType === "purchase" ? `/dashboard/bills/${sourceId}` : `/dashboard/invoices/${sourceId}`
+    case "purchase_return":
+      return `/dashboard/purchase-returns/${sourceId}`
+    case "return":
+    case "sale_return":
+      return `/dashboard/sales-returns/${sourceId}`
+    case "cash_sale":
+    case "cash_sale_return":
+    case "cash_sale_reversal":
+      return `/dashboard/cash-sales/${sourceId}`
+    default:
+      return undefined
+  }
+}

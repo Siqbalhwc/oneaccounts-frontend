@@ -8,6 +8,8 @@ import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "l
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateProductLedgerPDF } from "@/lib/pdf/productLedgerPDF"
+import DrillLink from "@/components/DrillLink"
+import { stockMoveHref } from "@/lib/drilldown"
 
 type SortField = "date" | "type" | "ref" | "qty_in" | "qty_out" | "balance"
 type SortDir = "asc" | "desc"
@@ -72,6 +74,7 @@ export default function ProductLedgerPage() {
           date: move.date,
           type: move.move_type || "Movement",
           ref: move.ref || move.reason || "",
+          href: stockMoveHref(move.move_type, move.source_type, move.source_id),
           qty_in: qty > 0 ? qty : 0,
           qty_out: qty < 0 ? -qty : 0,
         })
@@ -282,7 +285,7 @@ export default function ProductLedgerPage() {
               </span>
               <span>{line.type}</span>
               <span style={{ color: line.ref ? "var(--primary)" : "var(--text-muted)" }}>
-                {line.ref || "Opening Balance"}
+                <DrillLink href={line.href} title="Open document">{line.ref || "Opening Balance"}</DrillLink>
               </span>
               <span style={{ textAlign: "right", color: line.qty_in > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.qty_in > 0 ? 600 : 400 }}>
                 {line.qty_in > 0 ? fmtQty(line.qty_in) : "—"}
