@@ -296,7 +296,10 @@ export default function LoginPage() {
         }
         @media (min-width:961px) and (max-height:820px){.oa-ex-note,.oa-copy,.oa-addons{display:none}}
         @media (min-width:961px) and (max-height:720px){.oa-seg-desc,.oa-kicker,.oa-prop,.oa-secure-note{display:none}.oa-seg{padding:9px 14px}.oa-outcome{font-size:13px;min-height:0}.oa-title{font-size:22px}.oa-field{margin-bottom:9px}.oa-or{margin:8px 0}}
-        @media (min-width:961px) and (max-height:600px){.oa-how,.oa-outcome,.oa-sub,.oa-label-top{display:none}}
+        @media (min-width:961px) and (max-height:720px){.oa-ex-title{margin:2px 0 6px}.oa-ex-row{padding:4px 0}.oa-ex-result{padding-top:8px}.oa-brand-sub{display:none}}
+        @media (min-width:1200px) and (max-height:720px){.oa-segs{grid-template-columns:repeat(4,1fr)}}
+        @media (min-width:961px) and (max-height:620px){.oa-label-top,.oa-ex-kick,.oa-sub{display:none}.oa-outcome{font-size:12.5px;line-height:1.45}.oa-headline{font-size:24px}}
+        @media (min-width:961px) and (max-height:520px){.oa-outcome{display:none}}
         @media (max-width:960px){
           .oa-page{grid-template-columns:1fr;gap:14px;padding:12px}
           .oa-right{order:-1;padding:24px 16px}
