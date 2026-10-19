@@ -289,16 +289,28 @@ export default function LoginPage() {
 
         @media (min-width:961px){
           .oa-page{height:100vh;height:100dvh;min-height:0;padding:clamp(10px,2.2vh,24px) 24px;gap:clamp(14px,2vw,24px)}
-          .oa-left{gap:clamp(8px,1.7vh,20px);padding-top:clamp(16px,3vh,36px);padding-bottom:clamp(16px,3vh,36px)}
+          .oa-left{justify-content:space-between;gap:clamp(8px,1.4vh,18px);padding-top:clamp(16px,3.2vh,40px);padding-bottom:clamp(16px,3.2vh,40px)}
+          .oa-brand-name{font-size:clamp(18px,2.6vh,24px)}
+          .oa-headline{font-size:clamp(26px,min(3.2vw,5.2vh),54px)}
+          .oa-seg{padding:clamp(8px,1.5vh,16px) 14px}
+          .oa-seg-top{font-size:clamp(13px,1.8vh,15px)}
+          .oa-outcome{font-size:clamp(13px,1.9vh,16px);min-height:0}
+          .oa-example{padding:clamp(12px,2vh,22px) 20px clamp(10px,1.8vh,18px) 22px}
+          .oa-ex-title{font-size:clamp(15px,2.2vh,19px);margin:4px 0 clamp(4px,1.2vh,12px)}
+          .oa-ex-row{padding:clamp(3px,.9vh,8px) 0;font-size:clamp(13px,1.8vh,15px)}
+          .oa-ex-result{padding-top:clamp(6px,1.2vh,12px)}
+          .oa-how{font-size:clamp(12.5px,1.8vh,14px)}
+          .oa-copy{margin-top:0}
           .oa-right{padding-top:clamp(14px,2.6vh,28px);padding-bottom:clamp(14px,2.6vh,28px)}
           .oa-input{height:clamp(40px,5.4vh,46px)}
           .oa-btn{height:clamp(42px,5.8vh,50px)}
         }
         @media (min-width:961px) and (max-height:820px){.oa-ex-note,.oa-copy,.oa-addons{display:none}}
-        @media (min-width:961px) and (max-height:720px){.oa-seg-desc,.oa-kicker,.oa-prop,.oa-secure-note{display:none}.oa-seg{padding:9px 14px}.oa-outcome{font-size:13px;min-height:0}.oa-title{font-size:22px}.oa-field{margin-bottom:9px}.oa-or{margin:8px 0}}
-        @media (min-width:961px) and (max-height:720px){.oa-ex-title{margin:2px 0 6px}.oa-ex-row{padding:4px 0}.oa-ex-result{padding-top:8px}.oa-brand-sub{display:none}}
-        @media (min-width:1200px) and (max-height:720px){.oa-segs{grid-template-columns:repeat(4,1fr)}}
-        @media (min-width:961px) and (max-height:620px){.oa-label-top,.oa-ex-kick,.oa-sub{display:none}.oa-outcome{font-size:12.5px;line-height:1.45}.oa-headline{font-size:24px}}
+        @media (min-width:961px) and (max-height:760px){.oa-prop,.oa-secure-note{display:none}}
+        @media (min-width:961px) and (max-height:700px){.oa-kicker{display:none}.oa-title{font-size:22px}.oa-field{margin-bottom:10px}.oa-or{margin:10px 0}}
+        @media (min-width:961px) and (max-height:660px){.oa-seg-desc{display:none}}
+        @media (min-width:1200px) and (max-height:660px){.oa-segs{grid-template-columns:repeat(4,1fr)}}
+        @media (min-width:961px) and (max-height:600px){.oa-label-top,.oa-ex-kick,.oa-sub,.oa-brand-sub{display:none}}
         @media (min-width:961px) and (max-height:520px){.oa-outcome{display:none}}
         @media (max-width:960px){
           .oa-page{grid-template-columns:1fr;gap:14px;padding:12px}
