@@ -1,94 +1,96 @@
-# Phase 1 - breadcrumb: back arrow + remembered filters on reports and the Customers / Suppliers / Products lists.
-# Each file is checked first; a file whose text does not match is SKIPPED untouched, the others are still patched.
+# Phase 1 REPAIR - adds the missing imports (usePersistedState / BackButton) and finishes the Asset Ledger page.
+# Safe to run more than once: it only adds what is missing.
 $ErrorActionPreference = "Stop"
 $base = Get-Location
 
 function Count-Of($text, $needle) {
   return ($text.Split([string[]]@($needle), [System.StringSplitOptions]::None).Count - 1)
 }
+function Read-File($path) {
+  $bytes = [System.IO.File]::ReadAllBytes($path)
+  $bom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+  return @{ Text = [System.IO.File]::ReadAllText($path); Bom = $bom }
+}
+function Write-File($path, $text, $bom) {
+  $enc = New-Object System.Text.UTF8Encoding($bom)
+  [System.IO.File]::WriteAllText($path, $text, $enc)
+}
 
-$jobs = @(
-  @{ Rel = 'src\app\dashboard\reports\ap-aging\page.tsx'; Pairs = @(,@('import { useState, useEffect, useRef, useMemo } from "react"', 'import { useState, useEffect, useRef, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [asOfDate, setAsOfDate] = useState(today)', 'const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", today)'), @('const [selectedSupplierIds, setSelectedSupplierIds] = useState<number[]>([])', 'const [selectedSupplierIds, setSelectedSupplierIds] = usePersistedState<number[]>("selectedSupplierIds", [])'), @('import { ArrowLeft, Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"', 'import { Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"')); Regex = @(,@('<button className="ap-btn" onClick=\{\(\) => router\.back\(\)\}><ArrowLeft size=\{16\} /></button>', '<BackButton fallbackHref="/dashboard/reports" className="ap-btn" />')) },
-  @{ Rel = 'src\app\dashboard\reports\ar-aging\page.tsx'; Pairs = @(,@('import { useState, useEffect, useRef, useMemo } from "react"', 'import { useState, useEffect, useRef, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [asOfDate, setAsOfDate] = useState(today)', 'const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", today)'), @('const [selectedCustomerIds, setSelectedCustomerIds] = useState<number[]>([])', 'const [selectedCustomerIds, setSelectedCustomerIds] = usePersistedState<number[]>("selectedCustomerIds", [])'), @('import { ArrowLeft, Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"', 'import { Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"')); Regex = @(,@('<button className="ar-btn" onClick=\{\(\) => router\.back\(\)\}><ArrowLeft size=\{16\} /></button>', '<BackButton fallbackHref="/dashboard/reports" className="ar-btn" />')) },
-  @{ Rel = 'src\app\dashboard\reports\asset-ledger\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('import { Search, Download, ArrowLeft } from "lucide-react"', 'import { Search, Download } from "lucide-react"')); Regex = @(,@('const \[selectedAssetId, setSelectedAssetId\] = useState<number \| null>\(\s*initialAssetId \? Number\(initialAssetId\) : null\s*\)', 'const [selectedAssetId, setSelectedAssetId] = usePersistedState<number | null>("assetId", initialAssetId ? Number(initialAssetId) : null)'), @('<button className="oa-btn" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}><ArrowLeft size=\{16\} /> Back to Reports</button>', '<BackButton fallbackHref="/dashboard/reports" className="oa-btn" label="Back" />')) },
-  @{ Rel = 'src\app\dashboard\reports\balance-sheet\page.tsx'; Pairs = @(,@('import React, { useState, useEffect } from "react"', 'import React, { useState, useEffect } from "react"
-import BackButton from "@/components/BackButton"'), @('import { ArrowLeft, Download } from "lucide-react"', 'import { Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\reports\budget-summary\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [selectedProjectId, setSelectedProjectId] = useState("")', 'const [selectedProjectId, setSelectedProjectId] = usePersistedState("selectedProjectId", "")')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.back\(\)\}>[^<]*Back</button>', '<BackButton fallbackHref="/dashboard/reports" className="oa-btn oa-btn-outline" label="Back" />')) },
-  @{ Rel = 'src\app\dashboard\reports\budget-vs-actual\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [selectedProjectId, setSelectedProjectId] = useState<string>("")', 'const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")'), @('const [selectedDonorId, setSelectedDonorId] = useState<string>("")', 'const [selectedDonorId, setSelectedDonorId] = usePersistedState<string>("selectedDonorId", "")'), @('const [selectedActivityId, setSelectedActivityId] = useState<string>("")', 'const [selectedActivityId, setSelectedActivityId] = usePersistedState<string>("selectedActivityId", "")'), @('const [selectedLocationId, setSelectedLocationId] = useState<string>("")', 'const [selectedLocationId, setSelectedLocationId] = usePersistedState<string>("selectedLocationId", "")')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\reports\budgets\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [selectedProjectId, setSelectedProjectId] = useState<string>("")', 'const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")'), @('const [selectedDonorId, setSelectedDonorId] = useState<string>("")', 'const [selectedDonorId, setSelectedDonorId] = usePersistedState<string>("selectedDonorId", "")'), @('const [selectedActivityId, setSelectedActivityId] = useState<string>("")', 'const [selectedActivityId, setSelectedActivityId] = usePersistedState<string>("selectedActivityId", "")'), @('const [selectedLocationId, setSelectedLocationId] = useState<string>("")', 'const [selectedLocationId, setSelectedLocationId] = usePersistedState<string>("selectedLocationId", "")')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\reports\general-ledger\page.tsx'; Pairs = @(,@('import { useState, useEffect, useMemo } from "react"', 'import { useState, useEffect, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [selectedAccountId, setSelectedAccountId] = useState<string>(urlAccountId || "")', 'const [selectedAccountId, setSelectedAccountId] = usePersistedState<string>("selectedAccountId", urlAccountId || "")'), @('const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)'), @('const [endDate,   setEndDate]   = useState(searchParams.get("endDate")   || now.toISOString().split("T")[0])', 'const [endDate,   setEndDate]   = usePersistedState("endDate", searchParams.get("endDate")   || now.toISOString().split("T")[0])'), @('const [projectId,  setProjectId]  = useState("")', 'const [projectId,  setProjectId]  = usePersistedState("projectId", "")'), @('const [donorId,    setDonorId]    = useState("")', 'const [donorId,    setDonorId]    = usePersistedState("donorId", "")'), @('const [activityId, setActivityId] = useState("")', 'const [activityId, setActivityId] = usePersistedState("activityId", "")'), @('const [locationId, setLocationId] = useState("")', 'const [locationId, setLocationId] = usePersistedState("locationId", "")'), @('const [sortField, setSortField] = useState<SortField>("date")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")'), @('const [sortDir,   setSortDir]   = useState<SortDir>("asc")', 'const [sortDir,   setSortDir]   = usePersistedState<SortDir>("sortDir", "asc")'), @('const [currentPage, setCurrentPage] = useState(1)', 'const [currentPage, setCurrentPage] = usePersistedState("currentPage", 1)'), @('import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"', 'import { ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\reports\ledger\page.tsx'; Pairs = @(,@('import { useState, useEffect, useMemo } from "react"', 'import { useState, useEffect, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [selectedAccountId, setSelectedAccountId] = useState<string>(urlAccountId || "")', 'const [selectedAccountId, setSelectedAccountId] = usePersistedState<string>("selectedAccountId", urlAccountId || "")'), @('const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)'), @('const [endDate,   setEndDate]   = useState(searchParams.get("endDate")   || now.toISOString().split("T")[0])', 'const [endDate,   setEndDate]   = usePersistedState("endDate", searchParams.get("endDate")   || now.toISOString().split("T")[0])'), @('const [sortField,   setSortField]   = useState<SortField>("date")', 'const [sortField,   setSortField]   = usePersistedState<SortField>("sortField", "date")'), @('const [sortDir,     setSortDir]     = useState<SortDir>("asc")', 'const [sortDir,     setSortDir]     = usePersistedState<SortDir>("sortDir", "asc")'), @('import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"', 'import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\reports\overspent\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())', 'const [fiscalYear, setFiscalYear] = usePersistedState("fiscalYear", new Date().getFullYear())'), @('import { ArrowLeft, Download } from "lucide-react"', 'import { Download } from "lucide-react"')); Regex = @(,@('<button className="btn-back" onClick=\{\(\) => router\.back\(\)\}>\s*<ArrowLeft size=\{16\} /> Back\s*</button>', '<BackButton fallbackHref="/dashboard/reports" className="btn-back" label="Back" />')) },
-  @{ Rel = 'src\app\dashboard\reports\pl-analysis\page.tsx'; Pairs = @(,@('import { useEffect, useState } from "react"', 'import { useEffect, useState } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [startDate, setStartDate] = useState(firstOfMonth())', 'const [startDate, setStartDate] = usePersistedState("startDate", firstOfMonth())'), @('const [endDate, setEndDate] = useState(today())', 'const [endDate, setEndDate] = usePersistedState("endDate", today())'), @('const [selectedProducts, setSelectedProducts] = useState<number[]>([])', 'const [selectedProducts, setSelectedProducts] = usePersistedState<number[]>("selectedProducts", [])'), @('const [selectedCustomers, setSelectedCustomers] = useState<number[]>([])', 'const [selectedCustomers, setSelectedCustomers] = usePersistedState<number[]>("selectedCustomers", [])')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\reports\product-ledger\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)'), @('const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])', 'const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])'), @('const [sortField, setSortField] = useState<SortField>("date")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")'), @('import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"', 'import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/products"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/products" />')) },
-  @{ Rel = 'src\app\dashboard\reports\profit-loss\page.tsx'; Pairs = @(,@('import { useState, useEffect, useRef } from "react"', 'import { useState, useEffect, useRef } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)'), @('const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])', 'const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])'), @('const [selectedProjectId, setSelectedProjectId] = useState<string>("")', 'const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")'), @('import { ArrowLeft, Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"', 'import { Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\reports\project-pl\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())', 'const [fiscalYear, setFiscalYear] = usePersistedState("fiscalYear", new Date().getFullYear())')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\reports\remaining-funds\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [selectedProjectId, setSelectedProjectId] = useState("")', 'const [selectedProjectId, setSelectedProjectId] = usePersistedState("selectedProjectId", "")')); Regex = @(,@('<button onClick=\{\(\) => router\.back\(\)\} style=\{\{ background: "none", border: "none", cursor: "pointer" \}\}>[^<]*Back</button>', '<BackButton fallbackHref="/dashboard/reports" className="" label="Back" style={{ background: "none", border: "none", cursor: "pointer" }} />')) },
-  @{ Rel = 'src\app\dashboard\reports\trial-balance\page.tsx'; Pairs = @(,@('import { useState, useEffect, useMemo } from "react"', 'import { useState, useEffect, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)'), @('const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])', 'const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])'), @('const [sortField, setSortField] = useState<SortField>("code")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "code")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")'), @('import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"', 'import { ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\reports\vendor-ledger\page.tsx'; Pairs = @(,@('import { useState, useEffect, useMemo } from "react"', 'import { useState, useEffect, useMemo } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"
-import BackButton from "@/components/BackButton"'), @('const [selectedSupplierId, setSelectedSupplierId] = useState<string>(urlSupplierId || "")', 'const [selectedSupplierId, setSelectedSupplierId] = usePersistedState<string>("selectedSupplierId", urlSupplierId || "")'), @('const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)', 'const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)'), @('const [endDate, setEndDate] = useState(searchParams.get("endDate") || now.toISOString().split("T")[0])', 'const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || now.toISOString().split("T")[0])'), @('const [sortField, setSortField] = useState<SortField>("date")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")'), @('import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"', 'import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"')); Regex = @(,@('<button className="oa-btn oa-btn-outline" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}>\s*<ArrowLeft size=\{16\} />\s*</button>', '<BackButton fallbackHref="/dashboard/reports" />')) },
-  @{ Rel = 'src\app\dashboard\customers\page.tsx'; Pairs = @(,@('import { useState, useEffect, useRef } from "react"', 'import { useState, useEffect, useRef } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [search, setSearch] = useState("")', 'const [search, setSearch] = usePersistedState("search", "")'), @('const [sortField, setSortField] = useState<SortField>("name")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")'), @('const [showArchived, setShowArchived] = useState(false)', 'const [showArchived, setShowArchived] = usePersistedState("showArchived", false)')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\suppliers\page.tsx'; Pairs = @(,@('import { useState, useEffect, useRef } from "react"', 'import { useState, useEffect, useRef } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [search, setSearch] = useState("")', 'const [search, setSearch] = usePersistedState("search", "")'), @('const [page, setPage] = useState(1)', 'const [page, setPage] = usePersistedState("page", 1)'), @('const [sortField, setSortField] = useState<SortField>("name")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")'), @('const [showArchived, setShowArchived] = useState(false)', 'const [showArchived, setShowArchived] = usePersistedState("showArchived", false)')); Regex = @() },
-  @{ Rel = 'src\app\dashboard\products\page.tsx'; Pairs = @(,@('import { useState, useEffect } from "react"', 'import { useState, useEffect } from "react"
-import { usePersistedState } from "@/hooks/useReportFilters"'), @('const [search, setSearch] = useState("")', 'const [search, setSearch] = usePersistedState("search", "")'), @('const [categoryFilter, setCategoryFilter] = useState<string>("")', 'const [categoryFilter, setCategoryFilter] = usePersistedState<string>("categoryFilter", "")'), @('const [page, setPage] = useState(1)', 'const [page, setPage] = usePersistedState("page", 1)'), @('const [sortField, setSortField] = useState<SortField>("name")', 'const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")'), @('const [sortDir, setSortDir] = useState<SortDir>("asc")', 'const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")')); Regex = @() }
+$files = @(
+  'src\app\dashboard\reports\ap-aging\page.tsx',
+  'src\app\dashboard\reports\ar-aging\page.tsx',
+  'src\app\dashboard\reports\asset-ledger\page.tsx',
+  'src\app\dashboard\reports\balance-sheet\page.tsx',
+  'src\app\dashboard\reports\budget-summary\page.tsx',
+  'src\app\dashboard\reports\budget-vs-actual\page.tsx',
+  'src\app\dashboard\reports\budgets\page.tsx',
+  'src\app\dashboard\reports\general-ledger\page.tsx',
+  'src\app\dashboard\reports\ledger\page.tsx',
+  'src\app\dashboard\reports\overspent\page.tsx',
+  'src\app\dashboard\reports\pl-analysis\page.tsx',
+  'src\app\dashboard\reports\product-ledger\page.tsx',
+  'src\app\dashboard\reports\profit-loss\page.tsx',
+  'src\app\dashboard\reports\project-pl\page.tsx',
+  'src\app\dashboard\reports\remaining-funds\page.tsx',
+  'src\app\dashboard\reports\trial-balance\page.tsx',
+  'src\app\dashboard\reports\vendor-ledger\page.tsx',
+  'src\app\dashboard\customers\page.tsx',
+  'src\app\dashboard\suppliers\page.tsx',
+  'src\app\dashboard\products\page.tsx'
 )
 
 $ok = 0
 $skipped = @()
-foreach ($job in $jobs) {
-  $path = Join-Path $base $job.Rel
+
+# Part B: Asset Ledger body changes (only if not done yet)
+$assetRel = 'src\app\dashboard\reports\asset-ledger\page.tsx'
+try {
+  $ap = Join-Path $base $assetRel
+  $f = Read-File $ap
+  $t = $f.Text
+  if ($t -notmatch 'usePersistedState') {
+    $lucideOld = 'import { Search, Download, ArrowLeft } from "lucide-react"'
+    $lucideNew = 'import { Search, Download } from "lucide-react"'
+    $rx1 = 'const \[selectedAssetId, setSelectedAssetId\] = useState<number \| null>\(\s*initialAssetId \? Number\(initialAssetId\) : null\s*\)'
+    $rx1new = 'const [selectedAssetId, setSelectedAssetId] = usePersistedState<number | null>("assetId", initialAssetId ? Number(initialAssetId) : null)'
+    $rx2 = '<button className="oa-btn" onClick=\{\(\) => router\.push\("/dashboard/reports"\)\}><ArrowLeft size=\{16\} /> Back to Reports</button>'
+    $rx2new = '<BackButton fallbackHref="/dashboard/reports" className="oa-btn" label="Back" />'
+    if ((Count-Of $t $lucideOld) -ne 1) { throw "lucide import line not found exactly once" }
+    if ([regex]::Matches($t, $rx1).Count -ne 1) { throw "asset selection line not found exactly once" }
+    if ([regex]::Matches($t, $rx2).Count -ne 1) { throw "back button not found exactly once" }
+    $t = $t.Replace($lucideOld, $lucideNew)
+    $t = [regex]::Replace($t, $rx1, $rx1new)
+    $t = [regex]::Replace($t, $rx2, $rx2new)
+    Write-File $ap $t $f.Bom
+    Write-Host "Patched body : $assetRel"
+  }
+} catch {
+  Write-Host "SKIPPED body : $assetRel  ->  $($_.Exception.Message)" -ForegroundColor Yellow
+  $skipped += $assetRel
+}
+
+# Part A: add missing imports in every page
+foreach ($rel in $files) {
+  $path = Join-Path $base $rel
   try {
     if (-not (Test-Path -LiteralPath $path)) { throw "file not found" }
-    $bytes = [System.IO.File]::ReadAllBytes($path)
-    $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
-    $text = [System.IO.File]::ReadAllText($path)
-    foreach ($p in $job.Pairs) {
-      $n = Count-Of $text $p[0]
-      if ($n -ne 1) { throw "anchor found $n times (need 1): $($p[0])" }
-      $text = $text.Replace($p[0], $p[1])
-    }
-    foreach ($r in $job.Regex) {
-      $m = [regex]::Matches($text, $r[0])
-      if ($m.Count -ne 1) { throw "pattern found $($m.Count) times (need 1): $($r[0])" }
-      $text = [regex]::Replace($text, $r[0], $r[1])
-    }
-    $enc = New-Object System.Text.UTF8Encoding($hasBom)
-    [System.IO.File]::WriteAllText($path, $text, $enc)
-    Write-Host "Patched : $($job.Rel)"
+    $f = Read-File $path
+    $t = $f.Text
+    $need = @()
+    if (($t -match 'usePersistedState[<(]') -and ($t -notmatch 'import \{ usePersistedState \}')) { $need += 'import { usePersistedState } from "@/hooks/useReportFilters"' }
+    if (($t -match '<BackButton') -and ($t -notmatch 'import BackButton')) { $need += 'import BackButton from "@/components/BackButton"' }
+    if ($need.Count -eq 0) { Write-Host "OK (nothing to add): $rel"; continue }
+    $m = [regex]::Matches($t, '(?m)^import [^\r\n]*from "react"[^\r\n]*$')
+    if ($m.Count -ne 1) { throw "react import line found $($m.Count) times (need 1)" }
+    $line = $m[0].Value
+    $t = $t.Replace($line, $line + "`n" + ($need -join "`n"))
+    Write-File $path $t $f.Bom
+    Write-Host "Imports added: $rel"
     $ok++
   } catch {
-    Write-Host "SKIPPED : $($job.Rel)  ->  $($_.Exception.Message)" -ForegroundColor Yellow
-    $skipped += $job.Rel
+    Write-Host "SKIPPED      : $rel  ->  $($_.Exception.Message)" -ForegroundColor Yellow
+    $skipped += $rel
   }
 }
 Write-Host ""
-Write-Host "Done. Patched $ok of $($jobs.Count) files. Skipped: $($skipped.Count)"
+Write-Host "Done. Imports added in $ok files. Skipped: $($skipped.Count)"

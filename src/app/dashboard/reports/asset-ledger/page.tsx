@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Search, Download, ArrowLeft } from "lucide-react"
+import { Search, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
@@ -36,9 +36,7 @@ export default function AssetLedgerPage() {
   const [companyId, setCompanyId] = useState("")
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [assets, setAssets] = useState<any[]>([])
-  const [selectedAssetId, setSelectedAssetId] = useState<number | null>(
-    initialAssetId ? Number(initialAssetId) : null
-  )
+  const [selectedAssetId, setSelectedAssetId] = usePersistedState<number | null>("assetId", initialAssetId ? Number(initialAssetId) : null)
   const [ledger, setLedger] = useState<LedgerLine[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -175,7 +173,7 @@ export default function AssetLedgerPage() {
       `}</style>
 
       <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:24, flexWrap:"wrap" }}>
-        <button className="oa-btn" onClick={() => router.push("/dashboard/reports")}><ArrowLeft size={16} /> Back to Reports</button>
+        <BackButton fallbackHref="/dashboard/reports" className="oa-btn" label="Back" />
         <div>
           <h1 style={{ fontSize:22, fontWeight:800, color:"var(--text)", margin:0 }}>📒 Asset Ledger</h1>
           <p style={{ fontSize:13, color:"var(--text-muted)", margin:0 }}>Complete history of purchase, depreciation, and disposal</p>
