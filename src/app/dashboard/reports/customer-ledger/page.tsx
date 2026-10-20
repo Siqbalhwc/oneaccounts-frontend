@@ -3,13 +3,15 @@
 import { useState, useEffect, useMemo } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateCustomerLedgerPDF } from "@/lib/pdf/customerLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import BackButton from "@/components/BackButton"
+import { usePersistedState } from "@/hooks/useReportFilters"
 import DrillLink from "@/components/DrillLink"
 import { journalHref } from "@/lib/drilldown"
 
@@ -28,21 +30,21 @@ export default function CustomerLedgerPage() {
   const canView = role === "admin" || role === "accountant"
 
   const urlCustomerId = searchParams.get("customerId")
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(urlCustomerId || "")
+  const [selectedCustomerId, setSelectedCustomerId] = usePersistedState<string>("customerId", urlCustomerId || "")
   const [customers, setCustomers] = useState<any[]>([])
   const [customer, setCustomer] = useState<any>(null)
   const [companyId, setCompanyId] = useState<string>("")
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = useState(searchParams.get("endDate") || now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState<string>("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
+  const [endDate, setEndDate] = usePersistedState<string>("endDate", searchParams.get("endDate") || now.toISOString().split("T")[0])
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState("")
 
-  const [sortField, setSortField] = useState<SortField>("date")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
 
   // Fetch company ID and all customers
   useEffect(() => {
@@ -614,9 +616,7 @@ export default function CustomerLedgerPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}>
-          <ArrowLeft size={16} />
-        </button>
+        <BackButton fallbackHref="/dashboard/reports" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             👤 Customer Ledger

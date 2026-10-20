@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, ChevronLeft } from "lucide-react"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 
 // ── Configuration – now exported so the context can reuse them ──
@@ -58,54 +58,86 @@ export const MODULE_NAMES: Record<string, string> = {
 
 function isNumeric(str: string) { return /^\d+$/.test(str) }
 
+// Numbers and UUIDs in an address are record ids, not page names.
+export function isIdLike(str: string) {
+  return isNumeric(str) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str)
+}
+
 export default function Breadcrumb() {
   const pathname = usePathname()
-  const { trail } = useBreadcrumbContext()
+  const { items, backHref } = useBreadcrumbContext()
 
   if (!pathname) return null
-
-  // Use the navigation trail if it exists, otherwise fall back to URL‑based
-  const items = trail.length > 0
-    ? [...trail]
-    : buildFallbackItems(pathname)
 
   // Hide on dashboard root
   if (items.length === 0 || (items.length === 1 && items[0].label === "Dashboard")) return null
 
+  const prev = (() => {
+    for (let i = items.length - 2; i >= 0; i--) {
+      if (items[i].href && items[i].href !== "#") return items[i]
+    }
+    return null
+  })()
+  const current = items[items.length - 1]
+
   return (
-    <nav
-      aria-label="Breadcrumb"
-      style={{
-        marginTop: 24, marginBottom: 12, overflowX: "auto",
-        whiteSpace: "nowrap", scrollbarWidth: "thin", paddingLeft: 24,
-      }}
-    >
-      <ol style={{
-        listStyle: "none", display: "flex", alignItems: "center", gap: 4,
-        margin: 0, padding: 0, fontSize: 12, fontFamily: "'Inter', sans-serif",
-      }}>
-        {items.map((item, idx) => {
-          const isLast = idx === items.length - 1
-          return (
-            <li key={idx} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              {isLast ? (
-                <span style={{ color: "var(--text)", fontWeight: 600 }} aria-current="page">{item.label}</span>
-              ) : (
-                <Link href={item.href !== "#" ? item.href : ""}
-                  style={{ color: "var(--text-muted)", textDecoration: "none", cursor: item.href !== "#" ? "pointer" : "default", fontWeight: 500 }}
-                  onClick={item.href === "#" ? (e) => e.preventDefault() : undefined}
-                >{item.label}</Link>
-              )}
-              {!isLast && <ChevronRight size={12} style={{ color: "var(--text-muted)", margin: "0 2px" }} />}
-            </li>
-          )
-        })}
-      </ol>
-    </nav>
+    <>
+      <style>{`
+        .oa-bc-m{display:none}
+        @media (max-width:768px){
+          .oa-bc{margin-top:12px!important;padding-left:14px!important;padding-right:14px!important}
+          .oa-bc-d{display:none!important}
+          .oa-bc-m{display:flex!important}
+        }
+      `}</style>
+      <nav
+        aria-label="Breadcrumb"
+        className="oa-bc"
+        style={{
+          marginTop: 24, marginBottom: 12, overflowX: "auto",
+          whiteSpace: "nowrap", scrollbarWidth: "thin", paddingLeft: 24,
+        }}
+      >
+        {/* Phones: Back + page name */}
+        <div className="oa-bc-m" style={{ alignItems: "center", gap: 8, fontSize: 13, fontFamily: "'Inter', sans-serif" }}>
+          {prev && backHref ? (
+            <Link href={backHref} style={{ display: "inline-flex", alignItems: "center", gap: 2, color: "var(--primary)", fontWeight: 600, textDecoration: "none", minHeight: 36 }}>
+              <ChevronLeft size={16} /> Back
+            </Link>
+          ) : null}
+          <span style={{ color: "var(--text)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }} aria-current="page">{current.label}</span>
+        </div>
+
+        {/* Laptops and tablets: full trail */}
+        <ol className="oa-bc-d" style={{
+          listStyle: "none", display: "flex", alignItems: "center", gap: 4,
+          margin: 0, padding: 0, fontSize: 12, fontFamily: "'Inter', sans-serif",
+        }}>
+          {items.map((item, idx) => {
+            const isLast = idx === items.length - 1
+            const clickable = !!item.href && item.href !== "#"
+            return (
+              <li key={idx} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                {isLast ? (
+                  <span style={{ color: "var(--text)", fontWeight: 600 }} aria-current="page">{item.label}</span>
+                ) : clickable ? (
+                  <Link href={item.href} style={{ color: "var(--text-muted)", textDecoration: "none", fontWeight: 500 }}>{item.label}</Link>
+                ) : (
+                  <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{item.label}</span>
+                )}
+                {!isLast && <ChevronRight size={12} style={{ color: "var(--text-muted)", margin: "0 2px" }} />}
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+    </>
   )
 }
 
-function buildFallbackItems(pathname: string) {
+// Used when there is no trail yet (page opened directly, refresh, bookmark):
+// builds the normal parents from the address, e.g. Reports > Customer Ledger.
+export function buildFallbackItems(pathname: string) {
   const segments = pathname.split("/").filter(Boolean)
   if (segments.length === 1 && segments[0] === "dashboard") return []
 
@@ -121,7 +153,7 @@ function buildFallbackItems(pathname: string) {
         items.push({ label: modLabel, href: "#" })
       }
     }
-    let label = config ? config.label : isNumeric(seg) ? "Detail" : seg.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())
+    let label = config ? config.label : isIdLike(seg) ? "Detail" : seg.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())
     if (items.length > 0 && items[items.length - 1].label === label) continue
     items.push({ label, href: accumulatedPath })
   }

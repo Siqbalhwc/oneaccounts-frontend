@@ -66,11 +66,12 @@ export default function DashboardLayoutClient({
             <SessionMonitor>
               <TrialGuard>
                 <div style={{ position: "relative", minHeight: "100vh", background: "var(--bg)", paddingBottom: "60px" }}>
+                  <Breadcrumb />
                   {children}
                 </div>
               </TrialGuard>
-              <MobileBottomNav onMenuClick={() => setDrawerOpen(true)} />
-              <MobileDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+              <div data-oa-nav><MobileBottomNav onMenuClick={() => setDrawerOpen(true)} /></div>
+              <div data-oa-nav><MobileDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} /></div>
             </SessionMonitor>
           </QueryProvider>
         </CompanyProvider>
