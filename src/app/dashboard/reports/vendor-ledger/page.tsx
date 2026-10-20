@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
@@ -28,21 +28,21 @@ export default function VendorLedgerPage() {
   const canView = role === "admin" || role === "accountant"
 
   const urlSupplierId = searchParams.get("supplierId")
-  const [selectedSupplierId, setSelectedSupplierId] = useState<string>(urlSupplierId || "")
+  const [selectedSupplierId, setSelectedSupplierId] = usePersistedState<string>("selectedSupplierId", urlSupplierId || "")
   const [suppliers, setSuppliers] = useState<any[]>([])
   const [supplier, setSupplier] = useState<any>(null)
   const [companyId, setCompanyId] = useState<string>("")
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = useState(searchParams.get("endDate") || now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
+  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || now.toISOString().split("T")[0])
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState("")
 
-  const [sortField, setSortField] = useState<SortField>("date")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -483,9 +483,7 @@ export default function VendorLedgerPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}>
-          <ArrowLeft size={16} />
-        </button>
+        <BackButton fallbackHref="/dashboard/reports" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             🚚 Vendor Ledger

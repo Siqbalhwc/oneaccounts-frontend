@@ -60,18 +60,18 @@ export default function SuppliersPage() {
   const [companyId, setCompanyId] = useState<string>("")
   const [loading, setLoading] = useState(true)
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
-  const [search, setSearch] = useState("")
-  const [page, setPage] = useState(1)
+  const [search, setSearch] = usePersistedState("search", "")
+  const [page, setPage] = usePersistedState("page", 1)
   const [total, setTotal] = useState(0)
   const pageSize = 25
 
-  const [sortField, setSortField] = useState<SortField>("name")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
 
   const [importMessage, setImportMessage] = useState("")
   const [importing, setImporting] = useState(false)
   const [customersForLink, setCustomersForLink] = useState<any[]>([])
-  const [showArchived, setShowArchived] = useState(false)
+  const [showArchived, setShowArchived] = usePersistedState("showArchived", false)
   const [confirmTarget, setConfirmTarget] = useState<any>(null)
   const [checkingUsage, setCheckingUsage] = useState<number | null>(null)
 

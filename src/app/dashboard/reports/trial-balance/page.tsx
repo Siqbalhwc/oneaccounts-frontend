@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
-import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { generateTrialBalancePDF } from "@/lib/pdf/trialBalancePDF"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -58,13 +58,13 @@ export default function TrialBalancePage() {
   const searchParams = useSearchParams()
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
+  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
 
   const [trialData, setTrialData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
-  const [sortField, setSortField] = useState<SortField>("code")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "code")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
   const [errorMsg, setErrorMsg] = useState("")
 
   const filterType = searchParams.get("type") || ""
@@ -290,9 +290,7 @@ export default function TrialBalancePage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/reports" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Trial Balance</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>From {startDate} to {endDate}</p>

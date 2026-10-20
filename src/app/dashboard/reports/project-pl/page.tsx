@@ -13,7 +13,7 @@ export default function ProjectProfitLossPage() {
   )
 
   const [companyId, setCompanyId] = useState<string>("")
-  const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())
+  const [fiscalYear, setFiscalYear] = usePersistedState("fiscalYear", new Date().getFullYear())
   const [data, setData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   // ids kept separately so the exported/displayed row objects stay unchanged

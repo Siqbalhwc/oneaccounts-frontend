@@ -8,7 +8,7 @@ import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
-import { ArrowLeft, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import DrillLink from "@/components/DrillLink"
 
 export default function OverspentPage() {
@@ -24,7 +24,7 @@ export default function OverspentPage() {
 
   const [companyId, setCompanyId] = useState("")
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
-  const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear())
+  const [fiscalYear, setFiscalYear] = usePersistedState("fiscalYear", new Date().getFullYear())
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -116,9 +116,7 @@ export default function OverspentPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <button className="btn-back" onClick={() => router.back()}>
-          <ArrowLeft size={16} /> Back
-        </button>
+        <BackButton fallbackHref="/dashboard/reports" className="btn-back" label="Back" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📊 Overspent Projects</h1>
           <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Projects where actual spending exceeds budget</p>

@@ -4,7 +4,7 @@ import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateProductLedgerPDF } from "@/lib/pdf/productLedgerPDF"
@@ -31,11 +31,11 @@ export default function ProductLedgerPage() {
   const [loading, setLoading] = useState(true)
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
+  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
 
-  const [sortField, setSortField] = useState<SortField>("date")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -225,9 +225,7 @@ export default function ProductLedgerPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/products")}>
-          <ArrowLeft size={16} />
-        </button>
+        <BackButton fallbackHref="/dashboard/products" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             📦 Product Ledger: {product ? `${product.code} – ${product.name}` : "Loading..."}

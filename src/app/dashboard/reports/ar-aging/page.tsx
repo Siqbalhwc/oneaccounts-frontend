@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"
+import { Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { generateAgingPDF } from "@/lib/pdf/agingPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
@@ -122,9 +122,9 @@ export default function ARAgingPage() {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
   const today = new Date().toISOString().split("T")[0]
-  const [asOfDate, setAsOfDate] = useState(today)
+  const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", today)
   const [customers, setCustomers] = useState<any[]>([])
-  const [selectedCustomerIds, setSelectedCustomerIds] = useState<number[]>([])
+  const [selectedCustomerIds, setSelectedCustomerIds] = usePersistedState<number[]>("selectedCustomerIds", [])
   const [customerSearch, setCustomerSearch] = useState("")
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const customerDropdownRef = useRef<HTMLDivElement>(null)
@@ -391,7 +391,7 @@ export default function ARAgingPage() {
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="ar-btn" onClick={() => router.back()}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/reports" className="ar-btn" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📅 AR Aging Report</h1>
           <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Receivable aging analysis as of {asOfDate}</p>

@@ -23,7 +23,7 @@ export default function RemainingFundsPage() {
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<any[]>([])
-  const [selectedProjectId, setSelectedProjectId] = useState("")
+  const [selectedProjectId, setSelectedProjectId] = usePersistedState("selectedProjectId", "")
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -92,7 +92,7 @@ export default function RemainingFundsPage() {
         .filter-select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; background: white; box-sizing: border-box; }
       `}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
-        <button onClick={() => router.back()} style={{ background: "none", border: "none", cursor: "pointer" }}>← Back</button>
+        <BackButton fallbackHref="/dashboard/reports" className="" label="Back" style={{ background: "none", border: "none", cursor: "pointer" }} />
         <div>
           <h2 style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", margin: 0 }}>Remaining Funds</h2>
           <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>Budget vs Actual with remaining balance per project</p>

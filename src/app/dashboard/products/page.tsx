@@ -87,10 +87,10 @@ export default function StockRegisterPage() {
 
   const [loading, setLoading] = useState(true)
   const [products, setProducts] = useState<Product[]>([])
-  const [search, setSearch] = useState("")
-  const [categoryFilter, setCategoryFilter] = useState<string>("")
+  const [search, setSearch] = usePersistedState("search", "")
+  const [categoryFilter, setCategoryFilter] = usePersistedState<string>("categoryFilter", "")
   const [categories, setCategories] = useState<string[]>([])
-  const [page, setPage] = useState(1)
+  const [page, setPage] = usePersistedState("page", 1)
   const [total, setTotal] = useState(0)
   const pageSize = 25
 
@@ -99,8 +99,8 @@ export default function StockRegisterPage() {
   // yet loaded (card shows "â€¦" briefly instead of a misleading 0).
   const [allProductsValue, setAllProductsValue] = useState<number | null>(null)
 
-  const [sortField, setSortField] = useState<SortField>("name")
-  const [sortDir, setSortDir] = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")
+  const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
   const [flash, setFlash] = useState("")
 
   useEffect(() => {

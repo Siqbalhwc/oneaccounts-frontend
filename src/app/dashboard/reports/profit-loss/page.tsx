@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"
+import { Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"
 import { useRouter } from "next/navigation"
 import * as XLSX from "xlsx"
 import { generateProfitLossPDF } from "@/lib/pdf/profitLossPDF"
@@ -34,11 +34,11 @@ export default function ProfitLossPage() {
   const hasLoadedOnce = useRef(false)
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(`${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = useState(now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
+  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
 
   const [projects, setProjects] = useState<any[]>([])
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("")
+  const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")
   const [compareMode, setCompareMode] = useState(false)
 
   const [compareRows, setCompareRows] = useState<any[]>([])
@@ -416,9 +416,7 @@ export default function ProfitLossPage() {
       {/* Report Header */}
       <div className="report-header">
         <div className="report-header-left">
-          <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/reports" />
           {logoUrl ? (
             <img src={logoUrl} alt={companyName} className="report-logo" width={34} height={34} />
           ) : (

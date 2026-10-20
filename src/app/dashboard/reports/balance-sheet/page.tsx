@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
-import { ArrowLeft, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import { useRouter } from "next/navigation"
 import PremiumGuard from "@/components/PremiumGuard"
 import * as XLSX from "xlsx"
@@ -668,9 +668,7 @@ function BalanceSheetContent() {
 
       <div className="report-header">
         <div className="report-header-left">
-          <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/reports" />
           {logoUrl ? (
             <img src={logoUrl} alt={companyName} className="report-logo" width={34} height={34} />
           ) : (

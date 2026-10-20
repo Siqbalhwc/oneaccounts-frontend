@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"
+import { ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
@@ -30,14 +30,14 @@ export default function GeneralLedgerPage() {
   const canView = role === "admin" || role === "accountant"
 
   const urlAccountId = searchParams.get("accountId")
-  const [selectedAccountId, setSelectedAccountId] = useState<string>(urlAccountId || "")
+  const [selectedAccountId, setSelectedAccountId] = usePersistedState<string>("selectedAccountId", urlAccountId || "")
   const [accounts, setAccounts]   = useState<any[]>([])
   const [account,  setAccount]    = useState<any>(null)
   const [companyId, setCompanyId] = useState<string>("")
 
   const now = new Date()
-  const [startDate, setStartDate] = useState(searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
-  const [endDate,   setEndDate]   = useState(searchParams.get("endDate")   || now.toISOString().split("T")[0])
+  const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
+  const [endDate,   setEndDate]   = usePersistedState("endDate", searchParams.get("endDate")   || now.toISOString().split("T")[0])
 
   // Tag filter options
   const [projects,   setProjects]   = useState<any[]>([])
@@ -46,21 +46,21 @@ export default function GeneralLedgerPage() {
   const [locations,  setLocations]  = useState<any[]>([])
 
   // Selected tag filter values
-  const [projectId,  setProjectId]  = useState("")
-  const [donorId,    setDonorId]    = useState("")
-  const [activityId, setActivityId] = useState("")
-  const [locationId, setLocationId] = useState("")
+  const [projectId,  setProjectId]  = usePersistedState("projectId", "")
+  const [donorId,    setDonorId]    = usePersistedState("donorId", "")
+  const [activityId, setActivityId] = usePersistedState("activityId", "")
+  const [locationId, setLocationId] = usePersistedState("locationId", "")
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [tagLabels,   setTagLabels]   = useState<Record<string, string>>({})
   const [loading,     setLoading]     = useState(true)
   const [errorMsg,    setErrorMsg]    = useState("")
 
-  const [sortField, setSortField] = useState<SortField>("date")
-  const [sortDir,   setSortDir]   = useState<SortDir>("asc")
+  const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")
+  const [sortDir,   setSortDir]   = usePersistedState<SortDir>("sortDir", "asc")
 
   // Pagination state
-  const [currentPage, setCurrentPage] = useState(1)
+  const [currentPage, setCurrentPage] = usePersistedState("currentPage", 1)
 
   // ── Fetch company ID, accounts, and tag options ───────────────────
   useEffect(() => {
@@ -247,7 +247,7 @@ export default function GeneralLedgerPage() {
 
       {/* ── Toolbar ── */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/reports")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/reports" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📒 General Ledger</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Transaction history for a specific account</p>

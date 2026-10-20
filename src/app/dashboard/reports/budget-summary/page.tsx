@@ -23,7 +23,7 @@ export default function BudgetSummaryPage() {
   const [rows, setRows] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<any[]>([])
-  const [selectedProjectId, setSelectedProjectId] = useState("")
+  const [selectedProjectId, setSelectedProjectId] = usePersistedState("selectedProjectId", "")
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -194,7 +194,7 @@ export default function BudgetSummaryPage() {
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-        <button className="oa-btn oa-btn-outline" onClick={() => router.back()}>← Back</button>
+        <BackButton fallbackHref="/dashboard/reports" className="oa-btn oa-btn-outline" label="Back" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Budget Summary</h1>
           <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>All active budget lines with project, donor, activity, location and account</p>

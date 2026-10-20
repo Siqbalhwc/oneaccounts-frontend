@@ -27,10 +27,10 @@ export default function BudgetVsActualReportPage() {
   const [locations, setLocations] = useState<any[]>([])
   const [accounts, setAccounts] = useState<any[]>([])
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("")
-  const [selectedDonorId, setSelectedDonorId] = useState<string>("")
-  const [selectedActivityId, setSelectedActivityId] = useState<string>("")
-  const [selectedLocationId, setSelectedLocationId] = useState<string>("")
+  const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")
+  const [selectedDonorId, setSelectedDonorId] = usePersistedState<string>("selectedDonorId", "")
+  const [selectedActivityId, setSelectedActivityId] = usePersistedState<string>("selectedActivityId", "")
+  const [selectedLocationId, setSelectedLocationId] = usePersistedState<string>("selectedLocationId", "")
 
   const [data, setData] = useState<Record<string, Record<string, Record<string, { budget: number; actual: number }>>>>({})
   const [loading, setLoading] = useState(false)

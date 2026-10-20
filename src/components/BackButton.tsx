@@ -11,6 +11,8 @@ interface BackButtonProps {
   className?: string
   style?: CSSProperties
   title?: string
+  /** Optional text next to the arrow, e.g. "Back". */
+  label?: string
 }
 
 /**
@@ -23,6 +25,7 @@ export default function BackButton({
   className = "oa-btn oa-btn-outline",
   style,
   title = "Back",
+  label,
 }: BackButtonProps) {
   const router = useRouter()
   const { backHref } = useBreadcrumbContext()
@@ -38,6 +41,7 @@ export default function BackButton({
       onClick={() => (target ? router.push(target) : router.back())}
     >
       <ArrowLeft size={16} />
+      {label ? ` ${label}` : null}
     </button>
   )
 }
