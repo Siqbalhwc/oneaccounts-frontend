@@ -80,7 +80,7 @@ foreach ($rel in $files) {
     if (($t -match 'usePersistedState[<(]') -and ($t -notmatch 'import \{ usePersistedState \}')) { $need += 'import { usePersistedState } from "@/hooks/useReportFilters"' }
     if (($t -match '<BackButton') -and ($t -notmatch 'import BackButton')) { $need += 'import BackButton from "@/components/BackButton"' }
     if ($need.Count -eq 0) { Write-Host "OK (nothing to add): $rel"; continue }
-    $m = [regex]::Matches($t, '(?m)^import [^\r\n]*from "react"[^\r\n]*$')
+    $m = [regex]::Matches($t, '(?m)^import [^\r\n]*from "react"[^\r\n]*')
     if ($m.Count -ne 1) { throw "react import line found $($m.Count) times (need 1)" }
     $line = $m[0].Value
     $t = $t.Replace($line, $line + "`n" + ($need -join "`n"))
@@ -94,3 +94,18 @@ foreach ($rel in $files) {
 }
 Write-Host ""
 Write-Host "Done. Imports added in $ok files. Skipped: $($skipped.Count)"
+
+# Self-check: every page that uses the helpers must now import them
+$problems = @()
+foreach ($rel in $files) {
+  $path = Join-Path $base $rel
+  $t = [System.IO.File]::ReadAllText($path)
+  if (($t -match 'usePersistedState[<(]') -and ($t -notmatch 'import \{ usePersistedState \}')) { $problems += "$rel : missing usePersistedState import" }
+  if (($t -match '<BackButton') -and ($t -notmatch 'import BackButton')) { $problems += "$rel : missing BackButton import" }
+}
+if ($problems.Count -eq 0) {
+  Write-Host "SELF-CHECK OK: all 20 pages have their imports." -ForegroundColor Green
+} else {
+  Write-Host "SELF-CHECK FAILED:" -ForegroundColor Red
+  $problems | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+}

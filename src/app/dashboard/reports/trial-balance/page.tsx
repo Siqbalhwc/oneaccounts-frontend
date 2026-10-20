@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { usePersistedState } from "@/hooks/useReportFilters"
+import BackButton from "@/components/BackButton"
 import { ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { generateTrialBalancePDF } from "@/lib/pdf/trialBalancePDF"

@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { usePersistedState } from "@/hooks/useReportFilters"
+import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
 import { Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"
 import { useRouter } from "next/navigation"

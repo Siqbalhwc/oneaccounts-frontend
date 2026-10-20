@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { Download } from "lucide-react"
 import { useRouter } from "next/navigation"
 import PremiumGuard from "@/components/PremiumGuard"

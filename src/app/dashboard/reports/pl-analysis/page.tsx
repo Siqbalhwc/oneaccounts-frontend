@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { usePersistedState } from "@/hooks/useReportFilters"
 import { createClient } from "@/lib/supabase/client"
 import { useCompany } from "@/contexts/CompanyContext"
 
