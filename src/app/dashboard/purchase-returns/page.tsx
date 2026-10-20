@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, ArrowLeft } from "lucide-react"
+import { Eye, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -218,9 +219,7 @@ export default function PurchaseReturnsPage() {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="btn-icon" onClick={() => router.push("/dashboard/bills")} title="Back to Purchase Bills" style={{ padding: 8 }}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/bills" className="btn-icon" style={{ padding: 8 }} />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>↩️ Purchase Returns</h1>
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>

@@ -1,10 +1,11 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
-  ArrowLeft, Plus, Trash2, Search, X, Save, CheckCircle,
+  Plus, Trash2, Search, X, Save, CheckCircle,
   Upload, FileText, Download, RefreshCw
 } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
@@ -347,7 +348,7 @@ export default function NewPurchaseOrderPage() {
 
       <div className="inv-shell">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-          <button className="inv-btn" onClick={() => router.push("/dashboard/purchase-orders")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/purchase-orders" className="inv-btn" />
           <div style={{ flex: 1 }}>
             <div className="inv-title">{editId ? "✏️ Edit Purchase Order" : "📋 New Purchase Order"}</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 1 }}>Supplier → Items → Save as Draft (approval required)</div>

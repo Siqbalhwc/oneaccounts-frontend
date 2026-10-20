@@ -1,8 +1,9 @@
 "use client"
 import { Suspense, useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, Trash2, CheckCircle } from "lucide-react"
+import { Plus, Trash2, CheckCircle } from "lucide-react"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from "@/lib/line-calc"
 import LineCalcInput from "@/components/LineCalcInput"
@@ -318,7 +319,7 @@ function NewCashSalePageContent() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <button className="cs-btn" onClick={() => router.push(isEditMode ? "/dashboard/cash-sales/" + editId : "/dashboard/cash-sales")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref={isEditMode ? "/dashboard/cash-sales/" + editId : "/dashboard/cash-sales"} className="cs-btn" />
         <div>
           <h1 style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             {isEditMode ? "Edit Cash Sale" + (editSaleNo ? " " + editSaleNo : "") : "New Cash Sale"}

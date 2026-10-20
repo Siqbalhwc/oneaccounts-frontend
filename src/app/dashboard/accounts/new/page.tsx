@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
+import { Plus, CheckCircle } from "lucide-react"
 
 // Predefined categories with code ranges
 const PREDEFINED_CATEGORIES = [
@@ -252,7 +253,7 @@ export default function NewAccountPage() {
 
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-          <button className="btn btn-outline" onClick={() => router.push("/dashboard/accounts")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/accounts" className="btn btn-outline" />
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", margin: 0 }}>➕ New Account</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Add a new GL account</p>

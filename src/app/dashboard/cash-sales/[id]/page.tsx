@@ -4,9 +4,11 @@ import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer, Send, Pencil, Undo2, Wallet, Receipt } from "lucide-react"
+import { Printer, Send, Pencil, Undo2, Wallet, Receipt } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/cashSaleSlipPDF"
 import RecordHistory from "@/components/RecordHistory"
@@ -68,6 +70,8 @@ export default function CashSaleDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [sale, setSale] = useState<CashSale | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (sale?.sale_no) setCurrentLabel(String(sale?.sale_no)) }, [sale?.sale_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState<string>("")
   const { role } = useRole()
@@ -303,7 +307,7 @@ export default function CashSaleDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/cash-sales")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/cash-sales" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Cash Sale #{sale.sale_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{sale.customer?.name || "Walk‑in Customer"}</p>

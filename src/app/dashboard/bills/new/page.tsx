@@ -1,10 +1,11 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
-  ArrowLeft, Plus, Trash2, Search, X, Download, CheckCircle,
+  Plus, Trash2, Search, X, Download, CheckCircle,
   RefreshCw, Paperclip, ChevronDown, FileText, Upload, Send,
 } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
@@ -1143,7 +1144,7 @@ export default function NewBillPage() {
 
       <div className="inv-shell">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-          <button className="inv-btn" onClick={() => router.push("/dashboard/bills")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/bills" className="inv-btn" />
           <div style={{ flex: 1 }}>
             <div className="inv-title">{editId ? "✏️ Edit Purchase Bill" : "📦 New Purchase Bill"}</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 1 }}>

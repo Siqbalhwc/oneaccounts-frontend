@@ -36,6 +36,10 @@ const BreadcrumbContext = createContext<BreadcrumbContextType | undefined>(undef
 
 const MAX_TRAIL = 10
 
+function isFormPath(path: string): boolean {
+  return /\/(new|edit|apply-advance)$/.test(path)
+}
+
 function labelForPath(path: string): string {
   const segments = path.split("/").filter(Boolean)
   if (segments.length === 0) return "Dashboard"
@@ -96,6 +100,9 @@ export function BreadcrumbProvider({ children }: { children: ReactNode }) {
       } else {
         // New page (or same page with a different address): add a fresh step.
         if (idx >= 0) trail = trail.slice(0, idx)
+        // A form page (new / edit) is not worth coming back to once the user has
+        // moved on (for example after saving), so it is dropped from the trail.
+        if (trail.length > 0 && isFormPath(trail[trail.length - 1].path)) trail = trail.slice(0, -1)
         trail = [...trail, { path: pathname, href, label: labelForPath(pathname) }]
       }
       if (trail.length > MAX_TRAIL) trail = trail.slice(-MAX_TRAIL)

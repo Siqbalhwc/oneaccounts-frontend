@@ -1,9 +1,11 @@
 ﻿"use client"
 
 import { useEffect, useState } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useParams, useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer, Send, Paperclip, FileText } from "lucide-react"
+import { Printer, Send, Paperclip, FileText } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { generateReceiptPDF } from "@/lib/pdf/receiptPDF"
@@ -62,6 +64,8 @@ export default function ReceiptDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [receipt, setReceipt] = useState<Receipt | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (receipt?.receipt_no) setCurrentLabel(String(receipt?.receipt_no)) }, [receipt?.receipt_no, setCurrentLabel])
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [bank, setBank] = useState<Bank | null>(null)
   const [journalLines, setJournalLines] = useState<JournalLine[]>([])
@@ -217,9 +221,7 @@ export default function ReceiptDetailPage() {
       {/* Header */}
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/receipts")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/receipts" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Receipt #{receipt.receipt_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{customer?.name || "Unknown Customer"}</p>

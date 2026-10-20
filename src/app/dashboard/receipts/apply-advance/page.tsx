@@ -1,9 +1,10 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useState } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, CheckCircle, AlertCircle } from "lucide-react"
+import { CheckCircle, AlertCircle } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -292,7 +293,7 @@ function ApplyAdvanceInner() {
       `}</style>
 
       <div className="aa-head">
-        <button className="oa-btn" onClick={() => router.back()} aria-label="Back"><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/receipts" className="oa-btn" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Apply Advance</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Use an unapplied {isCust ? "receipt" : "payment"} against open {docLabel}</p>

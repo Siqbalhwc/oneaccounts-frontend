@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, ExternalLink } from "lucide-react"
+import { ExternalLink } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 import RecordHistory from "@/components/RecordHistory"
 import { sourceHref } from "@/lib/drilldown"
@@ -41,6 +43,8 @@ export default function JournalDetailPage() {
   )
 
   const [entry, setEntry] = useState<Entry | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (entry?.entry_no) setCurrentLabel(String(entry?.entry_no)) }, [entry?.entry_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -111,9 +115,7 @@ export default function JournalDetailPage() {
         `}</style>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/journal")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/journal" className="oa-btn" />
           <div style={{ flex: 1 }}>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Journal Entry Detail</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{entry.entry_no}</p>

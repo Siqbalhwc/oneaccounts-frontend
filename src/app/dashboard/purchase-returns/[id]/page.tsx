@@ -2,9 +2,11 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer } from "lucide-react"
+import { Printer } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -57,6 +59,8 @@ export default function PurchaseReturnDetailPage() {
   )
 
   const [ret, setRet] = useState<PurchaseReturn | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (ret?.invoice_no) setCurrentLabel(String(ret?.invoice_no)) }, [ret?.invoice_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
   const [journalLines, setJournalLines] = useState<JournalLine[]>([])
@@ -188,9 +192,7 @@ export default function PurchaseReturnDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn no-print" onClick={() => router.push("/dashboard/purchase-returns")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/purchase-returns" className="oa-btn no-print" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Purchase Return #{ret.invoice_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{ret.supplier?.name || "Unknown Supplier"}</p>

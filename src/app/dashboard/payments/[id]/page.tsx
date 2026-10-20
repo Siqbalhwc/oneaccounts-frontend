@@ -1,9 +1,11 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer, Send, Upload, Trash2, FileText, Image, CheckCircle, Paperclip } from "lucide-react"
+import { Printer, Send, Upload, Trash2, FileText, Image, CheckCircle, Paperclip } from "lucide-react"
 import { generatePaymentPDF } from "@/lib/pdf/paymentPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
@@ -70,6 +72,8 @@ export default function PaymentDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [payment, setPayment] = useState<Payment | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (payment?.payment_no) setCurrentLabel(String(payment?.payment_no)) }, [payment?.payment_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState<string>("")
   const [bankName, setBankName] = useState<string>("")
@@ -316,9 +320,7 @@ export default function PaymentDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/payments")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/payments" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Payment #{payment.payment_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{payment.supplier?.name || "Unknown Supplier"}</p>

@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
+import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -603,7 +604,7 @@ export default function NewPaymentPage() {
 
       <div className="pay-shell">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-          <button className="pay-btn" onClick={() => router.push("/dashboard/payments")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/payments" className="pay-btn" />
           <div style={{ flex: 1 }}>
             <div className="pay-title">{editId ? "✏️ Edit Payment" : "💳 New Payment"}</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 1 }}>{editId ? "Modify payment details" : "Pay a supplier or record other expense"}</div>

@@ -2,10 +2,11 @@
 
 import { Suspense } from "react"
 import { useState, useEffect, useRef, Fragment } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
-  ArrowLeft, Plus, Trash2, Send, Search, X, Download, CheckCircle,
+  Plus, Trash2, Send, Search, X, Download, CheckCircle,
   Image as ImageIcon, RefreshCw, ExternalLink, Paperclip, ChevronDown, FileText, Upload,
 } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
@@ -900,7 +901,7 @@ function NewInvoicePageContent() {
 
       <div className="inv-shell">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-          <button className="inv-btn" onClick={() => router.push("/dashboard/invoices")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/invoices" className="inv-btn" />
           <div style={{ flex: 1 }}>
             <div className="inv-title">{editId ? "✏️ Edit Sales Invoice" : "🧾 New Sales Invoice"}</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{editId ? "Modify invoice details and items" : "Create invoice with full accounting automation"}</div>

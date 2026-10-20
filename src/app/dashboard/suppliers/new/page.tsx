@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
+import { Plus, CheckCircle } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 
 const COUNTRY_CODES = [
@@ -326,7 +327,7 @@ export default function NewSupplierPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn btn-back" onClick={() => router.push("/dashboard/suppliers")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/suppliers" className="btn btn-back" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             {isEdit ? "✏️ Edit Supplier" : "➕ New Supplier"}

@@ -2,9 +2,11 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, FileText, Download, CheckCircle, Printer, Pencil } from "lucide-react"
+import { FileText, Download, CheckCircle, Printer, Pencil } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
@@ -25,6 +27,8 @@ export default function PurchaseOrderDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [po, setPo] = useState<any>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (po?.po_no) setCurrentLabel(String(po?.po_no)) }, [po?.po_no, setCurrentLabel])
   const [items, setItems] = useState<any[]>([])
   const [attachments, setAttachments] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -197,9 +201,7 @@ export default function PurchaseOrderDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/purchase-orders")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/purchase-orders" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>PO #{po.po_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{supplierName || "Unknown Supplier"}</p>

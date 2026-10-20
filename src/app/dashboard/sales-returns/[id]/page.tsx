@@ -2,9 +2,11 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer } from "lucide-react"
+import { Printer } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -65,6 +67,8 @@ export default function SalesReturnDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [ret, setRet] = useState<SalesReturn | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (ret?.invoice_no) setCurrentLabel(String(ret?.invoice_no)) }, [ret?.invoice_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
   const [journalLines, setJournalLines] = useState<JournalLine[]>([])
@@ -213,9 +217,7 @@ export default function SalesReturnDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/sales-returns")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/sales-returns" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Return #{ret.invoice_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{ret.customer?.name || "Unknown Customer"}</p>

@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, Trash2, CheckCircle } from "lucide-react"
+import { Plus, Trash2, CheckCircle } from "lucide-react"
 
 export default function NewJournalPage() {
   const router = useRouter()
@@ -304,7 +305,7 @@ export default function NewJournalPage() {
 
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-          <button className="btn btn-outline" onClick={() => router.push("/dashboard/journal")}><ArrowLeft size={16} /></button>
+          <BackButton fallbackHref="/dashboard/journal" className="btn btn-outline" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📓 New Journal Entry</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Debits must equal Credits</p>

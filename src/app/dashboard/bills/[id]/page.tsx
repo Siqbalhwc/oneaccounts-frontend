@@ -2,9 +2,11 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Printer, Send, Package, Eye, Paperclip, FileText, Pencil, Undo2, Wallet } from "lucide-react"
+import { Printer, Send, Package, Eye, Paperclip, FileText, Pencil, Undo2, Wallet } from "lucide-react"
 import { generateBillPDF } from "@/lib/pdf/billPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
@@ -76,6 +78,8 @@ export default function BillDetailPage() {
   const { companyName, companyTagline, logoUrl } = useCompany()
 
   const [bill, setBill] = useState<Bill | null>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (bill?.invoice_no) setCurrentLabel(String(bill?.invoice_no)) }, [bill?.invoice_no, setCurrentLabel])
   const [whtData, setWhtData] = useState<WhtData | null>(null)
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState<string>("")
@@ -292,9 +296,7 @@ export default function BillDetailPage() {
 
       <div className="oa-detail-header">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button className="oa-btn" onClick={() => router.push("/dashboard/bills")}>
-            <ArrowLeft size={16} />
-          </button>
+          <BackButton fallbackHref="/dashboard/bills" className="oa-btn" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Bill #{bill.invoice_no}</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{bill.supplier?.name || "Unknown Supplier"}</p>

@@ -1,9 +1,10 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, CheckCircle, ImagePlus, Save } from "lucide-react"
+import { Plus, CheckCircle, ImagePlus, Save } from "lucide-react"
 
 export default function ProductFormPage() {
   const router = useRouter()
@@ -268,7 +269,7 @@ export default function ProductFormPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn btn-back" onClick={() => router.push("/dashboard/products")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/products" className="btn btn-back" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
             {editId ? "Edit Product" : "Add New Product"}

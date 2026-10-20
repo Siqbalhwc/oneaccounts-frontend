@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Save, Trash2 } from "lucide-react"
+import { Save, Trash2 } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 
 export default function EditProductPage() {
@@ -133,9 +134,7 @@ export default function EditProductPage() {
       <div style={{ padding: 24, background: "#EFF4FB", minHeight: "100vh", fontFamily: "Arial" }}>
         <div style={{ maxWidth: 700, margin: "0 auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-            <button className="inv-btn inv-btn-outline" onClick={() => router.push("/dashboard/products")}>
-              <ArrowLeft size={16} />
-            </button>
+            <BackButton fallbackHref="/dashboard/products" className="inv-btn inv-btn-outline" />
             <div>
               <h1 style={{ fontSize: 22, fontWeight: 800, color: "#1E293B", margin: 0 }}>Edit Product</h1>
               <p style={{ fontSize: 13, color: "#94A3B8", margin: 0 }}>Update product details and opening stock</p>
