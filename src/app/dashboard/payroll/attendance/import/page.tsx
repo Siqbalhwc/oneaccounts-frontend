@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Upload, CheckCircle, AlertTriangle, Download } from "lucide-react"
+import { Upload, CheckCircle, AlertTriangle, Download } from "lucide-react"
 import Papa from "papaparse"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
@@ -246,7 +247,7 @@ export default function AttendanceImportPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn" onClick={() => router.push("/dashboard/payroll/attendance")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/attendance" className="btn" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📤 Import Attendance CSV</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>

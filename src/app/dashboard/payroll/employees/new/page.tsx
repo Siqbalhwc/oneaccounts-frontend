@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, UserPlus, Plus, X } from "lucide-react"
+import { UserPlus, Plus, X } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
 import SalaryPreview from "@/components/payroll/SalaryPreview"
@@ -436,20 +437,10 @@ export default function NewEmployeePage() {
       {/* Toast */}
       {toast && <div className={`toast ${toast.type === "success" ? "toast-success" : "toast-error"}`}>{toast.message}</div>}
 
-      {/* Breadcrumb */}
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
-        <button className="btn btn-outline" style={{ padding: 0, background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "var(--text-muted)" }} onClick={() => router.push("/dashboard/payroll/employees")}>
-          Employees
-        </button>
-        <span style={{ margin: "0 8px" }}>/</span>
-        <span style={{ color: "var(--text)" }}>New Employee</span>
-      </div>
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
-        <button className="btn btn-outline" onClick={() => router.push("/dashboard/payroll/employees")}>
-          <ArrowLeft size={16} /> Back
-        </button>
+        <BackButton fallbackHref="/dashboard/payroll/employees" className="btn btn-outline" label="Back" />
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <UserPlus size={22} style={{ color: "var(--primary)" }} />
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>New Employee</h1>

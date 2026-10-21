@@ -1,10 +1,11 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
-  ArrowLeft, Search, Check, X, Clock, AlertCircle,
+  Search, Check, X, Clock, AlertCircle,
   Users, Filter, CheckCircle, ChevronDown, ChevronUp,
   Eye, Download, Percent, ChevronRight
 } from "lucide-react"
@@ -236,7 +237,7 @@ export default function AttendanceApprovalPage() {
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
-        <button className="btn" onClick={() => router.push("/dashboard/payroll/attendance")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/attendance" className="btn" />
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>Attendance Approval</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 4 }}>Review and approve attendance records before payroll processing</p>

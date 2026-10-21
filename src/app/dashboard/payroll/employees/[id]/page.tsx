@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, Pencil, Save, LogOut, UserCheck } from "lucide-react"
+import { Plus, Pencil, Save, LogOut, UserCheck } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import SalaryPreview from "@/components/payroll/SalaryPreview"
@@ -33,6 +35,8 @@ export default function EmployeeProfilePage() {
 
   const [companyId, setCompanyId] = useState("")
   const [employee, setEmployee] = useState<any>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (employee?.full_name) setCurrentLabel(String(employee.full_name)) }, [employee?.full_name, setCurrentLabel])
   const [revisions, setRevisions] = useState<any[]>([])
   const [departments, setDepartments] = useState<any[]>([])
   const [designations, setDesignations] = useState<any[]>([])
@@ -191,7 +195,7 @@ export default function EmployeeProfilePage() {
       {flash && <div style={{ position: "fixed", bottom: 24, right: 24, background: "#16a34a", color: "white", padding: "12px 20px", borderRadius: 8, zIndex: 2000, fontWeight: 600 }}>{flash}</div>}
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn btn-back" onClick={() => router.push("/dashboard/payroll/employees")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/employees" className="btn btn-back" />
         <div style={{ flex: 1, minWidth: 200 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>{employee.full_name}</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: "2px 0 0" }}>

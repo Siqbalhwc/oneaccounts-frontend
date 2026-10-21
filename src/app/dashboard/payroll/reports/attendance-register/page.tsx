@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Download } from "lucide-react"
+import { Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
@@ -153,7 +154,7 @@ export default function AttendanceRegisterPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
-        <button className="oa-btn" onClick={() => router.push("/dashboard/payroll/reports")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/reports" className="oa-btn" />
         <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📅 Attendance Register</h1>
       </div>
 

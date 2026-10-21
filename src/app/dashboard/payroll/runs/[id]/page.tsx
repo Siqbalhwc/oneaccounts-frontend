@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
@@ -57,6 +58,8 @@ export default function PayrollRunDetailPage() {
   // Data states
   const [companyId, setCompanyId] = useState("")
   const [run, setRun] = useState<any>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (run?.month) setCurrentLabel(new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" })) }, [run?.month, setCurrentLabel])
   const [lines, setLines] = useState<RunLine[]>([])
   const [employees, setEmployees] = useState<EmployeeInfo[]>([])
   const [approvalLevels, setApprovalLevels] = useState<string>("1")
@@ -400,16 +403,6 @@ export default function PayrollRunDetailPage() {
       {/* Toast */}
       {flash && <div className={`toast ${flash.includes("✅") ? "toast-success" : "toast-error"}`}>{flash}</div>}
 
-      {/* Breadcrumb */}
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-        <button className="btn btn-back" style={{ padding: 0, background: "none", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer" }} onClick={() => router.push("/dashboard/payroll/runs")}>
-          Payroll Runs
-        </button>
-        <span style={{ margin: "0 8px" }}>/</span>
-        <span style={{ color: "var(--text)" }}>
-          {run ? new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" }) : "…"}
-        </span>
-      </div>
 
       {/* Header & action buttons */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>

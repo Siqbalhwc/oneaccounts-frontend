@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
+import { Plus, CheckCircle } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
@@ -130,7 +131,7 @@ export default function NewSalaryRevisionPage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn btn-back" onClick={() => router.push(`/dashboard/payroll/employees/${employeeId}`)}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref={`/dashboard/payroll/employees/${employeeId}`} className="btn btn-back" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>💰 New Salary Revision</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>{employeeName ? `For ${employeeName}` : "Set the new salary"}</p>

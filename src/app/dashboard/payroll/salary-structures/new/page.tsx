@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
+import { Plus, CheckCircle } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 
@@ -104,7 +105,7 @@ export default function NewSalaryStructurePage() {
       `}</style>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn btn-back" onClick={() => router.push("/dashboard/payroll/salary-structures")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/salary-structures" className="btn btn-back" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📊 New Salary Structure</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Create a salary structure that can be assigned to employees</p>

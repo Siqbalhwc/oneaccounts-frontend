@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, CheckCircle, AlertTriangle, Loader2 } from "lucide-react"
+import { CheckCircle, AlertTriangle, Loader2 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 
 const DEPT_PLACEHOLDER = "All Departments"
@@ -279,17 +280,9 @@ export default function NewPayrollRunPage() {
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
 
-      {/* Breadcrumb */}
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-        <button className="btn" style={{ padding: 0, background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "var(--text-muted)" }} onClick={() => router.push("/dashboard/payroll/runs")}>
-          Payroll Runs
-        </button>
-        <span style={{ margin: "0 8px" }}>/</span>
-        <span style={{ color: "var(--text)" }}>New Run</span>
-      </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-        <button className="btn" onClick={() => router.push("/dashboard/payroll/runs")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/runs" className="btn" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>📅 New Payroll Run</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Select payroll month and review details</p>

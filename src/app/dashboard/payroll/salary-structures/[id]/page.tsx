@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Save, Plus, Trash2, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react"
+import { Save, Plus, Trash2, ChevronDown, ChevronUp, AlertTriangle } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import SalaryPreview from "@/components/payroll/SalaryPreview"
 import { describeCalc, normalizeCalcType, computeSalary, type StructureLine } from "@/lib/payrollCalc"
@@ -33,6 +35,8 @@ export default function SalaryStructureDetailPage() {
 
   const [companyId, setCompanyId] = useState("")
   const [structure, setStructure] = useState<any>(null)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (structure?.name) setCurrentLabel(String(structure.name)) }, [structure?.name, setCurrentLabel])
   const [name, setName] = useState("")
   const [components, setComponents] = useState<ComponentRecord[]>([])
   const [availableComponents, setAvailableComponents] = useState<any[]>([])
@@ -275,17 +279,9 @@ export default function SalaryStructureDetailPage() {
         </div>
       )}
 
-      {/* Breadcrumb */}
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-        <button className="btn btn-ghost" style={{ padding: 0, background: "transparent", border: "none", color: "var(--text-muted)", textDecoration: "underline", cursor: "pointer" }} onClick={() => router.push("/dashboard/payroll/salary-structures")}>
-          Salary Structures
-        </button>
-        <span style={{ margin: "0 8px" }}>/</span>
-        <span style={{ color: "var(--text)" }}>{structure.name}</span>
-      </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
-        <button className="btn" onClick={() => router.push("/dashboard/payroll/salary-structures")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/salary-structures" className="btn" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>📊 {structure.name}</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Edit structure details and components · {employeeCount} employees assigned</p>

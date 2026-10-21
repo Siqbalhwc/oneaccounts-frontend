@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ArrowLeft, Save, CheckCircle } from "lucide-react"
+import { Save, CheckCircle } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 
 const AVAILABLE_ROLES = ["admin", "accountant"]   // match your user_roles table
@@ -138,22 +139,10 @@ export default function ApprovalWorkflowPage() {
       {error && <div className="toast toast-error">{error}</div>}
       {flash && <div className="toast toast-success">{flash}</div>}
 
-      {/* Breadcrumb */}
-      <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
-        <button
-          className="btn"
-          style={{ padding: 0, background: "none", border: "none", textDecoration: "underline", cursor: "pointer", color: "var(--text-muted)" }}
-          onClick={() => router.push("/dashboard/payroll/runs")}
-        >
-          Payroll Runs
-        </button>
-        <span style={{ margin: "0 8px" }}>/</span>
-        <span style={{ color: "var(--text)" }}>Approval Workflow</span>
-      </div>
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24, flexWrap: "wrap" }}>
-        <button className="btn" onClick={() => router.push("/dashboard/payroll/runs")}><ArrowLeft size={16} /></button>
+        <BackButton fallbackHref="/dashboard/payroll/runs" className="btn" />
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>⚙️ Approval Workflow</h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Define who can submit, approve, and post payroll runs</p>
