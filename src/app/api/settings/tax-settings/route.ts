@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireCompanyUser } from '@/lib/apiAuth'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7,25 +8,39 @@ const supabaseAdmin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 )
 
-// GET company tax settings
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const companyId = searchParams.get('companyId')
-  if (!companyId) return NextResponse.json({ error: 'Missing companyId' }, { status: 400 })
+// GET tax settings of the caller's company
+export async function GET() {
+  const { user, response } = await requireCompanyUser()
+  if (response) return response
 
-  const { data, error } = await supabaseAdmin
+  const { data } = await supabaseAdmin
     .from('company_tax_settings')
     .select('*')
-    .eq('company_id', companyId)
+    .eq('company_id', user!.companyId)
     .maybeSingle()
 
   return NextResponse.json({ settings: data })
 }
 
-// POST / PUT – upsert company tax settings
+// POST - upsert tax settings of the caller's company
 export async function POST(request: Request) {
-  const { companyId, default_sales_tax_code_id, default_wht_tax_code_id, prices_include_tax, tax_registration_no, tax_office } = await request.json()
-  if (!companyId) return NextResponse.json({ error: 'Missing companyId' }, { status: 400 })
+  const { user, response } = await requireCompanyUser(['admin', 'accountant'])
+  if (response) return response
+  const companyId = user!.companyId
+
+  const { default_sales_tax_code_id, default_wht_tax_code_id, prices_include_tax, tax_registration_no, tax_office } = await request.json()
+
+  // Default tax codes must belong to this company
+  for (const taxCodeId of [default_sales_tax_code_id, default_wht_tax_code_id]) {
+    if (!taxCodeId) continue
+    const { data: tc } = await supabaseAdmin
+      .from('tax_codes')
+      .select('id')
+      .eq('id', taxCodeId)
+      .eq('company_id', companyId)
+      .maybeSingle()
+    if (!tc) return NextResponse.json({ error: 'Invalid tax code' }, { status: 400 })
+  }
 
   const { data, error } = await supabaseAdmin
     .from('company_tax_settings')

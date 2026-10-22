@@ -1,6 +1,6 @@
-import { createClient as createSupabaseClient } from '@/lib/supabase/server'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireSuperAdmin } from '@/lib/apiAuth'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,19 +8,10 @@ const supabaseAdmin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 )
 
-async function requireAdmin() {
-  const supabase = await createSupabaseClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Unauthorized', status: 401 }
-  const { data: roleData } = await supabase
-    .from('user_roles').select('role').eq('user_id', user.id).maybeSingle()
-  if (!roleData || roleData.role !== 'admin') return { error: 'Forbidden', status: 403 }
-  return { error: null, status: 200 }
-}
-
+// Switching features on/off for a company is a platform (super admin) action only.
 export async function PUT(request: Request) {
-  const { error, status } = await requireAdmin()
-  if (error) return NextResponse.json({ error }, { status })
+  const { response } = await requireSuperAdmin()
+  if (response) return response
 
   const { companyId, featureCode, enabled } = await request.json()
   if (!companyId || !featureCode) {

@@ -24,7 +24,7 @@ function fmtDate(d: string) {
 type Option = { id: number; name: string }
 
 export default function PLAnalysisPage() {
-  const { companyName, companyTagline, logoUrl } = useCompany()
+  const { companyId, companyName, companyTagline, logoUrl } = useCompany()
   const [groupBy, setGroupBy] = useState<"day" | "product" | "customer">("day")
   const [startDate, setStartDate] = usePersistedState("startDate", firstOfMonth())
   const [endDate, setEndDate] = usePersistedState("endDate", today())
@@ -39,14 +39,14 @@ export default function PLAnalysisPage() {
   useEffect(() => {
     const supabase = createClient()
     const loadOptions = async () => {
-      const productRes = await supabase.from("products").select("id, name").is("deleted_at", null).order("name")
+      const productRes = await supabase.from("products").select("id, name").eq("company_id", companyId).is("deleted_at", null).order("name")
       setProducts((productRes.data as Option[]) || [])
-      const customerRes = await supabase.from("customers").select("id, name, archived_at").is("deleted_at", null).order("name")
+      const customerRes = await supabase.from("customers").select("id, name, archived_at").eq("company_id", companyId).is("deleted_at", null).order("name")
       const customerRows = (customerRes.data as (Option & { archived_at: string | null })[]) || []
       setCustomers(customerRows.filter(c => !c.archived_at))
     }
-    loadOptions()
-  }, [])
+    if (companyId) loadOptions()
+  }, [companyId])
 
   const run = async () => {
     setLoading(true)

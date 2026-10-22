@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireCompanyUser } from '@/lib/apiAuth'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,9 +9,12 @@ const supabaseAdmin = createClient(
 )
 
 export async function POST(request: Request) {
-  const { companyId, config } = await request.json()
-  if (!companyId || !config) {
-    return NextResponse.json({ error: 'Missing companyId or config' }, { status: 400 })
+  const { user, response } = await requireCompanyUser(['admin', 'accountant'])
+  if (response) return response
+
+  const { config } = await request.json()
+  if (!config) {
+    return NextResponse.json({ error: 'Missing config' }, { status: 400 })
   }
 
   // Upsert with explicit conflict target to avoid duplicate key error
@@ -18,7 +22,7 @@ export async function POST(request: Request) {
     .from('company_settings')
     .upsert(
       {
-        company_id: companyId,
+        company_id: user!.companyId,
         invoice_automation_config: config,
       },
       { onConflict: 'company_id' }

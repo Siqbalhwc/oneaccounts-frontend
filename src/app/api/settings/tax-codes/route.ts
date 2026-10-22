@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { requireCompanyUser } from '@/lib/apiAuth'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7,11 +8,25 @@ const supabaseAdmin = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 )
 
-// GET all tax codes for a company
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const companyId = searchParams.get('companyId')
-  if (!companyId) return NextResponse.json({ error: 'Missing companyId' }, { status: 400 })
+const WRITE_ROLES = ['admin', 'accountant']
+
+// The GL account chosen for a tax code must belong to the caller's company.
+async function accountBelongsToCompany(accountId: any, companyId: string) {
+  if (!accountId) return false
+  const { data } = await supabaseAdmin
+    .from('accounts')
+    .select('id')
+    .eq('id', accountId)
+    .eq('company_id', companyId)
+    .maybeSingle()
+  return !!data
+}
+
+// GET all tax codes for the caller's company
+export async function GET() {
+  const { user, response } = await requireCompanyUser()
+  if (response) return response
+  const companyId = user!.companyId
 
   const { data, error } = await supabaseAdmin
     .from('tax_codes')
@@ -28,11 +43,18 @@ export async function GET(request: Request) {
   return NextResponse.json({ taxCodes: rows })
 }
 
-// POST – create a new tax code
+// POST - create a new tax code
 export async function POST(request: Request) {
-  const { companyId, tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
-  if (!companyId || !code || !name || !tax_account_id) {
+  const { user, response } = await requireCompanyUser(WRITE_ROLES)
+  if (response) return response
+  const companyId = user!.companyId
+
+  const { tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
+  if (!code || !name || !tax_account_id) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+  if (!(await accountBelongsToCompany(tax_account_id, companyId))) {
+    return NextResponse.json({ error: 'Invalid GL account' }, { status: 400 })
   }
 
   const { data, error } = await supabaseAdmin
@@ -59,10 +81,17 @@ export async function POST(request: Request) {
   return NextResponse.json({ success: true, taxCode: { ...data, gl_account_code: data.accounts?.code || '' } })
 }
 
-// PUT – update a tax code
+// PUT - update a tax code
 export async function PUT(request: Request) {
-  const { id, companyId, tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
-  if (!id || !companyId) return NextResponse.json({ error: 'Missing id or companyId' }, { status: 400 })
+  const { user, response } = await requireCompanyUser(WRITE_ROLES)
+  if (response) return response
+  const companyId = user!.companyId
+
+  const { id, tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
+  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
+  if (tax_account_id && !(await accountBelongsToCompany(tax_account_id, companyId))) {
+    return NextResponse.json({ error: 'Invalid GL account' }, { status: 400 })
+  }
 
   const { data, error } = await supabaseAdmin
     .from('tax_codes')
@@ -89,12 +118,15 @@ export async function PUT(request: Request) {
   return NextResponse.json({ success: true, taxCode: { ...data, gl_account_code: data.accounts?.code || '' } })
 }
 
-// DELETE – soft‑delete (lock) a tax code
+// DELETE - soft-delete (lock) a tax code
 export async function DELETE(request: Request) {
+  const { user, response } = await requireCompanyUser(WRITE_ROLES)
+  if (response) return response
+  const companyId = user!.companyId
+
   const { searchParams } = new URL(request.url)
   const id = searchParams.get('id')
-  const companyId = searchParams.get('companyId')
-  if (!id || !companyId) return NextResponse.json({ error: 'Missing id or companyId' }, { status: 400 })
+  if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 
   const { error } = await supabaseAdmin
     .from('tax_codes')

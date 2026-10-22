@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { requireCompanyUser } from '@/lib/apiAuth'
 import { NextRequest, NextResponse } from 'next/server'
 
 const supabaseAdmin = createClient(
@@ -11,13 +12,17 @@ export async function GET(req: NextRequest) {
   const projectId = req.nextUrl.searchParams.get("projectId")
   if (!projectId) return NextResponse.json({ error: "Missing projectId" }, { status: 400 })
 
+  // Must be logged in, and the project must belong to the caller's company
+  const { user: authUser, response: authResponse } = await requireCompanyUser()
+  if (authResponse) return authResponse
+
   // 1. Get the project's company_id
   const { data: project } = await supabaseAdmin
     .from("projects")
     .select("company_id")
     .eq("id", projectId)
     .single()
-  if (!project) return NextResponse.json({ error: "Project not found" }, { status: 404 })
+  if (!project || project.company_id !== authUser!.companyId) return NextResponse.json({ error: "Project not found" }, { status: 404 })
 
   const cid = project.company_id
 
