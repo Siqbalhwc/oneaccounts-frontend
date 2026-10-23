@@ -751,9 +751,9 @@ export default function CashSalesListPage() {
 
       {returnSale && (
         <CashSaleReturnModal
-          sale={{ id: returnSale.id, sale_no: returnSale.sale_no, date: returnSale.date, total: returnSale.total, company_id: returnSale.company_id }}
+          sale={{ id: returnSale.id, sale_no: returnSale.sale_no, date: returnSale.date, company_id: returnSale.company_id, bank_account_id: returnSale.bank_account_id ?? null }}
           onClose={() => setReturnSale(null)}
-          onDone={(saleId) => router.push(`/dashboard/cash-sales/${saleId}`)}
+          onDone={(result) => router.push(`/dashboard/cash-sales/${result?.cash_sale_id ?? returnSale.id}`)}
         />
       )}
     </div>

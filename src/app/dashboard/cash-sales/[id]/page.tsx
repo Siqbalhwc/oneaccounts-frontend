@@ -82,6 +82,9 @@ export default function CashSaleDetailPage() {
   const [bankAccounts, setBankAccounts] = useState<{ id: number; bank_name: string; account_number?: string }[]>([])
   const [balanceModal, setBalanceModal] = useState<{ mode: "receive" | "edit"; payment?: ExistingBalancePayment } | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Current return figures (from the database) - null until loaded / if no returns feature yet
+  const [summary, setSummary] = useState<any>(null)
+  const [returnCogs, setReturnCogs] = useState(0)
 
   // Thermal slip width (80 mm / 58 mm) - remembered in this browser
   const [slipWidth, setSlipWidth] = useState<SlipWidth>(80)
@@ -177,13 +180,41 @@ export default function CashSaleDetailPage() {
           .eq("company_id", companyId)
           .eq("is_active", true)
         setBankAccounts(banks || [])
+
+        // Returns: current figures per item + totals (database is the single source)
+        const { data: sum } = await supabase.rpc("get_cash_sale_return_summary", {
+          p_company_id: companyId,
+          p_sale_id: cs.id,
+        })
+        setSummary(sum || null)
+        const { data: rets } = await supabase
+          .from("cash_sale_returns")
+          .select("cogs_amount")
+          .eq("cash_sale_id", cs.id)
+          .eq("company_id", companyId)
+          .eq("status", "posted")
+        setReturnCogs(round2((rets || []).reduce((a: number, r: any) => a + Number(r.cogs_amount || 0), 0)))
       })
   }, [companyId, saleId, reloadKey])
 
   const isReturned = !!sale && sale.status === "returned"
   const netTotal = sale ? round2((sale.total || 0) - (sale.discount_amount || 0)) : 0
   const amountReceived = sale ? round2(sale.amount_received ?? sale.total ?? 0) : 0
-  const dueAmount = Math.max(0, round2(netTotal - amountReceived))
+  const returnedNet = Number(summary?.totals?.returned_net || 0)
+  const arCredited = Number(summary?.totals?.ar_credited || 0)
+  const cashRefunded = Number(summary?.totals?.cash_refunded || 0)
+  const returnList: any[] = summary?.returns || []
+  const returnedGross = returnList.reduce((a: number, r: any) => a + Number(r.gross_amount || 0), 0)
+  const hasReturns = returnList.length > 0
+  const canReturnMore = summary ? !!summary.totals?.can_return : true
+  const fullyReturned = hasReturns && !canReturnMore
+  const netAfterReturns = round2(netTotal - returnedNet)
+  const itemReturnInfo: Record<number, any> = {}
+  ;(summary?.items || []).forEach((i: any) => { itemReturnInfo[i.cash_sale_item_id] = i })
+  const dueAmount = Math.max(0, round2(netTotal - amountReceived - arCredited))
+  const grossProfitShown = hasReturns
+    ? round2(((sale?.total || 0) - returnedGross) - ((sale?.total_cogs || 0) - returnCogs))
+    : round2((sale?.total || 0) - (sale?.total_cogs || 0))
   const isPartial = !isReturned && dueAmount > 0
   const activePayments = payments.filter(p => (p as any).status !== "reversed")
 
@@ -317,9 +348,9 @@ export default function CashSaleDetailPage() {
           {!isReturned && dueAmount > 0 && (
             <button className="oa-btn oa-btn-primary" onClick={() => setBalanceModal({ mode: "receive" })}><Wallet size={14} /> Receive Balance</button>
           )}
-          {!isReturned && <button className="oa-btn" onClick={() => router.push(`/dashboard/cash-sales/new?id=${sale.id}`)}><Pencil size={14} /> Edit</button>}
-          {!isReturned && canReturn && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Fully reverse this cash sale"><Undo2 size={14} /> Return</button>}
-          {isReturned && <span className="badge-returned">Returned</span>}
+          {!isReturned && !hasReturns && <button className="oa-btn" onClick={() => router.push(`/dashboard/cash-sales/new?id=${sale.id}`)}><Pencil size={14} /> Edit</button>}
+          {!isReturned && canReturn && canReturnMore && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Return all or part of this sale"><Undo2 size={14} /> Return</button>}
+          {(isReturned || fullyReturned) && <span className="badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && (
             <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp">
               <Send size={14} /> WhatsApp
@@ -371,6 +402,24 @@ export default function CashSaleDetailPage() {
               <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(sale.discount_amount || 0)}</div>
             </div>
           )}
+          {hasReturns && (
+            <>
+              <div>
+                <div className="label">Less: Returns</div>
+                <div className="value" style={{ fontVariantNumeric: "tabular-nums", color: "#EF4444" }}>-{fmtMoney(returnedNet)}</div>
+              </div>
+              <div>
+                <div className="label">Net Sale After Returns</div>
+                <div className="value" style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(netAfterReturns)}</div>
+              </div>
+              {cashRefunded > 0 && (
+                <div>
+                  <div className="label">Cash Refunded</div>
+                  <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(cashRefunded)}</div>
+                </div>
+              )}
+            </>
+          )}
           {isPartial && (
             <>
               <div>
@@ -392,12 +441,17 @@ export default function CashSaleDetailPage() {
           <div>
             <div className="label">Gross Profit</div>
             <div className="value" style={{ color: "#10B981", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-              {fmtMoney((sale.total || 0) - (sale.total_cogs || 0))}
+              {fmtMoney(grossProfitShown)}
             </div>
           </div>
           <div>
             <div className="label">Status</div>
-            {isReturned ? <span className="badge-returned">RETURNED</span> : isPartial ? <span className="badge-partial">PARTIAL</span> : <span className="badge-paid">PAID</span>}
+            {isReturned || fullyReturned
+              ? <span className="badge-returned">RETURNED</span>
+              : <>
+                  {hasReturns && <span className="badge-partial" style={{ marginRight: 6 }}>PARTIALLY RETURNED</span>}
+                  {isPartial ? <span className="badge-partial">PARTIAL</span> : <span className="badge-paid">PAID</span>}
+                </>}
           </div>
           {isReturned && sale.returned_at && <div><div className="label">Returned On</div><div className="value">{sale.returned_at}</div></div>}
           {sale.reference && <div><div className="label">Reference</div><div className="value">{sale.reference}</div></div>}
@@ -415,6 +469,8 @@ export default function CashSaleDetailPage() {
                   <th>Product</th>
                   <th>Description</th>
                   <th style={{ textAlign: "center" }}>Qty</th>
+                  {hasReturns && <th style={{ textAlign: "center" }}>Returned</th>}
+                  {hasReturns && <th style={{ textAlign: "center" }}>Net Qty</th>}
                   <th style={{ textAlign: "right" }}>Unit Price (PKR)</th>
                   <th style={{ textAlign: "right" }}>Total (PKR)</th>
                 </tr>
@@ -434,8 +490,42 @@ export default function CashSaleDetailPage() {
                     </td>
                     <td style={{ color: "var(--text-muted)" }}>{item.product_code ? item.description : ""}</td>
                     <td style={{ textAlign: "center" }}>{fmtQty(item.qty)}</td>
+                    {hasReturns && <td style={{ textAlign: "center", color: Number(itemReturnInfo[item.id]?.qty_returned || 0) > 0 ? "#EF4444" : "var(--text-muted)" }}>{fmtQty(itemReturnInfo[item.id]?.qty_returned || 0)}</td>}
+                    {hasReturns && <td style={{ textAlign: "center", fontWeight: 600 }}>{fmtQty(itemReturnInfo[item.id]?.qty_remaining ?? item.qty)}</td>}
                     <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtRate(item.unit_price)}</td>
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(item.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {hasReturns && (
+        <div className="card">
+          <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Returns Against This Sale</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Return No</th>
+                  <th>Date</th>
+                  <th style={{ textAlign: "center" }}>Items</th>
+                  <th style={{ textAlign: "right" }}>Net Return (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Reduced Due (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Cash Refunded (PKR)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {returnList.map((r: any) => (
+                  <tr key={r.id}>
+                    <td style={{ fontWeight: 600 }}>{r.return_no}</td>
+                    <td>{r.return_date}</td>
+                    <td style={{ textAlign: "center" }}>{r.item_count}</td>
+                    <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.net_amount)}</td>
+                    <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.ar_credit)}</td>
+                    <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.cash_refund)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -510,7 +600,9 @@ export default function CashSaleDetailPage() {
 
       {showReturn && sale && sale.company_id && (
         <CashSaleReturnModal
-          sale={{ id: sale.id, sale_no: sale.sale_no, date: sale.date, total: sale.total, company_id: sale.company_id }}
+          sale={{ id: sale.id, sale_no: sale.sale_no, date: sale.date, company_id: sale.company_id, bank_account_id: (sale as any).bank_account_id ?? null }}
+          itemLabels={Object.fromEntries((sale.items || []).map(i => [i.id, i.product_code ? `${i.product_code} - ${i.product_name || ""}` : (i.description || "Item")]))}
+          bankAccounts={bankAccounts}
           onClose={() => setShowReturn(false)}
           onDone={() => window.location.reload()}
         />
