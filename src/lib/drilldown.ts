@@ -24,6 +24,7 @@ export function sourceHref(sourceType?: string | null, sourceId?: number | strin
     case "cash_sale":
     case "cash_sale_reversal":
     case "cash_sale_return":
+    case "cash_sale_item_return":
       return `/dashboard/cash-sales/${sourceId}`
     case "receipt":
     case "receipt_reversal":
@@ -84,6 +85,7 @@ export function stockMoveHref(
       return `/dashboard/sales-returns/${sourceId}`
     case "cash_sale":
     case "cash_sale_return":
+    case "cash_sale_item_return":
     case "cash_sale_reversal":
       return `/dashboard/cash-sales/${sourceId}`
     default:

@@ -131,6 +131,7 @@ export default function JournalPage() {
                 case "cash_sale": source = "Cash Sale"; break
                 case "cash_sale_reversal": source = "Cash Sale (edit reversal)"; break
                 case "cash_sale_return": source = "Cash Sale Return"; break
+                case "cash_sale_item_return": source = "Cash Sale Return"; break
                 case "receipt": source = "Receipt"; break
                 case "payment": source = "Payment"; break
                 case "inventory_adjustment": source = "Inventory Adjustment"; break

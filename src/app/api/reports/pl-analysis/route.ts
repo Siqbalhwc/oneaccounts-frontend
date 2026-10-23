@@ -156,6 +156,55 @@ export async function GET(request: NextRequest) {
     })
   })
 
+  // ── 3b. Cash Sale item returns (full or partial) — negative, dated at the return date ─
+  const { data: csItemReturns, error: csItemRetErr } = await supabase
+    .from('cash_sale_returns')
+    .select('id, return_date, cash_sale_id')
+    .eq('company_id', companyId)
+    .eq('status', 'posted')
+    .gte('return_date', startDate)
+    .lte('return_date', endDate)
+  if (csItemRetErr) return NextResponse.json({ error: csItemRetErr.message }, { status: 500 })
+
+  if ((csItemReturns || []).length) {
+    const retIds = (csItemReturns || []).map((r: any) => r.id)
+    const retSaleIds = Array.from(new Set((csItemReturns || []).map((r: any) => r.cash_sale_id)))
+    const [{ data: retItems, error: retItemsErr }, { data: retSales }] = await Promise.all([
+      supabase.from('cash_sale_return_items')
+        .select('return_id, product_id, qty, unit_price, cost_price')
+        .eq('company_id', companyId)
+        .in('return_id', retIds),
+      supabase.from('cash_sales')
+        .select('id, party_id')
+        .eq('company_id', companyId)
+        .in('id', retSaleIds),
+    ])
+    if (retItemsErr) return NextResponse.json({ error: retItemsErr.message }, { status: 500 })
+
+    const retById: Record<number, any> = {}
+    ;(csItemReturns || []).forEach((r: any) => { retById[r.id] = r })
+    const partyBySale: Record<number, number | null> = {}
+    ;(retSales || []).forEach((s: any) => { partyBySale[s.id] = s.party_id })
+
+    ;(retItems || []).forEach((row: any) => {
+      const ret = retById[row.return_id]
+      if (!ret) return
+      const customerId = partyBySale[ret.cash_sale_id] ?? null
+      if (productIds.length && !productIds.includes(row.product_id)) return
+      if (customerIds.length && (customerId === null || !customerIds.includes(customerId))) return
+      const qty = Number(row.qty) || 0
+      const unitPrice = Number(row.unit_price) || 0
+      const cost = Number(row.cost_price) || 0
+      lineItems.push({
+        date: ret.return_date,
+        productId: row.product_id,
+        customerId,
+        income: -1 * qty * unitPrice,
+        cogs: -1 * qty * cost,
+      })
+    })
+  }
+
   // ── 4. Administrative & Selling Expenses — only meaningful when unfiltered ─
   const expenseByDate: Record<string, number> = {}
   let totalExpense = 0
