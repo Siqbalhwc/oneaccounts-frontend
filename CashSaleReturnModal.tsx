@@ -66,6 +66,9 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
   const [bankId, setBankId] = useState<string>(sale.bank_account_id ? String(sale.bank_account_id) : "")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  // Discount taken back on this return: "calc" = in proportion (default), "custom" = the user's own amount
+  const [discMode, setDiscMode] = useState<"calc" | "custom">("calc")
+  const [discCustom, setDiscCustom] = useState("")
   const [autoLabels, setAutoLabels] = useState<Record<number, string>>({})
   const [autoBanks, setAutoBanks] = useState<BankAcc[]>([])
   const itemLabels: Record<number, string> = itemLabelsProp || autoLabels
@@ -144,17 +147,30 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
     const prevAr = priorReturns.reduce((a, r) => a + Number(r.ar_credit || 0), 0)
     const disc = Number(s.discount_amount || 0)
     const total = Number(s.total || 0)
-    let d = 0
-    if (disc > 0 && total > 0) {
-      d = fully ? disc - prevDisc : round2((disc * gross) / total)
-      d = round2(Math.min(Math.max(d, 0), disc - prevDisc, gross))
+    const prevNet = priorReturns.reduce((a, r) => a + Number(r.net_amount || 0), 0)
+    // limits for the discount taken back on THIS return (same rules as the database)
+    const discLeft = Math.max(0, round2(disc - prevDisc))
+    const dMax = round2(Math.min(discLeft, gross))
+    const dMin = round2(Math.max(0, gross - Math.max(0, Number(s.net_total) - prevNet)))
+    let calcD = 0
+    if (disc > 0 && total > 0) calcD = round2((disc * gross) / total)
+    calcD = round2(Math.min(Math.max(calcD, dMin), dMax))
+    let d = calcD
+    let dError = ""
+    if (fully) {
+      d = discLeft                       // the last return always takes back the whole remaining discount
+    } else if (discMode === "custom") {
+      d = round2(Number(discCustom) || 0)
+      if (d < 0) dError = "Discount cannot be negative."
+      else if (d > dMax + 0.004) dError = `Discount cannot be more than ${fmtMoney(dMax)}.`
+      else if (d < dMin - 0.004) dError = `Discount cannot be less than ${fmtMoney(dMin)} - otherwise the refund would be more than the sale was worth.`
     }
     const net = round2(gross - d)
     const arOut = Math.max(0, round2(Number(s.net_total) - Number(s.amount_received) - prevAr))
     const ar = round2(Math.min(net, arOut))
     const cash = round2(net - ar)
-    return { gross, d, net, ar, cash, fully, reqSum }
-  }, [summary, qty])
+    return { gross, d, net, ar, cash, fully, reqSum, discLeft, dMin, dMax, calcD, dError }
+  }, [summary, qty, discMode, discCustom])
 
   const returnAll = () => {
     const next: Record<number, string> = {}
@@ -162,6 +178,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
       if (Number(it.qty_remaining) > 0) next[it.cash_sale_item_id] = String(it.qty_remaining)
     }
     setQty(next)
+    setDiscMode("calc")
     setError("")
   }
 
@@ -182,6 +199,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
       payload.push({ cash_sale_item_id: it.cash_sale_item_id, qty: q })
     }
     if (payload.length === 0) { setError("Enter a quantity to return for at least one item."); return }
+    if (calc && calc.dError) { setError(calc.dError); return }
 
     setBusy(true)
     const { data: { user } } = await supabase.auth.getUser()
@@ -194,6 +212,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
       p_reference: "",
       p_notes: "",
       p_user_email: user?.email || "system",
+      p_discount_adjustment: calc && !calc.fully && discMode === "custom" ? round2(Number(discCustom) || 0) : null,
     })
 
     if (rpcError) {
@@ -212,7 +231,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
   }
 
   const nothingLeft = !!summary && !summary.totals?.can_return
-  const canSubmit = !busy && !loading && !loadError && !!calc && calc.reqSum > 0
+  const canSubmit = !busy && !loading && !loadError && !!calc && calc.reqSum > 0 && !calc.dError
 
   return (
     <div
@@ -317,7 +336,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
                                 type="number" inputMode="decimal" min={0} step="any"
                                 value={qty[it.cash_sale_item_id] ?? ""}
                                 disabled={done || busy}
-                                onChange={(e) => { setQty({ ...qty, [it.cash_sale_item_id]: e.target.value }); setError("") }}
+                                onChange={(e) => { setQty({ ...qty, [it.cash_sale_item_id]: e.target.value }); setDiscMode("calc"); setError("") }}
                                 placeholder="0"
                                 style={{ ...inp, width: 90, textAlign: "right", fontSize: 16 }}
                               />
@@ -329,6 +348,47 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
                     </tbody>
                   </table>
                 </div>
+
+                {calc && calc.reqSum > 0 && calc.discLeft > 0 && (
+                  <div style={{ marginTop: 14, border: "1px solid var(--border)", borderRadius: 10, padding: 12 }}>
+                    <label style={lbl}>Discount taken back on this return</label>
+                    {calc.fully ? (
+                      <div style={{ fontSize: 13 }}>
+                        PKR {fmtMoney(calc.discLeft)} - this returns everything that is left, so the whole remaining discount is taken back.
+                      </div>
+                    ) : (
+                      <>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                          <input
+                            type="number" inputMode="decimal" min={0} step="any"
+                            value={discMode === "custom" ? discCustom : String(calc.calcD)}
+                            disabled={busy}
+                            onChange={(e) => { setDiscMode("custom"); setDiscCustom(e.target.value); setError("") }}
+                            style={{ ...inp, width: 140, textAlign: "right", fontSize: 16 }}
+                          />
+                          {[
+                            { label: "As calculated", on: () => setDiscMode("calc"), active: discMode === "calc" },
+                            { label: "All remaining discount", on: () => { setDiscMode("custom"); setDiscCustom(String(calc.dMax)) }, active: discMode === "custom" && Math.abs((Number(discCustom) || 0) - calc.dMax) < 0.005 },
+                            { label: "None", on: () => { setDiscMode("custom"); setDiscCustom(String(calc.dMin)) }, active: discMode === "custom" && Math.abs((Number(discCustom) || 0) - calc.dMin) < 0.005 },
+                          ].map(b => (
+                            <button
+                              key={b.label} type="button" onClick={b.on} disabled={busy}
+                              style={{ padding: "6px 10px", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+                                border: "1.5px solid " + (b.active ? "var(--primary)" : "var(--border)"),
+                                background: b.active ? "color-mix(in srgb, var(--primary) 12%, transparent)" : "transparent",
+                                color: b.active ? "var(--primary)" : "var(--text-muted)" }}
+                            >{b.label}</button>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 6 }}>
+                          Discount left on the sale: PKR {fmtMoney(calc.discLeft)}. A higher discount taken back means a smaller refund.
+                          {calc.dMin > 0 ? ` Minimum here: PKR ${fmtMoney(calc.dMin)} (so the refund is never more than the sale was worth).` : ""}
+                        </div>
+                        {calc.dError && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 4 }}>{calc.dError}</div>}
+                      </>
+                    )}
+                  </div>
+                )}
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 14 }}>
                   <div>
