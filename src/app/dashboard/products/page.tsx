@@ -220,11 +220,20 @@ export default function StockRegisterPage() {
           return
         }
         const allIds = allProducts.map((p: any) => p.id)
-        const { data: allMoves } = await supabase
-          .from("stock_moves")
-          .select("product_id, qty")
-          .in("product_id", allIds)
-          .eq("company_id", companyId)
+        // Supabase returns at most 1000 rows per request, so read in pages.
+        const allMoves: any[] = []
+        for (let from = 0; ; from += 1000) {
+          const { data: page, error: pageErr } = await supabase
+            .from("stock_moves")
+            .select("product_id, qty")
+            .in("product_id", allIds)
+            .eq("company_id", companyId)
+            .order("id", { ascending: true })
+            .range(from, from + 999)
+          if (pageErr || !page || page.length === 0) break
+          allMoves.push(...page)
+          if (page.length < 1000) break
+        }
 
         const moveSums: Record<number, number> = {}
         if (allMoves) {

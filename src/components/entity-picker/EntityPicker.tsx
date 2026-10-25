@@ -134,11 +134,24 @@ export default function EntityPicker({
       }
       if (entityType === "product" && records.length > 0) {
         const productIds = records.map((r: any) => r.id)
-        const { data: movesData } = await supabase
-          .from("stock_moves")
-          .select("product_id, qty")
-          .in("product_id", productIds)
-        if (movesData) {
+        // Supabase returns at most 1000 rows per request, so read stock moves
+        // in pages (ordered by id for a stable sequence) until none are left.
+        const movesData: any[] = []
+        let movesFailed = false
+        for (let from = 0; ; from += 1000) {
+          const { data: page, error: pageErr } = await supabase
+            .from("stock_moves")
+            .select("product_id, qty")
+            .in("product_id", productIds)
+            .eq("company_id", companyId)
+            .order("id", { ascending: true })
+            .range(from, from + 999)
+          if (pageErr) { movesFailed = true; break }
+          if (!page || page.length === 0) break
+          movesData.push(...page)
+          if (page.length < 1000) break
+        }
+        if (!movesFailed) {
           const sums: Record<number, number> = {}
           movesData.forEach((m: any) => {
             sums[m.product_id] = (sums[m.product_id] || 0) + Number(m.qty)
