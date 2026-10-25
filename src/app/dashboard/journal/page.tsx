@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import React from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
-import { Plus, Eye, ChevronDown, ChevronRight, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
+import { Plus, Eye, ChevronDown, ChevronRight, ChevronLeft, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
+import { useCompany } from "@/contexts/CompanyContext"
 
 interface JournalEntry {
   id: number
@@ -21,19 +22,7 @@ interface JournalEntry {
 type SortField = "entry_no" | "date" | "description" | "source" | "total_debit" | "total_credit"
 type SortDir = "asc" | "desc"
 
-function getSourceFromReference(ref?: string | null): string {
-  if (!ref) return "Manual"
-  const parts = ref.split("-")
-  const prefix = parts[0]?.toUpperCase() || ""
-  switch (prefix) {
-    case "INV": return "Sales Invoice"
-    case "BILL": return "Purchase Bill"
-    case "REC": return "Receipt"
-    case "PAY": return "Payment"
-    case "INV-ADJ": return "Inventory Adjustment"
-    default: return ref
-  }
-}
+const PAGE_SIZES = [25, 50, 100]
 
 function SkeletonRow() {
   return (
@@ -63,18 +52,32 @@ export default function JournalPage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
+  const { companyId: ctxCompanyId } = useCompany()
+  const [fallbackCompanyId, setFallbackCompanyId] = useState("")
+  const companyId = ctxCompanyId || fallbackCompanyId
+
   const [entries, setEntries] = useState<JournalEntry[]>([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [summary, setSummary] = useState<{ entries: number; debits: number; credits: number } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [fetching, setFetching] = useState(false)
+  const [errorMsg, setErrorMsg] = useState("")
   const [search, setSearch] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(50)
   const [expandedId, setExpandedId] = useState<number | null>(null)
   const [expandedLines, setExpandedLines] = useState<any[]>([])
   const [loadingLines, setLoadingLines] = useState(false)
-  const [companyId, setCompanyId] = useState("")
 
   const [sortField, setSortField] = useState<SortField>("date")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
+  const requestId = useRef(0)
 
+  // Company id normally comes from the dashboard layout (no extra requests).
+  // Only if it is missing do we fall back to looking it up.
   useEffect(() => {
+    if (ctxCompanyId) return
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       const { data: roleRow } = await supabase
@@ -83,70 +86,64 @@ export default function JournalPage() {
         .eq("user_id", user.id)
         .eq("is_active", true)
         .single()
-      if (roleRow?.company_id) setCompanyId(roleRow.company_id)
+      if (roleRow?.company_id) setFallbackCompanyId(roleRow.company_id)
     })
-  }, [])
+  }, [ctxCompanyId])
 
+  // Wait for the user to stop typing before searching, and go back to page 1.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search.trim())
+      setPage(0)
+    }, 350)
+    return () => clearTimeout(t)
+  }, [search])
+
+  // Header totals: one lightweight call, independent of paging.
+  useEffect(() => {
+    if (!role || !canView || !companyId) return
+    supabase.rpc("get_journal_summary", { p_company_id: companyId }).then(({ data }) => {
+      if (data) {
+        setSummary({
+          entries: Number(data.entries) || 0,
+          debits: Number(data.debits) || 0,
+          credits: Number(data.credits) || 0,
+        })
+      }
+    })
+  }, [role, canView, companyId])
+
+  // One page of entries (with totals and source) in a single call.
   useEffect(() => {
     if (!role) return
     if (!canView || !companyId) {
       setLoading(false)
       return
     }
+    const myRequest = ++requestId.current
+    setFetching(true)
+    setErrorMsg("")
     supabase
-      .from("journal_entries")
-      .select("id, entry_no, date, description, reference")
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
-      .order("date", { ascending: false })
-      .then(async ({ data }) => {
-        if (!data || data.length === 0) {
-          setEntries([])
-          setLoading(false)
-          return
-        }
-        const entryIds = data.map(je => je.id)
-        const { data: totals } = await supabase.rpc("get_journal_entry_totals", {
-          p_company_id: companyId,
-          p_entry_ids: entryIds,
-        })
-        const totalsMap: Record<number, { total_debit: number; total_credit: number; source_type: string | null }> = {}
-        ;(totals || []).forEach((t: any) => {
-          totalsMap[t.entry_id] = {
-            total_debit: t.total_debit || 0,
-            total_credit: t.total_credit || 0,
-            source_type: t.source_type || null,
-          }
-        })
-        const enriched = data.map((je) => {
-          const t = totalsMap[je.id] || { total_debit: 0, total_credit: 0, source_type: null }
-          let source = getSourceFromReference(je.reference)
-          if (source === je.reference || !je.reference) {
-            if (t.source_type) {
-              switch (t.source_type) {
-                case "sale_invoice": source = "Sales Invoice"; break
-                case "purchase_bill": source = "Purchase Bill"; break
-                case "purchase_return": source = "Purchase Return"; break
-                case "sale_return": source = "Sales Return"; break
-                case "cash_sale": source = "Cash Sale"; break
-                case "cash_sale_reversal": source = "Cash Sale (edit reversal)"; break
-                case "cash_sale_return": source = "Cash Sale Return"; break
-                case "cash_sale_item_return": source = "Cash Sale Return"; break
-                case "receipt": source = "Receipt"; break
-                case "payment": source = "Payment"; break
-                case "inventory_adjustment": source = "Inventory Adjustment"; break
-                default: source = t.source_type
-              }
-            } else {
-              source = "Manual"
-            }
-          }
-          return { ...je, total_debit: t.total_debit, total_credit: t.total_credit, source }
-        })
-        setEntries(enriched)
-        setLoading(false)
+      .rpc("get_journal_page", {
+        p_company_id: companyId,
+        p_search: debouncedSearch || null,
+        p_sort: sortField,
+        p_dir: sortDir,
+        p_limit: pageSize,
+        p_offset: page * pageSize,
       })
-  }, [role, canView, companyId])
+      .then(({ data, error }) => {
+        if (myRequest !== requestId.current) return // a newer request replaced this one
+        if (error || !data) {
+          setErrorMsg("Could not load journal entries. Please refresh the page.")
+        } else {
+          setEntries((data.rows || []) as JournalEntry[])
+          setTotalCount(Number(data.total_count) || 0)
+        }
+        setLoading(false)
+        setFetching(false)
+      })
+  }, [role, canView, companyId, page, pageSize, sortField, sortDir, debouncedSearch])
 
   const toggleExpand = async (id: number) => {
     if (expandedId === id) {
@@ -165,29 +162,6 @@ export default function JournalPage() {
     setLoadingLines(false)
   }
 
-  const filtered = search.trim()
-    ? entries.filter(
-        (e) =>
-          e.entry_no.toLowerCase().includes(search.toLowerCase()) ||
-          e.description?.toLowerCase().includes(search.toLowerCase()) ||
-          e.source?.toLowerCase().includes(search.toLowerCase())
-      )
-    : entries
-
-  const sortedFiltered = [...filtered].sort((a, b) => {
-    let valA: any, valB: any
-    if (sortField === "total_debit" || sortField === "total_credit") {
-      valA = a[sortField] ?? 0
-      valB = b[sortField] ?? 0
-    } else {
-      valA = (a[sortField] || "").toString().toLowerCase()
-      valB = (b[sortField] || "").toString().toLowerCase()
-    }
-    if (valA < valB) return sortDir === "asc" ? -1 : 1
-    if (valA > valB) return sortDir === "asc" ? 1 : -1
-    return 0
-  })
-
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDir(prev => prev === "asc" ? "desc" : "asc")
@@ -195,6 +169,8 @@ export default function JournalPage() {
       setSortField(field)
       setSortDir("asc")
     }
+    setPage(0)
+    setExpandedId(null)
   }
 
   const getSortIcon = (field: SortField) => {
@@ -202,9 +178,19 @@ export default function JournalPage() {
     return sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
   }
 
-  const totalEntries = entries.length
-  const totalDebits = entries.reduce((s, e) => s + (e.total_debit || 0), 0)
-  const totalCredits = entries.reduce((s, e) => s + (e.total_credit || 0), 0)
+  const goToPage = (p: number) => {
+    setPage(p)
+    setExpandedId(null)
+    setExpandedLines([])
+  }
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
+  const firstShown = totalCount === 0 ? 0 : page * pageSize + 1
+  const lastShown = Math.min(totalCount, (page + 1) * pageSize)
+
+  const totalEntries = summary ? summary.entries : "…"
+  const totalDebits = summary ? summary.debits : 0
+  const totalCredits = summary ? summary.credits : 0
 
   // Shared th/td styles
   const thStyle: React.CSSProperties = {
@@ -343,6 +329,14 @@ export default function JournalPage() {
         .je-card-lines .line-item { font-size: 11px; }
         .je-card-empty { text-align: center; color: var(--text-muted); padding: 32px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
 
+
+        .je-pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+        .je-pager-controls { display: flex; align-items: center; gap: 10px; }
+        .je-pager-select { height: 34px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); font-size: 13px; padding: 0 8px; }
+        .je-pager-page { white-space: nowrap; color: var(--text); }
+        .btn-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+        @media (max-width: 480px) { .je-pager { justify-content: center; } }
+
         /* -- Below 640px: switch from horizontal-scroll table to stacked cards -- */
         @media (max-width: 640px) {
           .desktop-table { display: none; }
@@ -367,8 +361,8 @@ export default function JournalPage() {
 
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Entries</div><div className="summary-value">{totalEntries}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "#EF4444" }}>PKR {totalDebits.toLocaleString()}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}>PKR {totalCredits.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "#EF4444" }}>{summary ? `PKR ${totalDebits.toLocaleString()}` : "…"}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}>{summary ? `PKR ${totalCredits.toLocaleString()}` : "…"}</div></div>
       </div>
 
       <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
@@ -376,7 +370,11 @@ export default function JournalPage() {
         <input className="search-input" placeholder="Search by entry number, description, or source..." value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div className="card desktop-table">
+      {errorMsg && (
+        <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#EF4444" }}>{errorMsg}</div>
+      )}
+
+      <div className="card desktop-table" style={{ opacity: fetching && !loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
         <div className="table-scroll">
           <table className="journal-table">
             <colgroup>
@@ -404,14 +402,14 @@ export default function JournalPage() {
             <tbody>
               {loading ? (
                 [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
-              ) : sortedFiltered.length === 0 ? (
+              ) : entries.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                     No journal entries found. {canEdit && 'Click "New Entry" to create one.'}
                   </td>
                 </tr>
               ) : (
-                sortedFiltered.map((je) => {
+                entries.map((je) => {
                   const isExpanded = expandedId === je.id
                   return (
                     <React.Fragment key={je.id}>
@@ -478,7 +476,7 @@ export default function JournalPage() {
         </div>
       </div>
       {/* -- MOBILE: card list, shown instead of the table below 640px -- */}
-      <div className="je-cards">
+      <div className="je-cards" style={{ opacity: fetching && !loading ? 0.6 : 1, transition: "opacity 0.15s" }}>
         {loading ? (
           [1, 2, 3, 4].map(i => (
             <div className="je-card" key={i}>
@@ -486,10 +484,10 @@ export default function JournalPage() {
               <div style={{ width: "35%", height: 12, background: "var(--bg-soft)", borderRadius: 4, animation: "shimmer 1.5s ease-in-out infinite" }} />
             </div>
           ))
-        ) : sortedFiltered.length === 0 ? (
+        ) : entries.length === 0 ? (
           <div className="je-card-empty">No journal entries found.</div>
         ) : (
-          sortedFiltered.map((je) => {
+          entries.map((je) => {
             const isExpanded = expandedId === je.id
             return (
               <div key={je.id} className="je-card" onClick={() => toggleExpand(je.id)}>
@@ -546,6 +544,29 @@ export default function JournalPage() {
           })
         )}
       </div>
+
+      {!loading && totalCount > 0 && (
+        <div className="je-pager">
+          <span className="je-pager-info">Showing {firstShown}–{lastShown} of {totalCount}</span>
+          <div className="je-pager-controls">
+            <select
+              className="je-pager-select"
+              value={pageSize}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); setExpandedId(null) }}
+              aria-label="Rows per page"
+            >
+              {PAGE_SIZES.map(n => <option key={n} value={n}>{n} per page</option>)}
+            </select>
+            <button className="btn-icon" disabled={page === 0 || fetching} onClick={() => goToPage(page - 1)} title="Previous page" aria-label="Previous page">
+              <ChevronLeft size={16} />
+            </button>
+            <span className="je-pager-page">Page {page + 1} of {totalPages}</span>
+            <button className="btn-icon" disabled={page + 1 >= totalPages || fetching} onClick={() => goToPage(page + 1)} title="Next page" aria-label="Next page">
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
