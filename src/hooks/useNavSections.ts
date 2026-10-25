@@ -242,17 +242,20 @@ export function useNavSections() {
         // Super admin (same rule as before)
         setIsSuperAdmin(user.email === 'siqbalhwc@gmail.com')
 
-        // Platform admin
-        try {
-          if (user.email) {
-            const { data } = await supabase
-              .from("platform_admins")
-              .select("id")
-              .eq("email", user.email)
-              .maybeSingle()
-            if (!cancelled) setIsPlatformAdmin(!!data)
-          }
-        } catch (_) {}
+        // Platform admin - started now and runs alongside the company lookups
+        // below instead of making them wait.
+        const platformCheck = (async () => {
+          try {
+            if (user.email) {
+              const { data } = await supabase
+                .from("platform_admins")
+                .select("id")
+                .eq("email", user.email)
+                .maybeSingle()
+              if (!cancelled) setIsPlatformAdmin(!!data)
+            }
+          } catch (_) {}
+        })()
 
         // Company: JWT claim first (as before); if it is missing, fall back
         // to the user_roles lookup used everywhere else in the app.
@@ -269,27 +272,38 @@ export function useNavSections() {
             cid = ur?.company_id
           } catch (_) {}
         }
-        if (!cid || cancelled) return
 
-        const { data } = await supabase
-          .from("companies")
-          .select("business_type")
-          .eq("id", cid)
-          .single()
-        if (!cancelled && data) setBusinessType(data.business_type || "")
-
-        // Payroll flag - wrapped so a failure only hides Payroll
-        try {
-          const { data: cfRow } = await supabase
-            .from("company_features")
-            .select("enabled, features!inner(code)")
-            .eq("features.code", "payroll")
-            .eq("company_id", cid)
-            .maybeSingle()
-          if (!cancelled && cfRow?.enabled) setPayrollEnabled(true)
-        } catch (_) {
-          if (!cancelled) setPayrollEnabled(false)
+        if (cid && !cancelled) {
+          const companyId = cid
+          // Business type and the payroll flag do not depend on each other, so they
+          // are fetched at the same time.
+          await Promise.all([
+            (async () => {
+              const { data } = await supabase
+                .from("companies")
+                .select("business_type")
+                .eq("id", companyId)
+                .single()
+              if (!cancelled && data) setBusinessType(data.business_type || "")
+            })(),
+            // Payroll flag - wrapped so a failure only hides Payroll
+            (async () => {
+              try {
+                const { data: cfRow } = await supabase
+                  .from("company_features")
+                  .select("enabled, features!inner(code)")
+                  .eq("features.code", "payroll")
+                  .eq("company_id", companyId)
+                  .maybeSingle()
+                if (!cancelled && cfRow?.enabled) setPayrollEnabled(true)
+              } catch (_) {
+                if (!cancelled) setPayrollEnabled(false)
+              }
+            })(),
+          ])
         }
+
+        await platformCheck
       } catch (_) {
         // ignore - menu just shows the base items
       }

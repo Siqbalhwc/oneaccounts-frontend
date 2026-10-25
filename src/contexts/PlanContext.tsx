@@ -49,8 +49,13 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const supabase = createClient()
   const hasLoadedOnceRef = useRef(false)
   const loadedForUserIdRef = useRef<string | null>(null)
+  // True while a load is running. The sign-in listener below uses it so it does
+  // not start a second, identical load while the first one is still in progress.
+  const inFlightRef = useRef(false)
+  const pendingUidRef = useRef<string | null>(null)
 
   const loadFeatures = useCallback(async (isBackground: boolean) => {
+    inFlightRef.current = true
     try {
       if (isBackground) {
         setRefreshing(true)
@@ -67,20 +72,28 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const { data: companyData } = await supabase
-        .from("companies")
-        .select("business_type")
-        .eq("id", cid)
-        .single()
+      // These three lookups do not depend on each other, so they run at the same
+      // time (one round trip instead of three). The company's feature rows are
+      // matched to FEATURE_CODES below, so the result is the same as before.
+      const [{ data: companyData }, { data: featureRows }, { data: overrides }] = await Promise.all([
+        supabase
+          .from("companies")
+          .select("business_type")
+          .eq("id", cid)
+          .single(),
+        supabase
+          .from("features")
+          .select("id, code")
+          .in("code", FEATURE_CODES),
+        supabase
+          .from("company_features")
+          .select("feature_id, enabled")
+          .eq("company_id", cid),
+      ])
 
       if (companyData) {
         setBusinessType(companyData.business_type || "")
       }
-
-      const { data: featureRows } = await supabase
-        .from("features")
-        .select("id, code")
-        .in("code", FEATURE_CODES)
 
       if (!featureRows || featureRows.length === 0) {
         setFeatures([])
@@ -88,15 +101,8 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const featureIds = featureRows.map((f: any) => f.id)
       const codeById: Record<string, string> = {}
       featureRows.forEach((f: any) => { codeById[f.id] = f.code })
-
-      const { data: overrides } = await supabase
-        .from("company_features")
-        .select("feature_id, enabled")
-        .eq("company_id", cid)
-        .in("feature_id", featureIds)
 
       const active: string[] = []
       if (overrides) {
@@ -120,6 +126,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         setRefreshing(false)
       } else {
         setLoading(false)
+      }
+      inFlightRef.current = false
+      // If a sign-in for a different user arrived while this load was running,
+      // load once more for that user. (The normal start-up event is for the same
+      // user, so nothing extra runs.)
+      const pendingUid = pendingUidRef.current
+      pendingUidRef.current = null
+      if (pendingUid && pendingUid !== loadedForUserIdRef.current) {
+        loadFeatures(true)
       }
     }
   }, [supabase])
@@ -154,7 +169,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       // into a different account). Do this quietly in the background —
       // never block already-rendered UI or wipe component state.
       if (uid && uid !== loadedForUserIdRef.current) {
-        loadFeatures(true)
+        if (inFlightRef.current) {
+          pendingUidRef.current = uid
+        } else {
+          loadFeatures(true)
+        }
       }
     })
     return () => {
