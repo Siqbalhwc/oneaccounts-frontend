@@ -46,13 +46,24 @@ export async function GET(request: NextRequest) {
      .is('journal_entries.deleted_at', null)
 
   try {
-    const { data: allLines, error: allErr } = await baseQuery(
-      supabase.from('journal_lines')
-        .select('id, debit, credit, source_type, source_id, journal_entries!inner(entry_no, date, description, id, created_at)')
-    )
+    // Supabase returns at most 1000 rows per request, so read every line of
+    // this account in pages (fixed order by id) until none are left.
+    const allLines: any[] = []
+    for (let from = 0; ; from += 1000) {
+      const { data: page, error: pageErr } = await baseQuery(
+        supabase.from('journal_lines')
+          .select('id, debit, credit, source_type, source_id, journal_entries!inner(entry_no, date, description, id, created_at)')
+      )
+        .order('id', { ascending: true })
+        .range(from, from + 999)
 
-    if (allErr) throw new Error(allErr.message)
-    if (!allLines || allLines.length === 0) {
+      if (pageErr) throw new Error(pageErr.message)
+      if (!page || page.length === 0) break
+      allLines.push(...page)
+      if (page.length < 1000) break
+    }
+
+    if (allLines.length === 0) {
       return NextResponse.json({
         openingBalance: 0,
         lines: [{
