@@ -96,7 +96,7 @@ export default function RowActionsMenu({ actions, align = "right", variant = "pr
       <button
         ref={triggerRef}
         type="button"
-        className={variant === "flat" ? "row-actions-trigger row-actions-trigger-flat" : "row-actions-trigger"}
+        className={variant === "flat" ? "oa-row-trigger row-actions-trigger row-actions-trigger-flat" : "oa-row-trigger row-actions-trigger"}
         onClick={(e) => {
           e.stopPropagation()
           toggleOpen()
