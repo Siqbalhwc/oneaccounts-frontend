@@ -125,6 +125,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: linesError.message }, { status: 500 })
     }
 
+    // BALANCE-SYNC: keep stored account balances in step with the journal lines
+    // (same convention as the other posting functions: balance += debit - credit).
+    const invDelta = qtyNum > 0 ? amount : -amount
+    const { data: invRow } = await supabase
+      .from("accounts").select("balance")
+      .eq("id", inventoryAccount.id).eq("company_id", companyId).single()
+    const { data: eqRow } = await supabase
+      .from("accounts").select("balance")
+      .eq("id", equityAccount.id).eq("company_id", companyId).single()
+    if (!invRow || !eqRow) {
+      return NextResponse.json({ success: false, error: "Adjustment posted, but account balances could not be read. Please tell support." }, { status: 500 })
+    }
+    const { error: invBalErr } = await supabase
+      .from("accounts").update({ balance: Number(invRow.balance || 0) + invDelta })
+      .eq("id", inventoryAccount.id).eq("company_id", companyId)
+    const { error: eqBalErr } = await supabase
+      .from("accounts").update({ balance: Number(eqRow.balance || 0) - invDelta })
+      .eq("id", equityAccount.id).eq("company_id", companyId)
+    if (invBalErr || eqBalErr) {
+      return NextResponse.json({ success: false, error: "Adjustment posted, but account balances could not be updated. Please tell support." }, { status: 500 })
+    }
     return NextResponse.json({ success: true, new_qty_on_hand: newQty, adjustment_id: moveData.id })
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message || "Internal server error" }, { status: 500 })
