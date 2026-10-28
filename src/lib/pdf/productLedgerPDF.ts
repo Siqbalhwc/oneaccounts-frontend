@@ -12,7 +12,7 @@ const ROW_ALT = [248,249,252] as [number,number,number]
 
 async function loadImage(url:string):Promise<string|null>{ try{const r=await fetch(url);if(!r.ok)return null;const b=await r.blob();return new Promise(res=>{const reader=new FileReader();reader.onload=()=>res(reader.result as string);reader.onerror=()=>res("");reader.readAsDataURL(b)})}catch{return null} }
 
-export interface ProductLedgerLine{ date:string; type:string; invoice_no:string; qty_in:number; qty_out:number; balance:number; isOpening?:boolean }
+export interface ProductLedgerLine{ date:string; type:string; invoice_no:string; ref?:string; party_name?:string; qty_in:number; qty_out:number; balance:number; isOpening?:boolean }
 export interface ProductLedgerPDFData{ companyName:string; companyAddress?:string; companyPhone?:string; companyEmail?:string; companyTagline:string; logoUrl?:string|null; productName:string; productCode:string; startDate:string; endDate:string; totalInflow:number; totalOutflow:number; closingBalance:number; unit:string; ledgerLines:ProductLedgerLine[] }
 
 export async function generateProductLedgerPDF(data:ProductLedgerPDFData):Promise<jsPDF>{
@@ -35,22 +35,23 @@ export async function generateProductLedgerPDF(data:ProductLedgerPDFData):Promis
   const HEADER_BOTTOM=Math.max(LOGO_Y+LOGO_SIZE+5,contactBottomY(LOGO_Y,data))
   doc.setDrawColor(...NAVY).setLineWidth(0.6).line(ML,HEADER_BOTTOM,PW-MR,HEADER_BOTTOM)
   let Y=HEADER_BOTTOM+6
-  const headers=["Date","Type","Invoice #","Inflow","Outflow","Balance"]
+  const headers=["Date","Type","Ref #","Party","Inflow","Outflow","Balance"]
   const rows:any[]=data.ledgerLines.map(l=>[
     l.isOpening?"":l.date,
-    l.type==="Opening"?"Opening":l.type==="purchase"?"Purchase":"Sale",
-    l.invoice_no||"",
+    l.type==="Opening"?"Opening":String(l.type||"").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase()),
+    l.ref||l.invoice_no||"",
+    l.party_name||"",
     l.qty_in>0?`${fmtQty(l.qty_in)} ${data.unit}`:"-",
     l.qty_out>0?`${fmtQty(l.qty_out)} ${data.unit}`:"-",
     `${fmtQty(l.balance)} ${data.unit}`
   ])
-  rows.push(["","","Total",`${fmtQty(data.totalInflow)} ${data.unit}`,`${fmtQty(data.totalOutflow)} ${data.unit}`,`${fmtQty(data.closingBalance)} ${data.unit}`])
+  rows.push(["","","Total","",`${fmtQty(data.totalInflow)} ${data.unit}`,`${fmtQty(data.totalOutflow)} ${data.unit}`,`${fmtQty(data.closingBalance)} ${data.unit}`])
   autoTable(doc,{
     startY:Y,margin:{left:ML,right:MR,bottom:18},head:[headers],body:rows,
     styles:{fontSize:7.5,cellPadding:{top:2,bottom:2,left:2,right:2},textColor:DARK,lineColor:BORDER,lineWidth:0.2},
     headStyles:{fillColor:NAVY,textColor:WHITE,fontStyle:"bold",fontSize:8},
     alternateRowStyles:{fillColor:ROW_ALT},
-    columnStyles:{0:{cellWidth:28},1:{cellWidth:26},2:{cellWidth:"auto"},3:{cellWidth:28,halign:"right"},4:{cellWidth:28,halign:"right"},5:{cellWidth:32,halign:"right"}},
+    columnStyles:{0:{cellWidth:28},1:{cellWidth:26},2:{cellWidth:"auto"},3:{cellWidth:44},4:{cellWidth:26,halign:"right"},5:{cellWidth:26,halign:"right"},6:{cellWidth:32,halign:"right"}},
     didParseCell:(hookData)=>{
       const rowData=hookData.row.raw as string[]
       if(rowData[2]==="Opening"||rowData[1]==="Opening"){hookData.cell.styles.fontStyle="bold";hookData.cell.styles.fillColor=[240,240,245]}

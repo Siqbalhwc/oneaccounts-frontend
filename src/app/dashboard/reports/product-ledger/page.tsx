@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
@@ -12,6 +12,7 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateProductLedgerPDF } from "@/lib/pdf/productLedgerPDF"
 import DrillLink from "@/components/DrillLink"
 import { stockMoveHref } from "@/lib/drilldown"
+import { resolveParties, partyKey, type PartyInfo } from "@/lib/partyLookup"
 
 type SortField = "date" | "type" | "ref" | "qty_in" | "qty_out" | "balance"
 type SortDir = "asc" | "desc"
@@ -66,6 +67,10 @@ export default function ProductLedgerPage() {
       .eq("company_id", prod.company_id)
       .order("date", { ascending: true })
 
+    // Customer / vendor behind each movement (optional - never blocks the ledger)
+    let partyByMove: Map<string, PartyInfo> = new Map()
+    try { if (moves && moves.length) partyByMove = await resolveParties(supabase, moves) } catch { /* party is optional */ }
+
     const allLines: any[] = []
     if (moves) {
       moves.forEach((move: any) => {
@@ -77,6 +82,8 @@ export default function ProductLedgerPage() {
           type: move.move_type || "Movement",
           ref: move.ref || move.reason || "",
           href: stockMoveHref(move.move_type, move.source_type, move.source_id),
+          party_name: partyByMove.get(partyKey(move.source_type, move.source_id))?.name || "",
+          party_kind: partyByMove.get(partyKey(move.source_type, move.source_id))?.kind || "",
           qty_in: qty > 0 ? qty : 0,
           qty_out: qty < 0 ? -qty : 0,
         })
@@ -185,7 +192,7 @@ export default function ProductLedgerPage() {
         .summary-value { font-size: 22px; font-weight: 800; color: var(--text); }
         .ledger-header {
           display: grid;
-          grid-template-columns: 90px 100px 1fr 80px 80px 100px;
+          grid-template-columns: 90px 100px minmax(120px, 1fr) minmax(130px, 1fr) 80px 80px 110px;
           padding: 12px 16px;
           background: var(--card-hover);
           font-size: 12px;
@@ -199,7 +206,7 @@ export default function ProductLedgerPage() {
         }
         .ledger-row {
           display: grid;
-          grid-template-columns: 90px 100px 1fr 80px 80px 100px;
+          grid-template-columns: 90px 100px minmax(120px, 1fr) minmax(130px, 1fr) 80px 80px 110px;
           padding: 12px 16px;
           border-bottom: 1px solid var(--border);
           font-size: 13px; align-items: center;
@@ -222,7 +229,15 @@ export default function ProductLedgerPage() {
         }
         .date-input:focus { border-color: var(--primary); }
         @media (max-width: 640px) {
-          .ledger-header, .ledger-row { grid-template-columns: 70px 80px 1fr 60px 60px 80px; }
+          .ledger-header { display: none; }
+          .ledger-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 12px 14px; }
+          .ledger-row > :nth-child(1) { grid-column: 1 / 3; }
+          .ledger-row > :nth-child(2) { grid-column: 3; text-align: right; }
+          .ledger-row > :nth-child(3) { grid-column: 1 / -1; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; }
+          .ledger-row > :nth-child(4) { grid-column: 1 / -1; }
+          .ledger-row > :nth-child(5)::before { content: 'Inflow'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(6)::before { content: 'Outflow'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(7)::before { content: 'Balance'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
         }
       `}</style>
 
@@ -274,6 +289,7 @@ export default function ProductLedgerPage() {
             <button className="sort-btn" onClick={() => handleSort("date")}>Date {getSortIcon("date")}</button>
             <button className="sort-btn" onClick={() => handleSort("type")}>Type {getSortIcon("type")}</button>
             <button className="sort-btn" onClick={() => handleSort("ref")}>Ref # {getSortIcon("ref")}</button>
+            <span>Party</span>
             <button className="sort-btn" onClick={() => handleSort("qty_in")} style={{ textAlign: "right", justifyContent: "flex-end" }}>Inflow {getSortIcon("qty_in")}</button>
             <button className="sort-btn" onClick={() => handleSort("qty_out")} style={{ textAlign: "right", justifyContent: "flex-end" }}>Outflow {getSortIcon("qty_out")}</button>
             <span className="sort-btn" style={{ textAlign: "right", justifyContent: "flex-end", cursor: "default" }}>Balance</span>
@@ -287,6 +303,7 @@ export default function ProductLedgerPage() {
               <span style={{ color: line.ref ? "var(--primary)" : "var(--text-muted)" }}>
                 <DrillLink href={line.href} title="Open document">{line.ref || "Opening Balance"}</DrillLink>
               </span>
+              <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
               <span style={{ textAlign: "right", color: line.qty_in > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.qty_in > 0 ? 600 : 400 }}>
                 {line.qty_in > 0 ? fmtQty(line.qty_in) : "—"}
               </span>

@@ -31,6 +31,7 @@ export interface LedgerLine {
   date: string
   entry_no: string
   description: string
+  party_name?: string
   debit: number
   credit: number
   running_balance: number
@@ -108,17 +109,18 @@ export async function generateGeneralLedgerPDF(data: GeneralLedgerPDFData): Prom
   }
 
   // Build table rows
-  const headers = ["Date", "Entry #", "Description", "Debit (PKR)", "Credit (PKR)", "Balance (PKR)"]
+  const headers = ["Date", "Entry #", "Description", "Party", "Debit (PKR)", "Credit (PKR)", "Balance (PKR)"]
   const rows: any[] = data.ledgerLines.map(line => [
     line.isOpening ? "" : line.date,
     line.entry_no,
     line.description,
+    line.party_name || "",
     line.debit > 0 ? pkr(line.debit) : "–",
     line.credit > 0 ? pkr(line.credit) : "–",
     pkr(line.running_balance) + (line.running_balance >= 0 ? " Dr" : " Cr"),
   ])
   // Totals row
-  rows.push(["", "", "Total", pkr(data.totalDebit), pkr(data.totalCredit), pkr(data.closingBalance)])
+  rows.push(["", "", "Total", "", pkr(data.totalDebit), pkr(data.totalCredit), pkr(data.closingBalance)])
 
   autoTable(doc, {
     startY: Y,
@@ -132,9 +134,10 @@ export async function generateGeneralLedgerPDF(data: GeneralLedgerPDFData): Prom
       0: { cellWidth: 28 },
       1: { cellWidth: 28 },
       2: { cellWidth: "auto" },
-      3: { cellWidth: 38, halign: "right" },
-      4: { cellWidth: 38, halign: "right" },
-      5: { cellWidth: 42, halign: "right" },
+      3: { cellWidth: 38 },
+      4: { cellWidth: 36, halign: "right" },
+      5: { cellWidth: 36, halign: "right" },
+      6: { cellWidth: 40, halign: "right" },
     },
     didParseCell: (hookData) => {
       // Opening row styling

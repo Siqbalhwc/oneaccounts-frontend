@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useState, useEffect, useMemo } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -478,9 +478,14 @@ export default function VendorLedgerPage() {
         .supplier-select:focus { border-color: var(--primary); }
 
         @media (max-width: 640px) {
-          .ledger-header, .ledger-row {
-            grid-template-columns: 70px 120px 1fr 100px 100px 120px;
-          }
+          .ledger-header { display: none; }
+          .ledger-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 12px 14px; }
+          .ledger-row > :nth-child(1) { grid-column: 1 / 3; }
+          .ledger-row > :nth-child(2) { grid-column: 3; text-align: right; }
+          .ledger-row > :nth-child(3) { grid-column: 1 / -1; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; }
+          .ledger-row > :nth-child(4)::before { content: 'Debit'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(5)::before { content: 'Credit'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(6)::before { content: 'Balance'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
         }
       `}</style>
 

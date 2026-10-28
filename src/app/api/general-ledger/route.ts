@@ -1,6 +1,7 @@
-﻿import { createServerClient } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
+import { resolveParties, partyKey } from '@/lib/partyLookup'
 
 export async function GET(request: NextRequest) {
   // 1. Authenticate using standard server client
@@ -116,6 +117,16 @@ export async function GET(request: NextRequest) {
         })
       }
     }
+
+    // Attach the customer / vendor behind each line (looked up from its source document).
+    // This is optional information: any failure here must never break the ledger.
+    try {
+      const parties = await resolveParties(supabase, periodLines)
+      for (const l of periodLines) {
+        const p = parties.get(partyKey(l.source_type, l.source_id))
+        if (p) { l.party_name = p.name; l.party_kind = p.kind }
+      }
+    } catch { /* party is optional */ }
 
     let running = openingBalance
     const finalLines: any[] = openingBalance !== 0 ? [

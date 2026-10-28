@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import { useState, useEffect, useMemo } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -209,7 +209,7 @@ export default function GeneralLedgerPage() {
         .summary-value { font-size: 22px; font-weight: 800; color: var(--text); }
         .ledger-header {
           display: grid;
-          grid-template-columns: 90px 100px 1fr 110px 110px 130px;
+          grid-template-columns: 90px 100px minmax(140px, 1fr) minmax(120px, 0.7fr) 110px 110px 130px;
           padding: 12px 16px;
           background: var(--card-hover);
           font-size: 12px;
@@ -223,7 +223,7 @@ export default function GeneralLedgerPage() {
         }
         .ledger-row {
           display: grid;
-          grid-template-columns: 90px 100px 1fr 110px 110px 130px;
+          grid-template-columns: 90px 100px minmax(140px, 1fr) minmax(120px, 0.7fr) 110px 110px 130px;
           padding: 12px 16px;
           border-bottom: 1px solid var(--border);
           font-size: 13px; align-items: center;
@@ -244,7 +244,17 @@ export default function GeneralLedgerPage() {
         .btn-pagination { padding: 4px 12px; font-size: 12px; }
         .account-select { height: 34px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 12px; background: var(--card); color: var(--text); outline: none; font-family: inherit; min-width: 220px; }
         .account-select:focus { border-color: var(--primary); }
-        @media (max-width: 640px) { .ledger-header, .ledger-row { grid-template-columns: 70px 80px 1fr 80px 80px 100px; } }
+        @media (max-width: 640px) {
+          .ledger-header { display: none; }
+          .ledger-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; padding: 12px 14px; }
+          .ledger-row > :nth-child(1) { grid-column: 1 / 3; }
+          .ledger-row > :nth-child(2) { grid-column: 3; text-align: right; }
+          .ledger-row > :nth-child(3) { grid-column: 1 / -1; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; }
+          .ledger-row > :nth-child(4) { grid-column: 1 / -1; }
+          .ledger-row > :nth-child(5)::before { content: 'Debit'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(6)::before { content: 'Credit'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+          .ledger-row > :nth-child(7)::before { content: 'Balance'; display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+        }
       `}</style>
 
       {/* ── Toolbar ── */}
@@ -343,6 +353,7 @@ export default function GeneralLedgerPage() {
                   <button className="sort-btn" onClick={() => handleSort("date")}>Date {getSortIcon("date")}</button>
                   <button className="sort-btn" onClick={() => handleSort("description")}>Entry #{getSortIcon("description")}</button>
                   <span>Description</span>
+                  <span>Party</span>
                   <button className="sort-btn" onClick={() => handleSort("debit")}            style={{ textAlign: "right", justifyContent: "flex-end" }}>Debit (PKR) {getSortIcon("debit")}</button>
                   <button className="sort-btn" onClick={() => handleSort("credit")}           style={{ textAlign: "right", justifyContent: "flex-end" }}>Credit (PKR) {getSortIcon("credit")}</button>
                   <span className="sort-btn" style={{ textAlign: "right", justifyContent: "flex-end", cursor: "default" }}>Balance (PKR)</span>
@@ -352,6 +363,7 @@ export default function GeneralLedgerPage() {
                     <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
                     <span style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no}</DrillLink></span>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open document">{line.description}</DrillLink></span>
+                    <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
                     <span style={{ textAlign: "right", color: line.debit  > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
                     <span style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>
                     <span style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "#10B981" : "#EF4444" }}>
