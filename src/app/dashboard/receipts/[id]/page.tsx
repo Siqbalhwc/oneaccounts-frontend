@@ -5,13 +5,14 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useParams, useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer, Send, Paperclip, FileText } from "lucide-react"
+import { Printer, Send, Paperclip, FileText, Link2Off } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { generateReceiptPDF } from "@/lib/pdf/receiptPDF"
 import { useCompany } from "@/contexts/CompanyContext"
 import RecordHistory from "@/components/RecordHistory"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -148,12 +149,13 @@ export default function ReceiptDetailPage() {
   }, [role, id])
 
   // Safe WhatsApp link using the helper
-  const waLink = customer?.phone
+  const buildWaLink = (docLink: string) => customer?.phone
     ? getWhatsAppLink(
         customer.phone,
-        `Dear ${customer.name}, Your receipt ${receipt?.receipt_no} of PKR ${fmtMoney(receipt?.amount)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/receipt/${receipt?.id}\nDate: ${receipt?.date}\nThank you for your business.\n— OneAccounts`
+        `Dear ${customer.name}, Your receipt ${receipt?.receipt_no} of PKR ${fmtMoney(receipt?.amount)} has been recorded.\nView Online: ${docLink}\nDate: ${receipt?.date}\nThank you for your business.\n— OneAccounts`
       )
     : ""
+  const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/receipt/${receipt?.id}`)
 
   const handlePDF = async () => {
     if (!receipt) return
@@ -229,9 +231,14 @@ export default function ReceiptDetailPage() {
         </div>
         <div className="oa-detail-actions">
           {waLink && hasFeature("whatsapp_invoice") && (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp">
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "receipt", docId: receipt.id, build: buildWaLink }) } : undefined}>
               <Send size={14} /> WhatsApp
             </a>
+          )}
+          {hasFeature(SHARE_FEATURE) && (
+            <button className="oa-btn" onClick={() => stopShareLinks("receipt", receipt.id)} title="Switch off every link already sent for this receipt">
+              <Link2Off size={14} /> Stop links
+            </button>
           )}
           <button className="oa-btn" onClick={handlePDF}><Printer size={14} /> PDF</button>
         </div>

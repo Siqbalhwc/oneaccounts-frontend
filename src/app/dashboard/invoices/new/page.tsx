@@ -12,6 +12,7 @@ import {
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
+import { SHARE_FEATURE, getShareUrl } from "@/lib/shareLinkClient"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from "@/lib/line-calc"
 import LineCalcInput from "@/components/LineCalcInput"
@@ -603,14 +604,14 @@ function NewInvoicePageContent() {
     }
   }
 
-  const waLink = () => {
+  const waLink = (secureLink?: string | null) => {
     if (!selectedCustomer) return ""
     const code = (selectedCustomer.country_code || "+92").replace(/\D/g, "")
     const phone = (selectedCustomer.phone || "").replace(/\D/g, "")
     if (!phone) return ""
-    const invoiceLink = invoiceIdForLink
+    const invoiceLink = secureLink || (invoiceIdForLink
       ? `https://app.oneaccountsbysiqbal.com/invoice/${invoiceIdForLink}`
-      : null
+      : null)
     const customerDisplayName = selectedCustomer.name?.trim() || selectedCustomer.phone || "Customer"
     const actualCompanyName = company?.name || company?.company_name || "OneAccounts"
     const msg = [
@@ -632,9 +633,18 @@ function NewInvoicePageContent() {
     if (!selectedCustomer) return
     const phone = (selectedCustomer.phone || "").replace(/\D/g, "")
     if (!phone) { alert("No phone number for this customer."); return }
-    const invoiceLink = invoiceIdForLink
+    let invoiceLink: string | null = invoiceIdForLink
       ? `https://app.oneaccountsbysiqbal.com/invoice/${invoiceIdForLink}`
       : null
+    // Secure share links (only when Super Admin switched them on for this company)
+    if (invoiceIdForLink && hasFeature(SHARE_FEATURE)) {
+      try {
+        invoiceLink = await getShareUrl("invoice", invoiceIdForLink, true)
+      } catch (e: any) {
+        alert(e?.message || "Could not prepare the secure link. Please try again.")
+        return
+      }
+    }
     const customerDisplayName = selectedCustomer.name?.trim() || selectedCustomer.phone || "Customer"
     const actualCompanyName = company?.name || company?.company_name || "OneAccounts"
 
@@ -722,7 +732,7 @@ function NewInvoicePageContent() {
         return
       }
     } catch (e) { console.warn("Upload failed, fallback to text only") }
-    window.open(waLink(), "_blank")
+    window.open(waLink(invoiceLink), "_blank")
   }
 
   const handleBeforeSavePdf = async () => {

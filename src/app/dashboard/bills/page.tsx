@@ -7,6 +7,7 @@ import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucid
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -153,9 +154,15 @@ export default function BillsPage() {
   const sendWhatsApp = (bill: any) => {
     const supp = supplierMap[bill.party_id]
     if (!supp?.phone) { alert("No phone number for this supplier."); return }
-    const message = `Dear ${supp.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/bill/${bill.id}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts by Siqbal`
-    const link = getWhatsAppLink(supp.phone, message)
-    if (link) window.open(link, "_blank")
+    sendWhatsAppWithLink({
+      secureOn: hasFeature(SHARE_FEATURE),
+      docType: "bill",
+      docId: bill.id,
+      build: (billLink) => {
+        const message = `Dear ${supp.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: ${billLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts by Siqbal`
+        return getWhatsAppLink(supp.phone, message)
+      },
+    })
   }
 
   const sendReminder = (bill: any) => {

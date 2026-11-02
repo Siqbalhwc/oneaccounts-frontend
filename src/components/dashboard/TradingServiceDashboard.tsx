@@ -1210,7 +1210,7 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
             <div className="last-updated">
               Updated {formatRelativeTime(lastUpdated)}
               <button
-                className={`refresh-btn${refreshing ? " spinning" : ""}`}
+                className={`oa-refresh refresh-btn${refreshing ? " spinning" : ""}`}
                 onClick={fetchDashboard}
                 title="Refresh dashboard"
                 disabled={refreshing}

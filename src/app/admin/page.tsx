@@ -16,7 +16,7 @@ const FEATURE_CODES = [
   "invoice_automation","profit_allocation","inventory","investors",
   "balance_sheet","whatsapp_invoice","payment_reminders",
   "csv_import_export","email_reports","purchase_orders","tax_management",
-  "payroll","material_management","thermal_slip",
+  "payroll","material_management","thermal_slip","secure_share_links",
 ]
 const FEATURE_LABELS: Record<string, string> = {
   asset_management: "Fixed Asset Management",   // ← added
@@ -25,6 +25,7 @@ const FEATURE_LABELS: Record<string, string> = {
   whatsapp_invoice:"WhatsApp Invoice", payment_reminders:"Payment Reminders",
   csv_import_export:"CSV Import/Export", tax_management: "Tax Management", email_reports:"Email Reports",
   purchase_orders:"Purchase Orders", payroll: "Payroll", material_management: "Material Management", thermal_slip: "Thermal Slip Printing (80/58 mm)",
+  secure_share_links: "Secure Share Links (old numbered links stop working)",
 }
 const ADDON_FEATURES = ["whatsapp_invoice", "inventory", "purchase_orders"]
 const ADDON_LABELS: Record<string, string> = {

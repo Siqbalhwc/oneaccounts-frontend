@@ -5,12 +5,13 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer, Send, Upload, Trash2, FileText, Image, CheckCircle, Paperclip } from "lucide-react"
+import { Printer, Send, Upload, Trash2, FileText, Image, CheckCircle, Paperclip, Link2Off } from "lucide-react"
 import { generatePaymentPDF } from "@/lib/pdf/paymentPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -173,12 +174,13 @@ export default function PaymentDetailPage() {
       .then(({ data }) => { if (data) setAttachments(data) })
   }, [companyId, paymentId])
 
-  const waLink = payment && payment.supplier
+  const buildWaLink = (docLink: string) => payment && payment.supplier
     ? getWhatsAppLink(
         payment.supplier.phone || "",
-        `Dear ${payment.supplier.name}, Your payment ${payment.payment_no} of PKR ${fmtMoney(payment.amount)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/payment/${payment.id}\nDate: ${payment.payment_date}\nThank you for your business.\n— ${companyName || "OneAccounts"}`
+        `Dear ${payment.supplier.name}, Your payment ${payment.payment_no} of PKR ${fmtMoney(payment.amount)} has been recorded.\nView Online: ${docLink}\nDate: ${payment.payment_date}\nThank you for your business.\n— ${companyName || "OneAccounts"}`
       )
     : ""
+  const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/payment/${payment?.id}`)
 
   const handlePrintPDF = async () => {
     if (!payment) return
@@ -328,9 +330,14 @@ export default function PaymentDetailPage() {
         </div>
         <div className="oa-detail-actions">
           {waLink && hasFeature("whatsapp_invoice") && (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp">
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "payment", docId: payment.id, build: buildWaLink }) } : undefined}>
               <Send size={14} /> WhatsApp
             </a>
+          )}
+          {hasFeature(SHARE_FEATURE) && (
+            <button className="oa-btn" onClick={() => stopShareLinks("payment", payment.id)} title="Switch off every link already sent for this payment">
+              <Link2Off size={14} /> Stop links
+            </button>
           )}
           <button className="oa-btn" onClick={handlePrintPDF}>
             <Printer size={14} /> PDF

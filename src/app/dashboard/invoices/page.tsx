@@ -7,6 +7,7 @@ import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucid
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -152,39 +153,49 @@ export default function InvoicesPage() {
   const sendWhatsApp = (inv: any) => {
     const cust = customerMap[inv.party_id]
     if (!cust?.phone) { alert("No phone number."); return }
-    const invoiceLink = `https://app.oneaccountsbysiqbal.com/invoice/${inv.id}`
-    const message = [
-      `Dear ${cust.name},`,
-      ``,
-      `Your invoice ${inv.invoice_no} of PKR ${fmtMoney(inv.total)} has been generated.`,
-      ``,
-      `📄 View Online: ${invoiceLink}`,
-      `📅 Date: ${inv.date}`,
-      `📆 Due: ${inv.due_date}`,
-      ``,
-      `Thank you for your business.`,
-      `— OneAccounts by Siqbal`,
-    ].join("\n")
-    const link = getWhatsAppLink(cust.phone, message)
-    if (link) window.open(link, "_blank")
+    sendWhatsAppWithLink({
+      secureOn: hasFeature(SHARE_FEATURE),
+      docType: "invoice",
+      docId: inv.id,
+      build: (invoiceLink) => {
+        const message = [
+          `Dear ${cust.name},`,
+          ``,
+          `Your invoice ${inv.invoice_no} of PKR ${fmtMoney(inv.total)} has been generated.`,
+          ``,
+          `📄 View Online: ${invoiceLink}`,
+          `📅 Date: ${inv.date}`,
+          `📆 Due: ${inv.due_date}`,
+          ``,
+          `Thank you for your business.`,
+          `— OneAccounts by Siqbal`,
+        ].join("\n")
+        return getWhatsAppLink(cust.phone, message)
+      },
+    })
   }
 
   const sendReminder = (inv: any) => {
     const cust = customerMap[inv.party_id]
     if (!cust?.phone) { alert("No phone number."); return }
-    const invoiceLink = `https://app.oneaccountsbysiqbal.com/invoice/${inv.id}`
-    const message = [
-      `Dear ${cust.name},`,
-      ``,
-      `Friendly reminder: Your invoice ${inv.invoice_no} for PKR ${fmtMoney(inv.total)} is overdue.`,
-      ``,
-      `📄 View & Pay: ${invoiceLink}`,
-      ``,
-      `Thank you.`,
-      `— OneAccounts by Siqbal`,
-    ].join("\n")
-    const link = getWhatsAppLink(cust.phone, message)
-    if (link) window.open(link, "_blank")
+    sendWhatsAppWithLink({
+      secureOn: hasFeature(SHARE_FEATURE),
+      docType: "invoice",
+      docId: inv.id,
+      build: (invoiceLink) => {
+        const message = [
+          `Dear ${cust.name},`,
+          ``,
+          `Friendly reminder: Your invoice ${inv.invoice_no} for PKR ${fmtMoney(inv.total)} is overdue.`,
+          ``,
+          `📄 View & Pay: ${invoiceLink}`,
+          ``,
+          `Thank you.`,
+          `— OneAccounts by Siqbal`,
+        ].join("\n")
+        return getWhatsAppLink(cust.phone, message)
+      },
+    })
   }
 
   if (!role) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>

@@ -7,6 +7,7 @@ import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2, CheckC
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -169,9 +170,16 @@ export default function ReceiptsPage() {
     if (!cust?.phone) { setBanner({ type: "error", text: "This customer has no phone number on file, so the WhatsApp message could not be sent." }); return }
     const code = (cust.country_code || "+92").replace(/\D/g, "")
     const phone = cust.phone.replace(/\D/g, "")
-    const msg = `Dear ${cust.name}, Your receipt ${rec.receipt_no} of PKR ${fmtMoney(rec.amount)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/receipt/${rec.id}\nDate: ${rec.date}\nThank you for your business.\n- OneAccounts by Siqbal`
-    const link = getWhatsAppLink(phone, msg)
-    if (link) window.open(link, "_blank")
+    sendWhatsAppWithLink({
+      secureOn: hasFeature(SHARE_FEATURE),
+      docType: "receipt",
+      docId: rec.id,
+      onError: (message) => setBanner({ type: "error", text: message }),
+      build: (receiptLink) => {
+        const msg = `Dear ${cust.name}, Your receipt ${rec.receipt_no} of PKR ${fmtMoney(rec.amount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${rec.date}\nThank you for your business.\n- OneAccounts by Siqbal`
+        return getWhatsAppLink(phone, msg)
+      },
+    })
   }
 
   const thStyle: React.CSSProperties = { padding: "12px 16px", background: "var(--card-hover)", borderBottom: "1px solid var(--border)", fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", whiteSpace: "nowrap", userSelect: "none" }

@@ -6,12 +6,13 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer, Send, Package, Eye, Paperclip, FileText, Pencil, Undo2, Wallet } from "lucide-react"
+import { Printer, Send, Package, Eye, Paperclip, FileText, Pencil, Undo2, Wallet, Link2Off } from "lucide-react"
 import { generateBillPDF } from "@/lib/pdf/billPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { useRole } from "@/contexts/RoleContext"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -187,12 +188,13 @@ export default function BillDetailPage() {
       .then(({ data }) => setPartyAdvance(Number(data) || 0))
   }, [companyId, bill?.party_id, bill?.paid])
 
-  const waLink = bill && bill.supplier
+  const buildWaLink = (docLink: string) => bill && bill.supplier
     ? getWhatsAppLink(
         bill.supplier.phone || "",
-        `Dear ${bill.supplier.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/bill/${bill.id}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts`
+        `Dear ${bill.supplier.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: ${docLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts`
       )
     : ""
+  const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/bill/${bill?.id}`)
 
   const handlePrintPDF = async () => {
     if (!bill) return
@@ -315,13 +317,18 @@ export default function BillDetailPage() {
           )}
           {isReturned && <span className="badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp">
+            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "bill", docId: bill.id, build: buildWaLink }) } : undefined}>
               <Send size={14} /> WhatsApp
             </a>
           )}
           {!isReturned && canReturn && partyAdvance > 0.004 && balanceDue > 0.004 && (
             <button className="oa-btn oa-btn-primary" onClick={() => router.push(`/dashboard/receipts/apply-advance?type=supplier&party=${bill.party_id}&doc=${bill.id}`)}>
               <Wallet size={14} /> Apply Advance
+            </button>
+          )}
+          {hasFeature(SHARE_FEATURE) && (
+            <button className="oa-btn" onClick={() => stopShareLinks("bill", bill.id)} title="Switch off every link already sent for this bill">
+              <Link2Off size={14} /> Stop links
             </button>
           )}
           <button className="oa-btn" onClick={handlePrintPDF}>

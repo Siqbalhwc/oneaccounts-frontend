@@ -7,11 +7,14 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload, Send } from "lucide-react"
 import { useTheme } from "@/contexts/ThemeContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { usePlan } from "@/contexts/PlanContext"
+import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
 export default function NewReceiptPage() {
   const router = useRouter()
+  const { hasFeature } = usePlan()
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
@@ -584,10 +587,15 @@ export default function NewReceiptPage() {
             {savedCustomerPhone && (
               <button
                 className="inv-btn"
-                onClick={() => {
-                  const msg = `Dear ${savedCustomerName}, Your receipt ${savedReceiptNo} of PKR ${fmtMoney(savedAmount)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/receipt/${savedReceiptId}\nDate: ${savedDate}\nThank you for your business.\n- OneAccounts by Siqbal`
-                  window.open(getWhatsAppLink(savedCustomerPhone, msg), "_blank")
-                }}
+                onClick={() => sendWhatsAppWithLink({
+                  secureOn: hasFeature(SHARE_FEATURE),
+                  docType: "receipt",
+                  docId: savedReceiptId,
+                  build: (receiptLink) => {
+                    const msg = `Dear ${savedCustomerName}, Your receipt ${savedReceiptNo} of PKR ${fmtMoney(savedAmount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${savedDate}\nThank you for your business.\n- OneAccounts by Siqbal`
+                    return getWhatsAppLink(savedCustomerPhone, msg)
+                  },
+                })}
               >
                 <Send size={14} /> Send WhatsApp
               </button>

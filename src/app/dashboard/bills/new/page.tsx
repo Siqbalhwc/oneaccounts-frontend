@@ -16,6 +16,7 @@ import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from 
 import LineCalcInput from "@/components/LineCalcInput"
 import { getLabel, type BusinessType } from "@/lib/labels"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 
@@ -1170,10 +1171,15 @@ export default function NewBillPage() {
             {selectedSupplier?.phone && (
               <button
                 className="inv-btn"
-                onClick={() => {
-                  const msg = `Dear ${selectedSupplier.name}, Your bill ${savedBillNo} of PKR ${fmtMoney(grossTotal)} has been recorded.\nView Online: https://app.oneaccountsbysiqbal.com/bill/${savedBillId}\nDate: ${billDate}   Due: ${dueDate}\nThank you for your business.\n- OneAccounts by Siqbal`
-                  window.open(getWhatsAppLink(selectedSupplier.phone, msg), "_blank")
-                }}
+                onClick={() => sendWhatsAppWithLink({
+                  secureOn: hasFeature(SHARE_FEATURE),
+                  docType: "bill",
+                  docId: savedBillId,
+                  build: (billLink) => {
+                    const msg = `Dear ${selectedSupplier.name}, Your bill ${savedBillNo} of PKR ${fmtMoney(grossTotal)} has been recorded.\nView Online: ${billLink}\nDate: ${billDate}   Due: ${dueDate}\nThank you for your business.\n- OneAccounts by Siqbal`
+                    return getWhatsAppLink(selectedSupplier.phone, msg)
+                  },
+                })}
               >
                 <Send size={14} /> Send WhatsApp
               </button>

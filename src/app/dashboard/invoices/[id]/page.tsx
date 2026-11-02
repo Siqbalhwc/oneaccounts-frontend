@@ -6,12 +6,13 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer, Send, Paperclip, FileText, Pencil, Undo2, Wallet } from "lucide-react"
+import { Printer, Send, Paperclip, FileText, Pencil, Undo2, Wallet, Link2Off } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { useRole } from "@/contexts/RoleContext"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -191,13 +192,15 @@ export default function InvoiceDetailPage() {
       .then(({ data }) => setPartyAdvance(Number(data) || 0))
   }, [companyId, invoice?.party_id, invoice?.paid])
 
-  const waLink = invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nYour invoice ${invoice.invoice_no} of PKR ${fmtMoney(invoice.total)} has been generated.\n\n📄 View Online: https://app.oneaccountsbysiqbal.com/invoice/${invoice.id}\n📅 Date: ${invoice.date}\n📆 Due: ${invoice.due_date}\n\nThank you for your business.\n— OneAccounts by Siqbal`)
+  const buildWaLink = (docLink: string) => invoice && invoice.customer
+    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nYour invoice ${invoice.invoice_no} of PKR ${fmtMoney(invoice.total)} has been generated.\n\n📄 View Online: ${docLink}\n📅 Date: ${invoice.date}\n📆 Due: ${invoice.due_date}\n\nThank you for your business.\n— OneAccounts by Siqbal`)
     : ""
+  const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
-  const reminderLink = invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nFriendly reminder: Your invoice ${invoice.invoice_no} for PKR ${fmtMoney(invoice.total)} is overdue.\n\n📄 View & Pay: https://app.oneaccountsbysiqbal.com/invoice/${invoice.id}\n\nThank you.\n— OneAccounts by Siqbal`)
+  const buildReminderLink = (docLink: string) => invoice && invoice.customer
+    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nFriendly reminder: Your invoice ${invoice.invoice_no} for PKR ${fmtMoney(invoice.total)} is overdue.\n\n📄 View & Pay: ${docLink}\n\nThank you.\n— OneAccounts by Siqbal`)
     : ""
+  const reminderLink = buildReminderLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
   const handlePrintPDF = async () => {
     if (!invoice) return
@@ -287,8 +290,9 @@ export default function InvoiceDetailPage() {
           {!isReturned && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
           {!isReturned && canReturn && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Fully reverse this invoice"><Undo2 size={14} /> Return</button>}
           {isReturned && <span className="badge badge-returned">Returned</span>}
-          {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp"><Send size={14} /> WhatsApp</a>}
-          {reminderLink && hasFeature("payment_reminders") && isOverdue && !isReturned && <a href={reminderLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-warning"><Send size={14} /> Remind</a>}
+          {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildWaLink }) } : undefined}><Send size={14} /> WhatsApp</a>}
+          {reminderLink && hasFeature("payment_reminders") && isOverdue && !isReturned && <a href={reminderLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-warning" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildReminderLink }) } : undefined}><Send size={14} /> Remind</a>}
+          {hasFeature(SHARE_FEATURE) && <button className="oa-btn" onClick={() => stopShareLinks("invoice", invoice.id)} title="Switch off every link already sent for this invoice"><Link2Off size={14} /> Stop links</button>}
           <button className="oa-btn" onClick={handlePrintPDF}><Printer size={14} /> PDF</button>
           {!isReturned && canReturn && partyAdvance > 0.004 && balanceDue > 0.004 && <button className="oa-btn oa-btn-primary" onClick={() => router.push(`/dashboard/receipts/apply-advance?type=customer&party=${invoice.party_id}&doc=${invoice.id}`)}><Wallet size={14} /> Apply Advance</button>}
         </div>

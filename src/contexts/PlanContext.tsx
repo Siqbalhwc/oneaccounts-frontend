@@ -19,6 +19,7 @@ const FEATURE_CODES = [
   "payroll",
   "material_management",
   "thermal_slip",
+  "secure_share_links",
 ]
 
 interface PlanContextType {
