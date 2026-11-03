@@ -20,6 +20,7 @@ const FEATURE_CODES = [
   "material_management",
   "thermal_slip",
   "secure_share_links",
+  "recurring_billing",
 ]
 
 interface PlanContextType {

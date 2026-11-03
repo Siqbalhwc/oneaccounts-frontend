@@ -25,6 +25,7 @@ const baseNavSections: NavSection[] = [
   { section: 'CRM', items: [
     { label: 'Customers',      icon: '👥', href: '/dashboard/customers' },
     { label: 'Sales Invoices', icon: '🧾', href: '/dashboard/invoices'  },
+    { label: 'Recurring Billing', icon: '🔁', href: '/dashboard/recurring', feature: 'recurring_billing' },
     { label: 'Cash Sales',     icon: '💵', href: '/dashboard/cash-sales' },  // ← new
     { label: 'Receipts',       icon: '💰', href: '/dashboard/receipts'  },
     { label: 'Suppliers',      icon: '🚚', href: '/dashboard/suppliers' },
