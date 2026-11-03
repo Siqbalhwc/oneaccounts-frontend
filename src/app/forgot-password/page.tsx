@@ -313,7 +313,7 @@ export default function ForgotPasswordPage() {
             }}>
               0311-7798157
             </a>
-            <a href="mailto:siqbalhwc@gmail.com" style={{
+            <a href="mailto:shahid@oneaccountsbysiqbal.com" style={{
               display: "inline-flex",
               alignItems: "center",
               gap: "4px",
@@ -322,7 +322,7 @@ export default function ForgotPasswordPage() {
               textDecoration: "none",
               fontWeight: 600,
             }}>
-              siqbalhwc@gmail.com
+              shahid@oneaccountsbysiqbal.com
             </a>
           </div>
         </div>

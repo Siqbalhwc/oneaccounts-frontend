@@ -22,7 +22,7 @@ import {
 } from "lucide-react"
 
 // One place to change the support mailbox.
-const SUPPORT_EMAIL = "siqbalhwc@gmail.com"
+const SUPPORT_EMAIL = "shahid@oneaccountsbysiqbal.com"
 
 type Segment = "ngo" | "property" | "trading" | "service"
 

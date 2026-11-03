@@ -72,7 +72,7 @@ export function bestForLabel(f: CatalogFeature): string | null {
 export const SUPPORT = {
   whatsappNumber: '923716853677',
   whatsappDisplay: '+92 371 6853677',
-  email: 'siqbalhwc@gmail.com',
+  email: 'shahid@oneaccountsbysiqbal.com',
 }
 
 export function fmtNum(n: number): string {

@@ -25,7 +25,7 @@ const BANK_DETAILS = {
     },
   ],
   mobile: "0321-4315665",
-  email: "siqbalhwc@gmail.com",
+  email: "shahid@oneaccountsbysiqbal.com",
 }
 
 export default function NewCompanyPage() {
@@ -52,7 +52,7 @@ export default function NewCompanyPage() {
 
     const price = PLAN_PRICES[selectedPlan]
     if (!price) {
-      window.location.href = `mailto:siqbalhwc@gmail.com?subject=Enterprise Plan for ${companyName.trim()}`
+      window.location.href = `mailto:shahid@oneaccountsbysiqbal.com?subject=Enterprise Plan for ${companyName.trim()}`
       return
     }
 
