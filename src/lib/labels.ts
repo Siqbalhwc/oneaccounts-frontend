@@ -88,3 +88,32 @@ export function getLabelSet(
   const type = businessType as BusinessType;
   return { ...DEFAULT_LABELS, ...(OVERRIDES[type] ?? {}) };
 }
+
+/**
+ * Plural of a company-chosen tag name (Branch -> Branches, Category -> Categories, Service -> Services).
+ */
+export function simplePlural(word: string): string {
+  const w = (word || '').trim()
+  if (!w) return w
+  if (/[^aeiou]y$/i.test(w)) return w.slice(0, -1) + 'ies'
+  if (/(s|x|z|ch|sh)$/i.test(w)) return w + 'es'
+  return w + 's'
+}
+
+/**
+ * For companies with the optional "analytic_tags" feature (Trading / Service):
+ * replace the Location / Activity words with the company's own names.
+ * Empty name = keep the default word.
+ */
+export function applyTagNames(
+  base: Record<LabelKey, string>,
+  locationName?: string | null,
+  activityName?: string | null
+): Record<LabelKey, string> {
+  const out = { ...base }
+  const loc = (locationName || '').trim()
+  const act = (activityName || '').trim()
+  if (loc) { out.location = loc; out.location_plural = simplePlural(loc) }
+  if (act) { out.activity = act; out.activity_plural = simplePlural(act) }
+  return out
+}

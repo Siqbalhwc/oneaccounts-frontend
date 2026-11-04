@@ -20,6 +20,7 @@ const FEATURE_CODES = [
   "asset_management",
   "payroll",
   "material_management",
+  "analytic_tags",
 ]
 
 const FEATURE_INFO: Record<string, { label: string; desc: string; icon: string }> = {
@@ -34,6 +35,7 @@ const FEATURE_INFO: Record<string, { label: string; desc: string; icon: string }
   purchase_orders:      { label: "Purchase Orders",           desc: "Create and manage purchase orders with approval workflow",                     icon: "📋" },
   asset_management:     { label: "Fixed Asset Management",    desc: "Track fixed assets, depreciation, transfers, and asset sales",                icon: "📦" },
   payroll:              { label: "Payroll",                   desc: "Process employee salaries, generate payslips, and post payroll journal entries", icon: "💵" },
+  analytic_tags:        { label: "Location & Activity Tags",  desc: "Optional Location and Activity on invoice, bill and cash sale lines, with Profit & Loss by Location / Activity", icon: "📍" },
   material_management:  { label: "Material Management",       desc: "Track raw material, WIP, and finished goods flow through gate passes, production runs, and stock ledger", icon: "🏭" },
 }
 

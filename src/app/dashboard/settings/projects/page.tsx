@@ -8,7 +8,8 @@ import {
 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import * as XLSX from "xlsx"
-import { getLabelSet, type BusinessType } from "@/lib/labels"
+import { getLabelSet, applyTagNames, type BusinessType } from "@/lib/labels"
+import { usePlan } from "@/contexts/PlanContext"
 
 interface Entity {
   id: number
@@ -50,6 +51,7 @@ export default function ProjectsPage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
   const { role, loading: roleLoading } = useRole()
+  const { hasFeature, loading: planLoading } = usePlan()
   const canEdit = role === "admin" || role === "accountant"
   const canView = role === "admin" || role === "accountant"
 
@@ -69,6 +71,7 @@ export default function ProjectsPage() {
   const [saving, setSaving] = useState(false)
   const [companyId, setCompanyId] = useState<string>("")
   const [businessType, setBusinessType] = useState<string>("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
   const [projects, setProjects] = useState<any[]>([])
   const [locations, setLocations] = useState<any[]>([])
   const [donors, setDonors] = useState<any[]>([])
@@ -88,7 +91,11 @@ export default function ProjectsPage() {
 
   // ── Dynamic labels, driven by business_type (NGO: Donor/Project/Activity/Location,
   // Construction: Investor/Site/Cost Code/Site Zone, etc.) ──
-  const labels = getLabelSet(businessType as BusinessType)
+  // Optional-tags mode: Trading / Service companies with the "analytic_tags" feature.
+  // Only Locations and Activities, nothing mandatory, no Project / Donor. NGO and Construction are unchanged.
+  const tagMode = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
+  const baseLabels = getLabelSet(businessType as BusinessType)
+  const labels = tagMode ? applyTagNames(baseLabels, tagNames.location, tagNames.activity) : baseLabels
   const donorCodePrefix = businessType === "construction" ? "INV-" : "DON-"
 
   useEffect(() => {
@@ -96,8 +103,8 @@ export default function ProjectsPage() {
       const cid = (user?.app_metadata as any)?.company_id || '00000000-0000-0000-0000-000000000001'
       setCompanyId(cid)
 
-      supabase.from("companies").select("business_type").eq("id", cid).single()
-        .then(({ data }) => { if (data) setBusinessType(data.business_type || "") })
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(({ data }) => { if (data) { setBusinessType(data.business_type || ""); setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" }) } })
 
       supabase.from("projects").select("id,name").eq("company_id", cid).order("name")
         .then(r => r.data && setProjects(r.data))
@@ -138,7 +145,7 @@ export default function ProjectsPage() {
     } else { // activities - now uses single project_id directly
       let query = supabase
         .from("activities")
-        .select("id, name, is_active, project_id, projects!inner(name)")
+        .select(tagMode ? "id, name, is_active, project_id, projects(name)" : "id, name, is_active, project_id, projects!inner(name)")
         .eq("company_id", companyId)
         .is("deleted_at", null)
 
@@ -167,10 +174,15 @@ export default function ProjectsPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [companyId, activeTab, activityProjectFilter, locationProjectFilter])
+  useEffect(() => { fetchData() }, [companyId, activeTab, activityProjectFilter, locationProjectFilter, tagMode])
+
+  // Optional-tags mode has no Projects / Donors tab: start on Locations
+  useEffect(() => {
+    if (tagMode && (activeTab === "projects" || activeTab === "donors")) setActiveTab("locations")
+  }, [tagMode, activeTab])
 
   if (!companyId) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
-  if (roleLoading || !role) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
+  if (roleLoading || !role || planLoading) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
   if (!canView) return <div style={{ padding: 24, textAlign: "center", color: "var(--text)" }}><h2>Access Denied</h2></div>
 
   const filtered = search.trim()
@@ -233,7 +245,7 @@ export default function ProjectsPage() {
 
   const handleSave = async () => {
     if (!formName.trim() || !companyId) return
-    if (activeTab === "activities" && !formProjectId) {
+    if (activeTab === "activities" && !formProjectId && !tagMode) {
       setFlash(`Please select a ${labels.project.toLowerCase()} for the ${labels.activity.toLowerCase()}.`)
       return
     }
@@ -724,12 +736,13 @@ export default function ProjectsPage() {
   // the business-type label config rather than string-slicing hacks
   // (the old code did `.slice(0,-1)` on "Activities" which produced
   // the typo "Activitie" — fixed by using explicit singular labels) ──
-  const tabs: { key: typeof activeTab; label: string }[] = [
+  const allTabs: { key: typeof activeTab; label: string }[] = [
     { key: "projects", label: labels.project_plural },
     { key: "locations", label: labels.location_plural },
     { key: "activities", label: labels.activity_plural },
     { key: "donors", label: labels.donor_plural },
   ]
+  const tabs = tagMode ? allTabs.filter(t => t.key === "locations" || t.key === "activities") : allTabs
 
   const getEntityLabelPlural = () => {
     switch (activeTab) {
@@ -800,9 +813,11 @@ export default function ProjectsPage() {
 
       <div className="pr-header">
         <div>
-          <div className="pr-title"><FolderKanban size={22} /> {labels.project_plural} &amp; {labels.activity_plural}</div>
+          <div className="pr-title"><FolderKanban size={22} /> {tagMode ? labels.location_plural : labels.project_plural} &amp; {labels.activity_plural}</div>
           <div className="pr-subtitle">
-            Manage {labels.project_plural.toLowerCase()}, {labels.location_plural.toLowerCase()}, {labels.activity_plural.toLowerCase()}, and {labels.donor_plural.toLowerCase()} for budgeting and tracking
+            {tagMode
+              ? `Manage your ${labels.location_plural.toLowerCase()} and ${labels.activity_plural.toLowerCase()}. They are optional tags: use them on invoices, bills and cash sales to report income and expenses by them.`
+              : `Manage ${labels.project_plural.toLowerCase()}, ${labels.location_plural.toLowerCase()}, ${labels.activity_plural.toLowerCase()}, and ${labels.donor_plural.toLowerCase()} for budgeting and tracking`}
           </div>
         </div>
       </div>
@@ -816,13 +831,13 @@ export default function ProjectsPage() {
       </div>
 
       <div className="filter-row">
-        {activeTab === "activities" && (
+        {activeTab === "activities" && !tagMode && (
           <select className="filter-select" value={activityProjectFilter} onChange={e => setActivityProjectFilter(e.target.value)}>
             <option value="">All {labels.project_plural}</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
-        {activeTab === "locations" && (
+        {activeTab === "locations" && !tagMode && (
           <select className="filter-select" value={locationProjectFilter} onChange={e => setLocationProjectFilter(e.target.value)}>
             <option value="">All {labels.project_plural}</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -836,7 +851,7 @@ export default function ProjectsPage() {
           {canEdit && (
             <>
               <button className="pr-btn" onClick={openNew}><Plus size={16} /> Add {getEntityLabelSingular()}</button>
-              <button className="pr-btn" onClick={() => { setImportType(activeTab === "projects" ? "project" : activeTab === "locations" ? "location" : activeTab === "activities" ? "activity" : "donor"); setImportErrors([]); setImportFile(null); setShowImportModal(true) }}><Upload size={16} /> Import</button>
+              {!tagMode && <button className="pr-btn" onClick={() => { setImportType(activeTab === "projects" ? "project" : activeTab === "locations" ? "location" : activeTab === "activities" ? "activity" : "donor"); setImportErrors([]); setImportFile(null); setShowImportModal(true) }}><Upload size={16} /> Import</button>}
             </>
           )}
         </div>
@@ -856,15 +871,15 @@ export default function ProjectsPage() {
       <div className="pr-table">
         <div className="pr-table-header" style={{
           gridTemplateColumns:
-            activeTab === "activities" ? "minmax(150px, 2fr) 120px 60px 60px 60px" :
+            activeTab === "activities" ? (tagMode ? "minmax(150px, 2fr) 60px 60px 60px" : "minmax(150px, 2fr) 120px 60px 60px 60px") :
             activeTab === "donors" ? "minmax(150px, 2fr) 80px 60px 60px 60px" :
             activeTab === "projects" ? "minmax(150px, 2fr) 120px 100px 60px 60px 60px" :
-            activeTab === "locations" ? "minmax(150px, 2fr) 120px 60px 60px 60px" :
+            activeTab === "locations" ? (tagMode ? "minmax(150px, 2fr) 60px 60px 60px" : "minmax(150px, 2fr) 120px 60px 60px 60px") :
             "minmax(150px, 2fr) 100px 60px 60px"
         }}>
           <button className="sort-btn" onClick={() => handleSort("name")}>Name {getSortIcon("name")}</button>
-          {activeTab === "activities" && <button className="sort-btn" onClick={() => handleSort("project")}>{labels.project} {getSortIcon("project")}</button>}
-          {activeTab === "locations" && <button className="sort-btn" onClick={() => handleSort("project")}>{labels.project} {getSortIcon("project")}</button>}
+          {activeTab === "activities" && !tagMode && <button className="sort-btn" onClick={() => handleSort("project")}>{labels.project} {getSortIcon("project")}</button>}
+          {activeTab === "locations" && !tagMode && <button className="sort-btn" onClick={() => handleSort("project")}>{labels.project} {getSortIcon("project")}</button>}
           {activeTab === "projects" && <button className="sort-btn" onClick={() => handleSort("description")}>Description {getSortIcon("description")}</button>}
           {activeTab === "projects" && <button className="sort-btn" onClick={() => handleSort("donor")}>{labels.donor} {getSortIcon("donor")}</button>}
           {activeTab === "donors" && <button className="sort-btn" onClick={() => handleSort("code")}>Code {getSortIcon("code")}</button>}
@@ -881,15 +896,15 @@ export default function ProjectsPage() {
           sorted.map((item) => (
             <div key={item.id} className="pr-table-row" style={{
               gridTemplateColumns:
-                activeTab === "activities" ? "minmax(150px, 2fr) 120px 60px 60px 60px" :
+                activeTab === "activities" ? (tagMode ? "minmax(150px, 2fr) 60px 60px 60px" : "minmax(150px, 2fr) 120px 60px 60px 60px") :
                 activeTab === "donors" ? "minmax(150px, 2fr) 80px 60px 60px 60px" :
                 activeTab === "projects" ? "minmax(150px, 2fr) 120px 100px 60px 60px 60px" :
-                activeTab === "locations" ? "minmax(150px, 2fr) 120px 60px 60px 60px" :
+                activeTab === "locations" ? (tagMode ? "minmax(150px, 2fr) 60px 60px 60px" : "minmax(150px, 2fr) 120px 60px 60px 60px") :
                 "minmax(150px, 2fr) 100px 60px 60px"
             }}>
               <span style={{ fontWeight: 600 }}>{item.name}{item.description ? <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>({item.description})</span> : ""}</span>
-              {activeTab === "activities" && <span>{item.project_name}</span>}
-              {activeTab === "locations" && <span style={{ color: item.project_name ? "var(--text)" : "var(--text-muted)" }}>{item.project_name || "— (all)"}</span>}
+              {activeTab === "activities" && !tagMode && <span>{item.project_name}</span>}
+              {activeTab === "locations" && !tagMode && <span style={{ color: item.project_name ? "var(--text)" : "var(--text-muted)" }}>{item.project_name || "— (all)"}</span>}
               {activeTab === "projects" && <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{(item as any).description || "-"}</span>}
               {activeTab === "projects" && <span style={{ color: "var(--primary)" }}>{item.donor_name || "-"}</span>}
               {activeTab === "donors" && <span style={{ fontFamily: "monospace", fontSize: 12 }}>{(item as any).code || "-"}</span>}
@@ -940,7 +955,7 @@ export default function ProjectsPage() {
                   <input className="pr-field-input" value={formCode} onChange={e => setFormCode(e.target.value)} placeholder={`e.g., ${donorCodePrefix}001 — leave blank for auto code`} />
                 </div>
               )}
-              {activeTab === "activities" && (
+              {activeTab === "activities" && !tagMode && (
                 <div>
                   <label className="pr-field-label">{labels.project} *</label>
                   <select
@@ -955,7 +970,7 @@ export default function ProjectsPage() {
                   </select>
                 </div>
               )}
-              {activeTab === "locations" && (
+              {activeTab === "locations" && !tagMode && (
                 <div>
                   <label className="pr-field-label">{labels.project} (optional)</label>
                   <select
@@ -980,7 +995,7 @@ export default function ProjectsPage() {
             </div>
             <div className="pr-modal-footer">
               <button className="pr-btn" onClick={() => setShowModal(false)}>Cancel</button>
-              <button className="pr-btn pr-btn-primary" onClick={handleSave} disabled={saving || !formName.trim() || (activeTab === "activities" && !formProjectId)}>
+              <button className="pr-btn pr-btn-primary" onClick={handleSave} disabled={saving || !formName.trim() || (activeTab === "activities" && !formProjectId && !tagMode)}>
                 <Save size={14} /> {saving ? "Saving..." : "Save"}
               </button>
             </div>

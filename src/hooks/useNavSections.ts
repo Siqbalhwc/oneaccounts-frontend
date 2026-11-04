@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { usePlan } from "@/contexts/PlanContext"
 import { useRole } from "@/contexts/RoleContext"
-import { getLabel, type BusinessType } from "@/lib/labels"
+import { getLabel, simplePlural, type BusinessType } from "@/lib/labels"
 
 // ── Types ──
 export interface NavItem { label: string; icon: string; href: string; feature?: string; adminOnly?: boolean }
@@ -91,6 +91,7 @@ const baseNavSections: NavSection[] = [
   ]},
   { section: 'SYSTEM', items: [
     { label: 'Settings',        icon: '⚙️', href: '/dashboard/settings' },
+    { label: 'Locations & Activities', icon: '📍', href: '/dashboard/settings/projects', feature: 'analytic_tags' },
     { label: 'Fiscal Periods',  icon: '📅', href: '/dashboard/settings/periods' },
     { label: 'Upgrade Plan',    icon: '⭐', href: '/dashboard/upgrade' },
   ]},
@@ -131,7 +132,7 @@ export function getSectionForPath(path: string, businessType: string): string {
 
 // Builds the full (unfiltered-by-feature) menu for a business type.
 // Pure function: never mutates baseNavSections.
-function buildNavSections(businessType: string, isPlatformAdmin: boolean, isSuperAdmin: boolean): NavSection[] {
+function buildNavSections(businessType: string, isPlatformAdmin: boolean, isSuperAdmin: boolean, tagNames?: { location: string; activity: string }): NavSection[] {
   let navSections: NavSection[] = [...baseNavSections]
 
   // Construction has its own dedicated Investor Capital page under the
@@ -203,6 +204,18 @@ function buildNavSections(businessType: string, isPlatformAdmin: boolean, isSupe
   )
   const systemSection = navSections.find(s => s.section === 'SYSTEM')
   if (systemSection) {
+    // Optional Location/Activity tags page: only for company types WITHOUT the NGO/Construction
+    // tag section, shown with the company's own names (Location/Activity by default).
+    const hasTagSection = businessType === 'ngo' || businessType === 'construction'
+    systemSection.items = (systemSection.items || []).flatMap((item: NavItem) => {
+      if (item.href !== '/dashboard/settings/projects') return [item]
+      if (hasTagSection) return []
+      const locPlural = simplePlural(tagNames?.location || 'Location')
+      const actPlural = simplePlural(tagNames?.activity || 'Activity')
+      return [{ ...item, label: locPlural + ' & ' + actPlural }]
+    })
+  }
+  if (systemSection) {
     if (isPlatformAdmin) {
       systemSection.items!.push({ label: 'Platform Admin', icon: '🛡️', href: '/dashboard/admin' })
     }
@@ -232,6 +245,7 @@ export function useNavSections() {
   const [payrollEnabled, setPayrollEnabled] = useState(false)
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
 
   useEffect(() => {
     let cancelled = false
@@ -282,10 +296,13 @@ export function useNavSections() {
             (async () => {
               const { data } = await supabase
                 .from("companies")
-                .select("business_type")
+                .select("business_type, location_label, activity_label")
                 .eq("id", companyId)
                 .single()
-              if (!cancelled && data) setBusinessType(data.business_type || "")
+              if (!cancelled && data) {
+                setBusinessType(data.business_type || "")
+                setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
+              }
             })(),
             // Payroll flag - wrapped so a failure only hides Payroll
             (async () => {
@@ -324,7 +341,7 @@ export function useNavSections() {
   }
 
   const sections: NavSection[] = []
-  for (const sec of buildNavSections(businessType, isPlatformAdmin, isSuperAdmin)) {
+  for (const sec of buildNavSections(businessType, isPlatformAdmin, isSuperAdmin, tagNames)) {
     if (sec.section === 'PAYROLL' && !payrollEnabled) continue
     if (sec.feature && sec.section !== 'PAYROLL' && !hasFeature(sec.feature)) continue
 

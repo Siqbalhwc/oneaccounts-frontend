@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Upload, Save } from "lucide-react"
+import { usePlan } from "@/contexts/PlanContext"
 
 interface CompanySettings {
   business_name: string
@@ -19,6 +20,13 @@ export default function CompanySettingsPage() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { hasFeature } = usePlan()
+  const [tagBusinessType, setTagBusinessType] = useState("")
+  const [tagLoc, setTagLoc] = useState("")
+  const [tagAct, setTagAct] = useState("")
+  const [tagMsg, setTagMsg] = useState("")
+  const [tagSaving, setTagSaving] = useState(false)
+  const showTagNames = hasFeature("analytic_tags") && tagBusinessType !== "" && tagBusinessType !== "ngo" && tagBusinessType !== "construction"
 
   const [settings, setSettings] = useState<CompanySettings>({
     business_name: "",
@@ -88,6 +96,37 @@ export default function CompanySettingsPage() {
     }
     fetchSettings()
   }, [companyId])
+
+  // Names of the optional Location / Activity tags (only for companies with the tags feature)
+  useEffect(() => {
+    if (!companyId) return
+    supabase.from("companies").select("business_type, location_label, activity_label").eq("id", companyId).single()
+      .then(({ data }) => {
+        if (!data) return
+        setTagBusinessType((data as any).business_type || "")
+        setTagLoc((data as any).location_label || "")
+        setTagAct((data as any).activity_label || "")
+      })
+  }, [companyId])
+
+  const saveTagNames = async () => {
+    setTagSaving(true)
+    setTagMsg("")
+    try {
+      const res = await fetch("/api/company/tag-labels", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ location_label: tagLoc, activity_label: tagAct }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) { setTagMsg("Error: " + (json.error || "could not save")); setTagSaving(false); return }
+      setTagMsg("Saved. Reloading...")
+      setTimeout(() => window.location.reload(), 1000)
+    } catch (e: any) {
+      setTagMsg("Error: " + (e?.message || "could not save"))
+    }
+    setTagSaving(false)
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -234,6 +273,30 @@ export default function CompanySettingsPage() {
               style={{ resize: "vertical" }}
             />
           </div>
+
+          {showTagNames && (
+            <div style={{ marginBottom: 20, padding: 14, border: "1px solid var(--border)", borderRadius: 10 }}>
+              <label className="inv-label">Names of your report tags</label>
+              <p style={{ fontSize: 11, color: "var(--text-muted)", margin: "0 0 10px" }}>
+                Choose the words you want to see on invoices, bills and reports. Leave empty to keep "Location" and "Activity".
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 12 }}>
+                <div>
+                  <label className="inv-label">"Location" is called</label>
+                  <input className="inv-input" value={tagLoc} maxLength={30} placeholder="Location" onChange={e => setTagLoc(e.target.value)} />
+                </div>
+                <div>
+                  <label className="inv-label">"Activity" is called</label>
+                  <input className="inv-input" value={tagAct} maxLength={30} placeholder="Activity" onChange={e => setTagAct(e.target.value)} />
+                </div>
+              </div>
+              <button type="button" onClick={saveTagNames} disabled={tagSaving}
+                style={{ padding: "8px 16px", borderRadius: 8, border: "1.5px solid var(--primary)", background: "var(--primary)", color: "var(--primary-text)", fontWeight: 600, cursor: "pointer", fontSize: 13 }}>
+                {tagSaving ? "Saving..." : "Save names"}
+              </button>
+              {tagMsg && <span style={{ marginLeft: 10, fontSize: 12, color: "var(--text-muted)" }}>{tagMsg}</span>}
+            </div>
+          )}
 
           {/* ✅ Fiscal Year Start Month – NEW FIELD */}
           <div style={{ marginBottom: 20 }}>
