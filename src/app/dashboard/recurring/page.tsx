@@ -9,6 +9,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -44,6 +45,7 @@ function RecurringContent() {
   const searchParams = useSearchParams()
   const { role } = useRole()
   const { hasFeature, loading: planLoading } = usePlan()
+  const { companyId: cid } = useCompany()
   const canManage = role === "admin" || role === "accountant"
 
   const supabase = createBrowserClient(
@@ -70,11 +72,22 @@ function RecurringContent() {
   const [editErr, setEditErr] = useState("")
   const [editSaving, setEditSaving] = useState(false)
 
+  // Never throws: a dropped connection comes back as a normal failed result with a clear message,
+  // so buttons never stay stuck on "Posting..." and the page never stays on "Loading...".
   const api = async (url: string, init?: RequestInit) => {
-    const res = await fetch(url, init)
-    const data = await res.json().catch(() => ({}))
-    return { ok: res.ok, status: res.status, data }
+    try {
+      const res = await fetch(url, init)
+      const data = await res.json().catch(() => ({}))
+      return { ok: res.ok, status: res.status, data }
+    } catch {
+      return { ok: false, status: 0, data: { error: "Network error. Please check your connection and try again." } as any }
+    }
   }
+
+  // In-app confirmation (replaces the browser's own pop-up window).
+  const [dlg, setDlg] = useState<{ title: string; lines: string[]; confirmLabel: string; onConfirm: () => void } | null>(null)
+  const ask = (title: string, lines: string[], confirmLabel: string, onConfirm: () => void) =>
+    setDlg({ title, lines, confirmLabel, onConfirm })
 
   const loadAll = useCallback(async () => {
     const [d, p, h] = await Promise.all([
@@ -109,26 +122,30 @@ function RecurringContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planLoading, canManage])
 
-  // projects + tax codes for the edit window (same sources as the invoice screen)
+  // projects + tax codes for the edit window (same sources as the invoice screen).
+  // Company comes from the dashboard's company context, not the login token.
   useEffect(() => {
-    if (!editing) return
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      const cid = (user?.app_metadata as any)?.company_id
-      if (!cid) return
-      supabase.from("projects").select("id,name,donor_id").eq("company_id", cid).not("donor_id", "is", null).order("name")
-        .then(r => r.data && setProjects(r.data as ProjectOpt[]))
-      if (taxOn) {
-        supabase.from("tax_codes").select("id, code, name, rate").eq("company_id", cid).order("code")
-          .then(r => r.data && setTaxCodes(r.data as TaxCodeOpt[]))
-      }
-    })
+    if (!editing || !cid) return
+    supabase.from("projects").select("id,name,donor_id").eq("company_id", cid).is("deleted_at", null).not("donor_id", "is", null).order("name")
+      .then(r => r.data && setProjects(r.data as ProjectOpt[]))
+    if (taxOn) {
+      supabase.from("tax_codes").select("id, code, name, rate").eq("company_id", cid).order("code")
+        .then(r => r.data && setTaxCodes(r.data as TaxCodeOpt[]))
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editing])
+  }, [editing, cid])
 
   const refreshAfter = async () => { await loadAll() }
 
-  const post = async (d: Draft) => {
-    if (!window.confirm(`Post this invoice?\n\n${d.customer_name}\nInvoice date: ${fmtDate(d.period_date)}\nAmount: PKR ${fmtMoney(d.gross)}\n\nThis creates the invoice and its journal entry in your books.`)) return
+  const post = (d: Draft) =>
+    ask(
+      "Post this invoice?",
+      [`${d.customer_name}`, `Invoice date: ${fmtDate(d.period_date)}`, `Amount: PKR ${fmtMoney(d.gross)}`, "This creates the invoice and its journal entry in your books."],
+      "Post invoice",
+      () => doPost(d)
+    )
+
+  const doPost = async (d: Draft) => {
     setBusy(`post-${d.id}`)
     setBanner(null)
     const r = await api(`/api/recurring/drafts/${d.id}/post`, { method: "POST" })
@@ -145,8 +162,15 @@ function RecurringContent() {
     await refreshAfter()
   }
 
-  const skip = async (d: Draft) => {
-    if (!window.confirm(`Skip this invoice?\n\n${d.customer_name} - ${fmtDate(d.period_date)}\n\nNothing is created. The plan carries on with the next date.`)) return
+  const skip = (d: Draft) =>
+    ask(
+      "Skip this invoice?",
+      [`${d.customer_name} - ${fmtDate(d.period_date)}`, "Nothing is created. The plan carries on with the next date."],
+      "Skip invoice",
+      () => doSkip(d)
+    )
+
+  const doSkip = async (d: Draft) => {
     setBusy(`skip-${d.id}`)
     setBanner(null)
     const r = await api(`/api/recurring/drafts/${d.id}/skip`, { method: "POST" })
@@ -182,12 +206,19 @@ function RecurringContent() {
     await refreshAfter()
   }
 
-  const planAction = async (p: Plan, action: "pause" | "resume" | "end") => {
-    const text =
-      action === "pause" ? `Pause "${p.title}"?\n\nNo new invoices are prepared while it is paused.`
-      : action === "resume" ? `Resume "${p.title}"?\n\nIt continues from its next scheduled date. Invoices for the paused period are not created.`
-      : `End "${p.title}"?\n\nNo more invoices will be prepared. Invoices already posted stay as they are. This cannot be undone.`
-    if (!window.confirm(text)) return
+  const planAction = (p: Plan, action: "pause" | "resume" | "end") =>
+    ask(
+      action === "pause" ? `Pause "${p.title}"?` : action === "resume" ? `Resume "${p.title}"?` : `End "${p.title}"?`,
+      [
+        action === "pause" ? "No new invoices are prepared while it is paused."
+        : action === "resume" ? "It continues from its next scheduled date. Invoices for the paused period are not created."
+        : "No more invoices will be prepared. Invoices already posted stay as they are. This cannot be undone.",
+      ],
+      action === "pause" ? "Pause plan" : action === "resume" ? "Resume plan" : "End plan",
+      () => doPlanAction(p, action)
+    )
+
+  const doPlanAction = async (p: Plan, action: "pause" | "resume" | "end") => {
     setBusy(`plan-${p.id}`)
     setBanner(null)
     const r = await api(`/api/recurring/plans/${p.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) })
@@ -197,7 +228,7 @@ function RecurringContent() {
   }
 
   const sendWhatsApp = (d: Draft, invoiceId: number, invoiceNo: string, total: number) => {
-    if (!d.customer_phone) { alert("No phone number for this customer."); return }
+    if (!d.customer_phone) { setBanner({ kind: "err", text: "No phone number for this customer." }); return }
     sendWhatsAppWithLink({
       secureOn: hasFeature(SHARE_FEATURE),
       docType: "invoice",
@@ -286,7 +317,9 @@ function RecurringContent() {
         .rb-page .rb-banner.err { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
         .rb-page .rb-banner .oa-btn { padding: 5px 10px; font-size: 12px; }
         .rb-modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 80; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px; }
-        .rb-modal-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 920px; padding: 16px; color: var(--text); font-family: 'Inter', sans-serif; }
+        .rb-modal-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 1100px; padding: 16px; color: var(--text); font-family: 'Inter', sans-serif; }
+        .rb-dlg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .rb-dlg-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; max-width: 400px; width: 100%; box-shadow: 0 12px 32px rgba(0,0,0,.3); font-family: 'Inter', sans-serif; }
         .rb-modal-lbl { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
         .rb-modal-in { height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px; background: var(--card); color: var(--text); box-sizing: border-box; }
         @media (max-width: 640px) {
@@ -441,6 +474,21 @@ function RecurringContent() {
             ))}</div>
           </>
         )
+      )}
+
+      {dlg && (
+        <div className="rb-dlg" onClick={() => setDlg(null)}>
+          <div className="rb-dlg-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 10px 0", fontSize: 16, fontWeight: 700, color: "var(--text)" }}>{dlg.title}</h3>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.55, margin: "0 0 18px 0", display: "flex", flexDirection: "column", gap: 6 }}>
+              {dlg.lines.map((t, i) => <span key={i} style={i === 0 && dlg.lines.length > 1 ? { color: "var(--text)", fontWeight: 600 } : undefined}>{t}</span>)}
+            </div>
+            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              <button className="oa-btn oa-btn-outline" onClick={() => setDlg(null)}>Cancel</button>
+              <button className="oa-btn oa-btn-primary" autoFocus onClick={() => { const go = dlg.onConfirm; setDlg(null); go() }}>{dlg.confirmLabel}</button>
+            </div>
+          </div>
+        </div>
       )}
 
       {editing && (

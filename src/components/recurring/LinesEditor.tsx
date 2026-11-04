@@ -2,7 +2,8 @@
 
 // Lines of a recurring plan / prepared invoice. Same fields as the normal invoice screen:
 // description, quantity, rate, (project for NGOs), (tax when the tax feature is on).
-// Phone first: every line is a small card; on wide screens the fields sit in one row.
+// Wide screens (1000px and up): one table - a single header row and one aligned row per line,
+// numbers right-aligned. Phones and small windows: every line is a small card with its own labels.
 
 import { Plus, Trash2 } from "lucide-react"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
@@ -99,81 +100,117 @@ export default function LinesEditor({
   const pl = asPlanLines(lines)
   const totals = planTotals(pl, taxOn)
 
+  // Column widths of the wide-screen table (the header row and every line row share them).
+  const cols = [
+    "minmax(160px, 1fr)",
+    isNGO ? "190px" : null,
+    "84px",
+    "120px",
+    taxOn ? "130px" : null,
+    "120px",
+    taxOn ? "100px" : null,
+    "36px",
+  ].filter(Boolean).join(" ")
+
   return (
-    <div className="rb-lines">
+    <div className="rl-wrap" style={{ ["--rl-cols" as any]: cols }}>
       <style>{`
-        .rb-lines { display: flex; flex-direction: column; gap: 10px; }
-        .rb-line { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
-        .rb-line-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-        .rb-lbl { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
-        .rb-in { width: 100%; height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px; background: var(--card); color: var(--text); outline: none; box-sizing: border-box; }
-        .rb-in:focus { border-color: var(--primary); }
-        .rb-num { text-align: right; font-variant-numeric: tabular-nums; }
-        .rb-amt { height: 38px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); }
-        .rb-line-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .rb-line-no { font-size: 11px; font-weight: 700; color: var(--text-muted); }
-        .rb-totals { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-variant-numeric: tabular-nums; }
-        .rb-totals-row { display: flex; justify-content: space-between; gap: 24px; min-width: 220px; font-size: 12px; color: var(--text-muted); }
-        .rb-totals-grand { font-size: 16px; font-weight: 800; color: var(--text); }
-        @media (min-width: 700px) {
-          .rb-line-grid { grid-template-columns: 110px 140px minmax(0, 1fr); }
-          .rb-line-grid.rb-has-tax { grid-template-columns: 110px 140px minmax(0, 1fr) 150px 130px; }
+        .rl-wrap { display: flex; flex-direction: column; gap: 10px; }
+        .rl-table { display: flex; flex-direction: column; gap: 10px; }
+        .rl-head { display: none; }
+        .rl-row { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .rl-span2 { grid-column: 1 / -1; }
+        .rl-m { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+        .rl-in { width: 100%; height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px; font-family: inherit; background: var(--card); color: var(--text); outline: none; box-sizing: border-box; }
+        .rl-in:focus { border-color: var(--primary); }
+        .rl-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .rl-amt { height: 38px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); }
+        .rl-amt.rl-tax { font-weight: 500; font-size: 12px; color: var(--text-muted); }
+        .rl-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .rl-no { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+        .rl-del { display: none; align-items: center; justify-content: center; }
+        .rl-del button { background: none; border: none; cursor: pointer; color: #EF4444; display: flex; align-items: center; justify-content: center; height: 34px; width: 34px; border-radius: 8px; padding: 0; }
+        .rl-del button:hover { background: var(--card-hover); }
+        .rl-totals { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-variant-numeric: tabular-nums; }
+        .rl-totals-row { display: flex; justify-content: space-between; gap: 24px; min-width: 240px; font-size: 12px; color: var(--text-muted); }
+        .rl-totals-grand { font-size: 16px; font-weight: 800; color: var(--text); }
+        @media (min-width: 1000px) {
+          .rl-table { gap: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0 12px 4px; }
+          .rl-head { display: grid; grid-template-columns: var(--rl-cols); gap: 8px; padding: 10px 0 8px; border-bottom: 2px solid var(--border); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); align-items: end; }
+          .rl-head .r { text-align: right; }
+          .rl-row { grid-template-columns: var(--rl-cols); gap: 8px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; align-items: center; }
+          .rl-row:last-child { border-bottom: 0; }
+          .rl-span2 { grid-column: auto; }
+          .rl-m, .rl-top { display: none; }
+          .rl-del { display: flex; }
         }
       `}</style>
 
-      {lines.map((l, i) => {
-        const pline = pl[i]
-        const net = lineNet(pline)
-        const tax = lineTax(pline, taxOn)
-        return (
-          <div className="rb-line" key={i}>
-            <div className="rb-line-top">
-              <span className="rb-line-no">Line {i + 1}</span>
-              {lines.length > 1 && (
-                <button type="button" className="oa-btn oa-btn-outline" style={{ padding: "4px 8px" }} onClick={() => onChange(lines.filter((_, idx) => idx !== i))} title="Remove this line">
-                  <Trash2 size={14} />
-                </button>
+      <div className="rl-table">
+        <div className="rl-head">
+          <span>Description</span>
+          {isNGO && <span>Project</span>}
+          <span className="r">Qty</span>
+          <span className="r">Rate</span>
+          {taxOn && <span>Tax</span>}
+          <span className="r">Amount</span>
+          {taxOn && <span className="r">Tax Amt</span>}
+          <span />
+        </div>
+
+        {lines.map((l, i) => {
+          const pline = pl[i]
+          const net = lineNet(pline)
+          const tax = lineTax(pline, taxOn)
+          const removeLine = () => onChange(lines.filter((_, idx) => idx !== i))
+          return (
+            <div className="rl-row" key={i}>
+              <div className="rl-top rl-span2">
+                <span className="rl-no">Line {i + 1}</span>
+                {lines.length > 1 && (
+                  <button type="button" className="oa-btn oa-btn-outline" style={{ padding: "4px 8px" }} onClick={removeLine} title="Remove this line">
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="rl-span2">
+                <label className="rl-m">Description</label>
+                <input className="rl-in" value={l.description} maxLength={300} onChange={e => setLine(i, { description: e.target.value })} placeholder="e.g. Monthly membership fee" />
+              </div>
+
+              {isNGO && (
+                <div className="rl-span2">
+                  <label className="rl-m">Project</label>
+                  <EntityPicker
+                    entityType="project"
+                    value={projects.find(p => p.id === l.project_id) || null}
+                    onChange={(record) => {
+                      const pid = record ? Number(record.id) : null
+                      const donor = pid ? projects.find(p => p.id === pid)?.donor_id ?? null : null
+                      setLine(i, { project_id: pid, donor_id: donor })
+                    }}
+                    placeholder="— Select Project —"
+                    compact
+                    allowCreate={false}
+                    allowedIds={projects.map(p => p.id)}
+                  />
+                </div>
               )}
-            </div>
 
-            <div>
-              <label className="rb-lbl">Description</label>
-              <input className="rb-in" value={l.description} maxLength={300} onChange={e => setLine(i, { description: e.target.value })} placeholder="e.g. Monthly membership fee" />
-            </div>
-
-            {isNGO && (
               <div>
-                <label className="rb-lbl">Project</label>
-                <EntityPicker
-                  entityType="project"
-                  value={projects.find(p => p.id === l.project_id) || null}
-                  onChange={(record) => {
-                    const pid = record ? Number(record.id) : null
-                    const donor = pid ? projects.find(p => p.id === pid)?.donor_id ?? null : null
-                    setLine(i, { project_id: pid, donor_id: donor })
-                  }}
-                  placeholder="— Select Project —"
-                  compact
-                  allowCreate={false}
-                  allowedIds={projects.map(p => p.id)}
-                />
-              </div>
-            )}
-
-            <div className={`rb-line-grid${taxOn ? " rb-has-tax" : ""}`}>
-              <div>
-                <label className="rb-lbl">Qty</label>
-                <input className="rb-in rb-num" inputMode="decimal" value={l.qty} onChange={e => setLine(i, { qty: num(e.target.value) })} />
+                <label className="rl-m">Qty</label>
+                <input className="rl-in rl-num" inputMode="decimal" value={l.qty} onChange={e => setLine(i, { qty: num(e.target.value) })} />
               </div>
               <div>
-                <label className="rb-lbl">Rate</label>
-                <input className="rb-in rb-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(i, { unit_price: num(e.target.value) })} onBlur={() => { if (l.unit_price !== "" && Number.isFinite(Number(l.unit_price))) setLine(i, { unit_price: fmtRateInput(Number(l.unit_price)) }) }} placeholder="0.00" />
+                <label className="rl-m">Rate</label>
+                <input className="rl-in rl-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(i, { unit_price: num(e.target.value) })} onBlur={() => { if (l.unit_price !== "" && Number.isFinite(Number(l.unit_price))) setLine(i, { unit_price: fmtRateInput(Number(l.unit_price)) }) }} placeholder="0.00" />
               </div>
-              {taxOn ? (
-                <div>
-                  <label className="rb-lbl">Tax</label>
+              {taxOn && (
+                <div className="rl-span2">
+                  <label className="rl-m">Tax</label>
                   <select
-                    className="rb-in"
+                    className="rl-in"
                     value={l.tax_code_id || ""}
                     onChange={e => {
                       const tc = taxCodes.find(t => String(t.id) === e.target.value)
@@ -186,34 +223,41 @@ export default function LinesEditor({
                     ))}
                   </select>
                 </div>
-              ) : <div style={{ display: "none" }} />}
-              <div>
-                <label className="rb-lbl">Amount</label>
-                <div className="rb-amt">{fmtMoney(net)}</div>
+              )}
+              <div className={taxOn ? "" : "rl-span2"}>
+                <label className="rl-m">Amount</label>
+                <div className="rl-amt">{fmtMoney(net)}</div>
               </div>
               {taxOn && (
                 <div>
-                  <label className="rb-lbl">Tax Amt</label>
-                  <div className="rb-amt">{tax > 0 ? fmtMoney(tax) : "—"}</div>
+                  <label className="rl-m">Tax Amt</label>
+                  <div className="rl-amt rl-tax">{tax > 0 ? fmtMoney(tax) : "—"}</div>
                 </div>
               )}
+              <div className="rl-del">
+                {lines.length > 1 && (
+                  <button type="button" onClick={removeLine} title="Remove this line" aria-label={`Remove line ${i + 1}`}>
+                    <Trash2 size={15} />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
 
       <div>
         <button type="button" className="oa-btn" onClick={() => onChange([...lines, blankLine()])}><Plus size={16} /> Add line</button>
       </div>
 
-      <div className="rb-totals">
+      <div className="rl-totals">
         {taxOn && totals.tax > 0 && (
           <>
-            <div className="rb-totals-row"><span>Amount</span><span>{fmtMoney(totals.net)}</span></div>
-            <div className="rb-totals-row"><span>Tax</span><span>{fmtMoney(totals.tax)}</span></div>
+            <div className="rl-totals-row"><span>Amount</span><span>{fmtMoney(totals.net)}</span></div>
+            <div className="rl-totals-row"><span>Tax</span><span>{fmtMoney(totals.tax)}</span></div>
           </>
         )}
-        <div className="rb-totals-row rb-totals-grand"><span>Total</span><span><CurrencyTag size={12} />{fmtMoney(totals.gross)}</span></div>
+        <div className="rl-totals-row rl-totals-grand"><span>Total</span><span><CurrencyTag size={12} />{fmtMoney(totals.gross)}</span></div>
       </div>
     </div>
   )

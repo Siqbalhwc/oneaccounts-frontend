@@ -12,6 +12,7 @@ import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { useRole } from "@/contexts/RoleContext"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useCompany } from "@/contexts/CompanyContext"
 import LinesEditor, { blankLine, linesFromPlan, linesToPayload, type LineState, type ProjectOpt, type TaxCodeOpt } from "@/components/recurring/LinesEditor"
 import { FREQUENCIES, FREQUENCY_LABELS, RECURRING_FEATURE, creditDaysFromTerms, isMonthBased, pktToday, type Frequency } from "@/lib/recurringShared"
 
@@ -25,6 +26,7 @@ function NewPlanContent() {
   const { role } = useRole()
   const { hasFeature, loading: planLoading } = usePlan()
   const { setCurrentLabel } = useBreadcrumbContext()
+  const { companyId: cid } = useCompany()
   const taxOn = hasFeature("tax_management")
   const canEdit = role === "admin" || role === "accountant"
 
@@ -56,23 +58,22 @@ function NewPlanContent() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
-  // projects, tax codes, business type (same sources as the invoice screen)
+  // projects, tax codes, business type (same sources as the invoice screen).
+  // The company comes from the dashboard's company context (read from user_roles on the server),
+  // not from the login token, which can be missing app_metadata.company_id.
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      const cid = (user?.app_metadata as any)?.company_id
-      if (!cid) { setLoading(false); return }
-      supabase.from("companies").select("business_type").eq("id", cid).single()
-        .then(({ data }) => setIsNGO((data?.business_type || "") === "ngo"))
-      supabase.from("projects").select("id,name,donor_id").eq("company_id", cid).not("donor_id", "is", null).order("name")
-        .then(r => r.data && setProjects(r.data as ProjectOpt[]))
-      if (taxOn) {
-        supabase.from("tax_codes").select("id, code, name, rate").eq("company_id", cid).order("code")
-          .then(r => r.data && setTaxCodes(r.data as TaxCodeOpt[]))
-      }
-      if (!editId) setLoading(false)
-    })
+    if (!cid) { if (!editId) setLoading(false); return }
+    supabase.from("companies").select("business_type").eq("id", cid).single()
+      .then(({ data }) => setIsNGO((data?.business_type || "") === "ngo"))
+    supabase.from("projects").select("id,name,donor_id").eq("company_id", cid).is("deleted_at", null).not("donor_id", "is", null).order("name")
+      .then(r => r.data && setProjects(r.data as ProjectOpt[]))
+    if (taxOn) {
+      supabase.from("tax_codes").select("id, code, name, rate").eq("company_id", cid).order("code")
+        .then(r => r.data && setTaxCodes(r.data as TaxCodeOpt[]))
+    }
+    if (!editId) setLoading(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taxOn])
+  }, [taxOn, cid])
 
   useEffect(() => { if (editId) setCurrentLabel("Edit Plan") }, [editId, setCurrentLabel])
 
