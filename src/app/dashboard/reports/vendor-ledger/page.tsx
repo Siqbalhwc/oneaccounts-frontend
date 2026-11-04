@@ -127,7 +127,7 @@ export default function VendorLedgerPage() {
             .eq("company_id", companyId)
             .eq("account_id", apAccount.id)
             .in("source_id", billIds)
-            .not("source_type", "in", "(payment,payment_reversal,supplier_opening)")
+            .not("source_type", "in", "(payment,payment_reversal,supplier_opening,customer_vendor_offset,customer_vendor_offset_reversal)")
         : { data: [] as any[] }
 
       const billCreatedAtById = new Map<number, string>()
@@ -193,6 +193,36 @@ export default function VendorLedgerPage() {
             .eq("account_id", apAccount.id)
             .in("source_type", ["supplier_refund", "supplier_refund_reversal"])
             .in("source_id", refundIds)
+            .order("entry_id", { ascending: true })
+        : { data: [] as any[] }
+
+      // 4f. Customer/Vendor offsets (Net Position settle) against this supplier's linked customer,
+      //     and their reversals. These journal lines carry the OFFSET id as source_id.
+      const { data: supplierOffsets } = await supabase
+        .from("customer_vendor_offsets")
+        .select("id, customer_id")
+        .eq("company_id", companyId)
+        .eq("supplier_id", selectedSupplierId)
+
+      const offsetIds = (supplierOffsets || []).map((o: any) => o.id)
+      const offsetCustomerIds = Array.from(new Set((supplierOffsets || []).map((o: any) => o.customer_id)))
+      const { data: offsetCustomers } = offsetCustomerIds.length
+        ? await supabase.from("customers").select("id, name").eq("company_id", companyId).in("id", offsetCustomerIds)
+        : { data: [] as any[] }
+      const customerNameById = new Map((offsetCustomers || []).map((x: any) => [x.id, x.name]))
+      const offsetCustomerById = new Map((supplierOffsets || []).map((o: any) => [o.id, o.customer_id]))
+
+      const { data: offsetLines } = apAccount && offsetIds.length
+        ? await supabase
+            .from("journal_lines")
+            .select(`
+              id, debit, credit, entry_id, source_type, source_id,
+              journal_entries ( date, description, entry_no, created_at )
+            `)
+            .eq("company_id", companyId)
+            .eq("account_id", apAccount.id)
+            .in("source_type", ["customer_vendor_offset", "customer_vendor_offset_reversal"])
+            .in("source_id", offsetIds)
             .order("entry_id", { ascending: true })
         : { data: [] as any[] }
 
@@ -311,6 +341,37 @@ export default function VendorLedgerPage() {
           date: lineDate,
           created_at: je?.created_at || `${lineDate}T00:00:00`,
           description: isReversal ? `Advance Refund Reversal - ${refundNo}` : `Advance Refund - ${refundNo}`,
+          debit,
+          credit,
+          running_balance: 0,
+        })
+      }
+
+      for (const line of offsetLines || []) {
+        const je = (line as any).journal_entries
+        const lineDate: string | undefined = je?.date
+        if (!lineDate) continue
+
+        const debit = line.debit || 0
+        const credit = line.credit || 0
+
+        if (lineDate < startDate) {
+          openingDebit += debit
+          openingCredit += credit
+          continue
+        }
+        if (lineDate > endDate) continue
+
+        const customerName = customerNameById.get(offsetCustomerById.get(line.source_id) as any) || "customer"
+        const isReversal = line.source_type === "customer_vendor_offset_reversal"
+
+        periodLines.push({
+          id: `cvo-${line.id}`,
+          entry_id: (line as any).entry_id || null,
+          entry_no: je?.entry_no || (isReversal ? `JE-OFFSET-REV-${line.source_id}` : `JE-OFFSET-${line.source_id}`),
+          date: lineDate,
+          created_at: je?.created_at || `${lineDate}T00:00:00`,
+          description: isReversal ? `Offset Reversal - against customer ${customerName}` : `Offset against customer ${customerName}`,
           debit,
           credit,
           running_balance: 0,
