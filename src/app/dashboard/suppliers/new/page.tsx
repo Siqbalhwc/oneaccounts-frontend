@@ -5,6 +5,7 @@ import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
+import { usePlan } from "@/contexts/PlanContext"
 import RecordHistory from "@/components/RecordHistory"
 
 const COUNTRY_CODES = [
@@ -67,6 +68,13 @@ export default function NewSupplierPage() {
 
   const [projects, setProjects] = useState<any[]>([])
   const [locations, setLocations] = useState<any[]>([])
+  // Optional tags (Trading / Service companies with the "analytic_tags" feature): no Project, own names
+  const { hasFeature } = usePlan()
+  const [tagBusinessType, setTagBusinessType] = useState("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
+  const tagMode = hasFeature("analytic_tags") && tagBusinessType !== "" && tagBusinessType !== "ngo" && tagBusinessType !== "construction"
+  const locName = tagMode && tagNames.location ? tagNames.location : "Location"
+  const actName = tagMode && tagNames.activity ? tagNames.activity : "Activity"
   const [activities, setActivities] = useState<any[]>([])
   const [defaultProjectId, setDefaultProjectId] = useState<number | null>(null)
   const [defaultLocationId, setDefaultLocationId] = useState<number | null>(null)
@@ -142,6 +150,13 @@ export default function NewSupplierPage() {
             setTotalSuppliers(data.length)
             setTotalPayables(data.reduce((sum, s) => sum + (s.balance || 0), 0))
           }
+        })
+
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(({ data }) => {
+          if (!data) return
+          setTagBusinessType((data as any).business_type || "")
+          setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
         })
 
       // Dependencies
@@ -398,15 +413,15 @@ export default function NewSupplierPage() {
             </div>
 
             <div className="inline-group" style={{ marginBottom: 16 }}>
-              <div>
+              {!tagMode && <div>
                 <label className="label">Default Project</label>
                 <select className="select" value={defaultProjectId ?? ""} onChange={e => setDefaultProjectId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— None —</option>
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-              </div>
+              </div>}
               <div>
-                <label className="label">Default Location</label>
+                <label className="label">Default {locName}</label>
                 <select className="select" value={defaultLocationId ?? ""} onChange={e => setDefaultLocationId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— None —</option>
                   {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -414,7 +429,7 @@ export default function NewSupplierPage() {
               </div>
             </div>
             <div style={{ marginBottom: 16 }}>
-              <label className="label">Default Activity</label>
+              <label className="label">Default {actName}</label>
               <select className="select" value={defaultActivityId ?? ""} onChange={e => setDefaultActivityId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">— None —</option>
                 {activities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}

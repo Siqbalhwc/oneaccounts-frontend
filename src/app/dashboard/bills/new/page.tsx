@@ -41,6 +41,7 @@ export default function NewBillPage() {
 
   const [companyId, setCompanyId] = useState("")
   const [businessType, setBusinessType] = useState("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
   const showProducts = hasFeature("inventory") && businessType !== "construction"
   const [loading, setLoading] = useState(true)
 
@@ -51,9 +52,12 @@ export default function NewBillPage() {
   // isNGO-only behavior is unchanged, we only ever ADD isConstruction
   // alongside it, never replace a check.
   const isConstruction = businessType === "construction"
+  // Optional-tags mode: Trading / Service companies with the "analytic_tags" feature.
+  // Location / Activity are optional, available on every line (also product lines), with no budget rules.
+  const tagMode = hasFeature("analytic_tags") && businessType !== "" && !isNGO && !isConstruction
   const labels = {
-    location: getLabel(businessType as BusinessType, "location"),
-    activity: getLabel(businessType as BusinessType, "activity"),
+    location: tagMode && tagNames.location ? tagNames.location : getLabel(businessType as BusinessType, "location"),
+    activity: tagMode && tagNames.activity ? tagNames.activity : getLabel(businessType as BusinessType, "activity"),
     project: getLabel(businessType as BusinessType, "project"),
     donor: getLabel(businessType as BusinessType, "donor"),
   }
@@ -136,8 +140,8 @@ export default function NewBillPage() {
       const cid = (user?.app_metadata as any)?.company_id || '00000000-0000-0000-0000-000000000001'
       setCompanyId(cid)
 
-      supabase.from("companies").select("business_type").eq("id", cid).single()
-        .then(r => { if (r.data) setBusinessType(r.data.business_type || "") })
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(r => { if (r.data) { setBusinessType(r.data.business_type || ""); setTagNames({ location: (r.data as any).location_label || "", activity: (r.data as any).activity_label || "" }) } })
 
       loadSuppliers(cid)
 
@@ -378,9 +382,19 @@ export default function NewBillPage() {
     (s.phone || "").includes(supplierSearch)
   )
 
+  // Optional tags: fill the supplier's default Location / Activity on lines that have none yet
+  const applySupplierTags = (s: any) => {
+    if (!tagMode || !s) return
+    const loc = s.default_location_id ? String(s.default_location_id) : ""
+    const act = s.default_activity_id ? String(s.default_activity_id) : ""
+    if (!loc && !act) return
+    setItems(prev => prev.map((it: any) => ({ ...it, location_id: it.location_id || loc, activity_id: it.activity_id || act })))
+  }
+
   const selectSupplier = (s: any) => {
     setSupplierId(s.id)
     setSelectedSupplier(s)
+    applySupplierTags(s)
     setSupplierSearch(s.name)
     setShowSupplierList(false)
     setPoId(null)
@@ -449,8 +463,8 @@ export default function NewBillPage() {
       qty: "",
       unit_price: prod.cost_price,
       total: 0,
-      location_id: "",
-      activity_id: "",
+      location_id: tagMode && selectedSupplier?.default_location_id ? String(selectedSupplier.default_location_id) : "",
+      activity_id: tagMode && selectedSupplier?.default_activity_id ? String(selectedSupplier.default_activity_id) : "",
       account_id: null,
       project_id: null,
       donor_id: null,
@@ -469,8 +483,8 @@ export default function NewBillPage() {
       qty: 1,
       unit_price: 0,
       total: 0,
-      location_id: "",
-      activity_id: "",
+      location_id: tagMode && selectedSupplier?.default_location_id ? String(selectedSupplier.default_location_id) : "",
+      activity_id: tagMode && selectedSupplier?.default_activity_id ? String(selectedSupplier.default_activity_id) : "",
       account_id: null,
       project_id: null,
       donor_id: null,
@@ -533,6 +547,7 @@ export default function NewBillPage() {
     accountId: number,
     locationId: number | null
   ) => {
+    if (tagMode) return null
     const key = budgetKey(activityId, locationId, accountId)
     if (budgetInfo[key]) return budgetInfo[key]
 
@@ -580,7 +595,7 @@ export default function NewBillPage() {
       console.error("fetchBudget error:", err)
       return null
     }
-  }, [companyId, budgetInfo, supabase])
+  }, [companyId, budgetInfo, supabase, tagMode])
 
   const getLineSoftAvailable = (item: any, bdata: ReturnType<typeof getLineBudgetData>) => {
     if (!bdata) return null
@@ -756,10 +771,10 @@ export default function NewBillPage() {
     if (editId) {
       for (const item of items) {
         if (!item.product_id) {
-          const showLoc = isNGO || locations.length > 0
-          const showAct = isNGO || activities.length > 0
-          if (showLoc && !item.location_id) { setError("Each manual line must have Location selected"); return }
-          if (showAct && !item.activity_id) { setError("Each manual line must have Activity selected"); return }
+          const showLoc = isNGO || tagMode || locations.length > 0
+          const showAct = isNGO || tagMode || activities.length > 0
+          if (showLoc && !tagMode && !item.location_id) { setError("Each manual line must have Location selected"); return }
+          if (showAct && !tagMode && !item.activity_id) { setError("Each manual line must have Activity selected"); return }
           if (!item.account_id) { setError("Each manual line must have a GL Account selected"); return }
           const key = `${item.location_id}_${item.activity_id}`
           const combos = comboCache[key]
@@ -828,10 +843,10 @@ export default function NewBillPage() {
 
     for (const item of items) {
       if (!item.product_id) {
-        const showLoc = isNGO || locations.length > 0
-        const showAct = isNGO || activities.length > 0
-        if (showLoc && !item.location_id) { setError("Each manual line must have Location selected"); return }
-        if (showAct && !item.activity_id) { setError("Each manual line must have Activity selected"); return }
+        const showLoc = isNGO || tagMode || locations.length > 0
+        const showAct = isNGO || tagMode || activities.length > 0
+        if (showLoc && !tagMode && !item.location_id) { setError("Each manual line must have Location selected"); return }
+        if (showAct && !tagMode && !item.activity_id) { setError("Each manual line must have Activity selected"); return }
         if (!item.account_id) { setError("Each manual line must have a GL Account selected"); return }
         const key = `${item.location_id}_${item.activity_id}`
         const combos = comboCache[key]
@@ -965,6 +980,7 @@ export default function NewBillPage() {
   }
 
   const getFilteredActivities = (locationId: string) => {
+    if (tagMode) return activities
     const locNum = Number(locationId)
     if (!locNum) return activities
     const allowed = locationActivitiesMap[locNum]
@@ -1012,8 +1028,8 @@ export default function NewBillPage() {
   const tableCols = () => {
     let cols = "280px 80px 120px "
     if (taxEnabled) cols += "120px "
-    if (isNGO || locations.length > 0) cols += "120px "
-    if (isNGO || activities.length > 0) cols += "120px "
+    if (isNGO || tagMode || locations.length > 0) cols += "120px "
+    if (isNGO || tagMode || activities.length > 0) cols += "120px "
     cols += "140px 140px 50px"
     return cols
   }
@@ -1021,8 +1037,8 @@ export default function NewBillPage() {
   const fixedCols = () => {
     let cols = "minmax(200px, 280px) 80px 120px "
     if (taxEnabled) cols += "120px "
-    if (isNGO || locations.length > 0) cols += "120px "
-    if (isNGO || activities.length > 0) cols += "120px "
+    if (isNGO || tagMode || locations.length > 0) cols += "120px "
+    if (isNGO || tagMode || activities.length > 0) cols += "120px "
     cols += "140px 140px 50px"
     return cols
   }
@@ -1198,6 +1214,7 @@ export default function NewBillPage() {
                     if (record) {
                       setSupplierId(Number(record.id))
                       setSelectedSupplier(record)
+                      applySupplierTags(record)
                       setSupplierSearch(record.name)
                       setShowSupplierList(false)
                       setPoId(null)
@@ -1462,8 +1479,8 @@ export default function NewBillPage() {
                     <span className="header-center">Qty</span>
                     <span className="header-right">Price</span>
                     {taxEnabled && <span className="header-center">Tax %</span>}
-                    {(isNGO || locations.length > 0) && <span>{labels.location}</span>}
-                    {(isNGO || activities.length > 0) && <span>{labels.activity}</span>}
+                    {(isNGO || tagMode || locations.length > 0) && <span>{labels.location}</span>}
+                    {(isNGO || tagMode || activities.length > 0) && <span>{labels.activity}</span>}
                     <span>GL Acc</span>
                     <span className="header-right">Total</span>
                     <span className="header-center"></span>
@@ -1523,8 +1540,8 @@ export default function NewBillPage() {
                             </div>
                           )}
 
-                          {(isNGO || locations.length > 0) && (
-                            item.product_id ? (
+                          {(isNGO || tagMode || locations.length > 0) && (
+                            item.product_id && !tagMode ? (
                               <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>
                             ) : (
                               <EntityPicker
@@ -1538,8 +1555,8 @@ export default function NewBillPage() {
                             )
                           )}
 
-                          {(isNGO || activities.length > 0) && (
-                            item.product_id ? (
+                          {(isNGO || tagMode || activities.length > 0) && (
+                            item.product_id && !tagMode ? (
                               <span style={{ fontSize: 11, color: "var(--text-muted)" }}>—</span>
                             ) : (
                               <EntityPicker

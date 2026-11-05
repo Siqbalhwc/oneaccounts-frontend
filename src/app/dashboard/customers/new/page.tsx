@@ -5,6 +5,7 @@ import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
+import { usePlan } from "@/contexts/PlanContext"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -48,6 +49,15 @@ export default function NewCustomerPage() {
   const [address, setAddress] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
+  // Optional tags (Trading / Service companies with the "analytic_tags" feature)
+  const { hasFeature } = usePlan()
+  const [tagBusinessType, setTagBusinessType] = useState("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
+  const [tagLocations, setTagLocations] = useState<any[]>([])
+  const [tagActivities, setTagActivities] = useState<any[]>([])
+  const [defaultLocationId, setDefaultLocationId] = useState<number | null>(null)
+  const [defaultActivityId, setDefaultActivityId] = useState<number | null>(null)
+  const tagMode = hasFeature("analytic_tags") && tagBusinessType !== "" && tagBusinessType !== "ngo" && tagBusinessType !== "construction"
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
@@ -63,6 +73,17 @@ export default function NewCustomerPage() {
       const cid = (user?.app_metadata as any)?.company_id
       if (!cid) return
       setCompanyId(cid)
+
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(({ data }) => {
+          if (!data) return
+          setTagBusinessType((data as any).business_type || "")
+          setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
+        })
+      supabase.from("locations").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setTagLocations(r.data))
+      supabase.from("activities").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setTagActivities(r.data))
 
       const { data: summary } = await supabase
         .from("customers")
@@ -98,6 +119,8 @@ export default function NewCustomerPage() {
           setAddress(customer.address || "")
           setOpeningBalance(String(customer.opening_balance || 0))
           setPaymentTerms(customer.payment_terms || "Net 15")
+          setDefaultLocationId((customer as any).default_location_id ?? null)
+          setDefaultActivityId((customer as any).default_activity_id ?? null)
         }
       } else {
         const { data: codes } = await supabase
@@ -170,6 +193,7 @@ export default function NewCustomerPage() {
             country_code: countryCode,
             payment_terms: paymentTerms,
             opening_balance: balance,
+            ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
           }),
         })
 
@@ -203,6 +227,7 @@ export default function NewCustomerPage() {
         balance: balance,
         opening_balance: balance,
         payment_terms: paymentTerms,
+        ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
         created_by: userEmail,
         updated_by: userEmail,
       })
@@ -373,6 +398,24 @@ export default function NewCustomerPage() {
                 </select>
               </div>
             </div>
+            {tagMode && (
+              <div className="inline-group" style={{ marginTop: 12 }}>
+                <div>
+                  <label className="label">Default {tagNames.location || "Location"}</label>
+                  <select className="select" value={defaultLocationId ?? ""} onChange={e => setDefaultLocationId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">— None —</option>
+                    {tagLocations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Default {tagNames.activity || "Activity"}</label>
+                  <select className="select" value={defaultActivityId ?? ""} onChange={e => setDefaultActivityId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">— None —</option>
+                    {tagActivities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="summary-side" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

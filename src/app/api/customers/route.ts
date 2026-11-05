@@ -207,7 +207,7 @@ export async function PUT(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance } = await request.json()
+  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id } = await request.json()
 
   const phoneError = validatePhone(phone)
   if (phoneError) {
@@ -235,6 +235,8 @@ export async function PUT(request: NextRequest) {
       code, name, phone, email, address, country_code,
       payment_terms,
       opening_balance: newOpeningBalance,
+      ...(default_location_id !== undefined ? { default_location_id } : {}),
+      ...(default_activity_id !== undefined ? { default_activity_id } : {}),
     })
     .eq('id', id)
     .select('*')

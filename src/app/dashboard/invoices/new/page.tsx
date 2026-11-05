@@ -18,6 +18,7 @@ import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from 
 import LineCalcInput from "@/components/LineCalcInput"
 import { useTheme } from "@/contexts/ThemeContext"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
+import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 import CurrencyTag from "@/components/CurrencyTag"
 
 // Rounding policy: tax is per line, from the rounded line total, 2 decimals (same maths as the database)
@@ -53,6 +54,9 @@ function NewInvoicePageContent() {
 
   const [companyId, setCompanyId] = useState("")
   const [businessType, setBusinessType] = useState("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
+  const [locations, setLocations] = useState<any[]>([])
+  const [activities, setActivities] = useState<any[]>([])
   const showProducts = hasFeature("inventory") && businessType !== "construction"
   const [loading, setLoading] = useState(true)
   const [company, setCompany] = useState<any>(null)
@@ -95,6 +99,9 @@ function NewInvoicePageContent() {
   const [tempAttachKey] = useState(() => `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
   const isNGO = businessType === "ngo"
+  // Optional-tags mode: Trading / Service companies with the "analytic_tags" feature
+  const tagMode = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
+  const tagLabels = applyTagNames(getLabelSet(businessType as BusinessType), tagNames.location, tagNames.activity)
   const invoiceIdForLink = savedInvoiceId || (editId ? Number(editId) : null)
 
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({})
@@ -104,8 +111,12 @@ function NewInvoicePageContent() {
       const cid = (user?.app_metadata as any)?.company_id || '00000000-0000-0000-0000-000000000001'
       setCompanyId(cid)
 
-      supabase.from("companies").select("business_type").eq("id", cid).single()
-        .then(({ data }) => { if (data) setBusinessType(data.business_type || "") })
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(({ data }) => { if (data) { setBusinessType(data.business_type || ""); setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" }) } })
+      supabase.from("locations").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setLocations(r.data))
+      supabase.from("activities").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setActivities(r.data))
 
       supabase.from("customers")
         .select("id,code,name,phone,balance,country_code,payment_terms")
@@ -210,6 +221,8 @@ function NewInvoicePageContent() {
                 unit_price: item.unit_price,
                 cost_price: item.cost_price || 0,
                 total: item.total,
+                location_id: item.location_id || null,
+                activity_id: item.activity_id || null,
                 project_id: item.project_id || null,
                 donor_id: item.donor_id || null,
                 tax_code_id: item.tax_code_id ? String(item.tax_code_id) : null,
@@ -264,9 +277,23 @@ function NewInvoicePageContent() {
     (c.phone || "").includes(customerSearch)
   )
 
+  // Optional tags: fill the customer's default Location / Activity on lines that have none yet
+  const applyCustomerTags = (c: any) => {
+    if (!tagMode || !c) return
+    const loc = c.default_location_id ?? null
+    const act = c.default_activity_id ?? null
+    if (loc === null && act === null) return
+    setItems(prev => prev.map((it: any) => ({ ...it, location_id: it.location_id ?? loc, activity_id: it.activity_id ?? act })))
+  }
+
+  const updateItemTag = (idx: number, field: "location_id" | "activity_id", value: number | null) => {
+    setItems(prev => prev.map((it: any, i: number) => (i === idx ? { ...it, [field]: value } : it)))
+  }
+
   const selectCustomer = (c: any) => {
     setCustomerId(c.id)
     setSelectedCustomer(c)
+    applyCustomerTags(c)
     setCustomerSearch(c.name)
     setShowCustomerList(false)
   }
@@ -305,6 +332,8 @@ function NewInvoicePageContent() {
       unit_price: prod.sale_price,
       cost_price: prod.cost_price,
       total: 0,
+      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
+      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
       project_id: null,
       donor_id: null,
       tax_code_id: newTaxCodeId,
@@ -328,6 +357,8 @@ function NewInvoicePageContent() {
       unit_price: 0,
       cost_price: 0,
       total: 0,
+      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
+      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
       project_id: null,
       donor_id: null,
       tax_code_id: null,
@@ -498,6 +529,8 @@ function NewInvoicePageContent() {
           qty: i.qty,
           unit_price: i.unit_price,
           cost_price: i.cost_price || 0,
+          location_id: tagMode ? (i.location_id || null) : null,
+          activity_id: tagMode ? (i.activity_id || null) : null,
           project_id: i.project_id || null,
           donor_id: i.donor_id || null,
           tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
@@ -557,6 +590,8 @@ function NewInvoicePageContent() {
         qty: i.qty,
         unit_price: i.unit_price,
         cost_price: i.cost_price || 0,
+        location_id: tagMode ? (i.location_id || null) : null,
+        activity_id: tagMode ? (i.activity_id || null) : null,
         project_id: i.project_id || null,
         donor_id: i.donor_id || null,
         tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
@@ -938,6 +973,7 @@ function NewInvoicePageContent() {
                     if (record) {
                       setCustomerId(Number(record.id))
                       setSelectedCustomer(record)
+                      applyCustomerTags(record)
                       setCustomerSearch(record.name)
                       setShowCustomerList(false)
                     } else {
@@ -1155,6 +1191,32 @@ function NewInvoicePageContent() {
                         {isNGO && !item.product_id && item.project_id && (
                           <div className="project-info-row">
                             <span className="project-chip">📁 {getProjectName(item.project_id)}{item.donor_id && <span style={{ color: "var(--primary)", marginLeft: 4 }}>· 🤝 {getDonorName(item.donor_id)}</span>}</span>
+                          </div>
+                        )}
+                        {tagMode && (
+                          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "2px 8px 8px 8px" }}>
+                            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.location}</span>
+                            <div style={{ flex: "1 1 150px", maxWidth: 240, minWidth: 140 }}>
+                              <EntityPicker
+                                entityType="location"
+                                value={locations.find((l: any) => l.id == item.location_id) || null}
+                                onChange={(record) => updateItemTag(idx, "location_id", record ? Number(record.id) : null)}
+                                placeholder="—"
+                                compact
+                                allowCreate={false}
+                              />
+                            </div>
+                            <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.activity}</span>
+                            <div style={{ flex: "1 1 150px", maxWidth: 240, minWidth: 140 }}>
+                              <EntityPicker
+                                entityType="activity"
+                                value={activities.find((a: any) => a.id == item.activity_id) || null}
+                                onChange={(record) => updateItemTag(idx, "activity_id", record ? Number(record.id) : null)}
+                                placeholder="—"
+                                compact
+                                allowCreate={false}
+                              />
+                            </div>
                           </div>
                         )}
                       </Fragment>
