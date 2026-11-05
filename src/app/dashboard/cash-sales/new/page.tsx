@@ -10,6 +10,8 @@ import LineCalcInput from "@/components/LineCalcInput"
 import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { usePlan } from "@/contexts/PlanContext"
+import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 
 function NewCashSalePageContent() {
   const router = useRouter()
@@ -36,6 +38,14 @@ function NewCashSalePageContent() {
   const [bankAccountId, setBankAccountId] = useState<number | null>(null)
 
   const [items, setItems] = useState<any[]>([])
+  // Optional tags (Trading / Service companies with the "analytic_tags" feature)
+  const { hasFeature } = usePlan()
+  const [businessType, setBusinessType] = useState("")
+  const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
+  const [locations, setLocations] = useState<any[]>([])
+  const [activities, setActivities] = useState<any[]>([])
+  const tagMode = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
+  const tagLabels = applyTagNames(getLabelSet(businessType as BusinessType), tagNames.location, tagNames.activity)
   const [stockErrors, setStockErrors] = useState<Record<number, string>>({})
 
   const [saving, setSaving] = useState(false)
@@ -58,6 +68,16 @@ function NewCashSalePageContent() {
       const cid = ctxCompanyId || (user?.app_metadata as any)?.company_id
       if (!cid) return
       setCompanyId(cid)
+      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
+        .then(({ data }) => {
+          if (!data) return
+          setBusinessType((data as any).business_type || "")
+          setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
+        })
+      supabase.from("locations").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setLocations(r.data))
+      supabase.from("activities").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setActivities(r.data))
       const { data: banks } = await supabase
         .from("bank_accounts")
         .select("id, bank_name, account_number")
@@ -137,6 +157,8 @@ function NewCashSalePageContent() {
               // so add it back to show what will actually be available once this edit reverses it
               available: prod ? Number(prod.qty_on_hand || 0) + Number(item.qty || 0) : undefined,
               unit: prod?.unit || "PCS",
+              location_id: item.location_id || null,
+              activity_id: item.activity_id || null,
             }
           }))
         }
@@ -156,6 +178,19 @@ function NewCashSalePageContent() {
     setStockErrors(errors)
   }, [items])
 
+  // Optional tags: fill the customer's default Location / Activity on lines that have none yet
+  const applyCustomerTags = (c: any) => {
+    if (!tagMode || !c) return
+    const loc = c.default_location_id ?? null
+    const act = c.default_activity_id ?? null
+    if (loc === null && act === null) return
+    setItems(prev => prev.map((it: any) => ({ ...it, location_id: it.location_id ?? loc, activity_id: it.activity_id ?? act })))
+  }
+
+  const updateItemTag = (idx: number, field: "location_id" | "activity_id", value: number | null) => {
+    setItems(prev => prev.map((it: any, i: number) => (i === idx ? { ...it, [field]: value } : it)))
+  }
+
   const addProductItem = (prod: any) => {
     setItems([...items, {
       product_id: prod.id,
@@ -165,6 +200,8 @@ function NewCashSalePageContent() {
       total: 0,
       available: prod.qty_on_hand || 0,
       unit: prod.unit || "PCS",
+      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
+      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
     }])
   }
 
@@ -177,6 +214,8 @@ function NewCashSalePageContent() {
       total: 0,
       available: undefined,
       unit: "",
+      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
+      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
     }])
   }
 
@@ -224,6 +263,8 @@ function NewCashSalePageContent() {
         description: i.description,
         qty: i.qty,
         unit_price: i.unit_price,
+        location_id: tagMode ? (i.location_id || null) : null,
+        activity_id: tagMode ? (i.activity_id || null) : null,
       }))
       let rpcResult
       if (isEditMode) {
@@ -344,7 +385,7 @@ function NewCashSalePageContent() {
                 entityType="customer"
                 value={selectedCustomer}
                 onChange={(record: any) => {
-                  if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record) }
+                  if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record); applyCustomerTags(record) }
                   else { setCustomerId(null); setSelectedCustomer(null) }
                 }}
                 label=""
@@ -415,6 +456,32 @@ function NewCashSalePageContent() {
                     <button className="cs-remove" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }} onClick={() => removeItem(idx)}><Trash2 size={14} /></button>
                   </div>
                   {stockErrors[idx] && <div style={{ fontSize: 11, color: "#EF4444", marginTop: -4, marginBottom: 8 }}>{stockErrors[idx]}</div>}
+                  {tagMode && (
+                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "0 4px 8px 4px" }}>
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.location}</span>
+                      <div style={{ flex: "1 1 140px", maxWidth: 230, minWidth: 130 }}>
+                        <EntityPicker
+                          entityType="location"
+                          value={locations.find((l: any) => l.id == item.location_id) || null}
+                          onChange={(record) => updateItemTag(idx, "location_id", record ? Number(record.id) : null)}
+                          placeholder="—"
+                          compact
+                          allowCreate={false}
+                        />
+                      </div>
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.activity}</span>
+                      <div style={{ flex: "1 1 140px", maxWidth: 230, minWidth: 130 }}>
+                        <EntityPicker
+                          entityType="activity"
+                          value={activities.find((a: any) => a.id == item.activity_id) || null}
+                          onChange={(record) => updateItemTag(idx, "activity_id", record ? Number(record.id) : null)}
+                          placeholder="—"
+                          compact
+                          allowCreate={false}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
