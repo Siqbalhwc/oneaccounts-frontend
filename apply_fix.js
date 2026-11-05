@@ -1,4 +1,4 @@
-// OneAccounts - Stage 2C-3 patch (optional Location / Activity tags on the Cash Sale form)
+// OneAccounts - Stage 2D patch (Profit & Loss by Location / Activity)
 // Run from the frontend folder:   node apply_fix.js
 // Safe: every edit is checked first. If ANY anchor is not found exactly as expected,
 // NOTHING is written and you are told which one failed.
@@ -9,128 +9,250 @@ const edits = []           // { file, find, replace, count }
 const newFiles = []        // { file, content }
 const E = (file, find, replace, count = 1) => edits.push({ file, find, replace, count })
 
-const CS = 'src/app/dashboard/cash-sales/new/page.tsx'
-E(CS,
-`import CurrencyTag from "@/components/CurrencyTag"`,
+// ------------------------------------------------------------ API route: pass the new filters
+const AR = 'src/app/api/profit-loss/route.ts'
+E(AR,
+`  const projectId = searchParams.get('projectId')
+`,
+`  const projectId = searchParams.get('projectId')
+  const locationId = searchParams.get('locationId')
+  const activityId = searchParams.get('activityId')
+`)
+E(AR,
+`    p_project_id: projectId ? Number(projectId) : null,
+  })`,
+`    p_project_id: projectId ? Number(projectId) : null,
+    p_location_id: locationId ? Number(locationId) : null,
+    p_activity_id: activityId ? Number(activityId) : null,
+  })`)
+
+// ------------------------------------------------------------ PDF: show the filter under the period
+const PF = 'src/lib/pdf/profitLossPDF.ts'
+E(PF,
+`  mode: "overall" | "compare"
+`,
+`  mode: "overall" | "compare"
+  filterLabel?: string
+`)
+E(PF,
+`  doc.text(\`From: \${data.startDate}  To: \${data.endDate}\`, PW - MR, LOGO_Y + 16, { align: "right" })
+`,
+`  doc.text(\`From: \${data.startDate}  To: \${data.endDate}\`, PW - MR, LOGO_Y + 16, { align: "right" })
+  if (data.filterLabel) {
+    doc.text(data.filterLabel, PW - MR, LOGO_Y + 20, { align: "right" })
+  }
+`)
+
+// ------------------------------------------------------------ Profit & Loss page
+const PP = 'src/app/dashboard/reports/profit-loss/page.tsx'
+E(PP,
+`import CurrencyTag from "@/components/CurrencyTag"
+`,
 `import CurrencyTag from "@/components/CurrencyTag"
 import { usePlan } from "@/contexts/PlanContext"
-import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"`)
-E(CS,
-`  const [items, setItems] = useState<any[]>([])
+import { applyTagNames, getLabelSet, simplePlural, type BusinessType } from "@/lib/labels"
+`)
+E(PP,
+`  const [projects, setProjects] = useState<any[]>([])
 `,
-`  const [items, setItems] = useState<any[]>([])
+`  const [projectsRaw, setProjects] = useState<any[]>([])
   // Optional tags (Trading / Service companies with the "analytic_tags" feature)
   const { hasFeature } = usePlan()
-  const [businessType, setBusinessType] = useState("")
+  const [tagBusinessType, setTagBusinessType] = useState("")
   const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
-  const [locations, setLocations] = useState<any[]>([])
-  const [activities, setActivities] = useState<any[]>([])
-  const tagMode = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
-  const tagLabels = applyTagNames(getLabelSet(businessType as BusinessType), tagNames.location, tagNames.activity)
+  const [tagLocations, setTagLocations] = useState<any[]>([])
+  const [tagActivities, setTagActivities] = useState<any[]>([])
+  const [selectedLocationId, setSelectedLocationId] = useState("")
+  const [selectedActivityId, setSelectedActivityId] = useState("")
+  const [compareBy, setCompareBy] = useState<"location" | "activity">("location")
+  const tagMode = hasFeature("analytic_tags") && tagBusinessType !== "" && tagBusinessType !== "ngo" && tagBusinessType !== "construction"
+  const tagLabels = applyTagNames(getLabelSet(tagBusinessType as BusinessType), tagNames.location, tagNames.activity)
+  // In tag mode the comparison columns are the Locations (or Activities) instead of Projects
+  const projects = tagMode ? (compareBy === "activity" ? tagActivities : tagLocations) : projectsRaw
 `)
-E(CS,
-`      setCompanyId(cid)
+E(PP,
+`      if (selectedProjectId) url += \`&projectId=\${encodeURIComponent(selectedProjectId)}\`
 `,
-`      setCompanyId(cid)
-      supabase.from("companies").select("business_type, location_label, activity_label").eq("id", cid).single()
-        .then(({ data }) => {
-          if (!data) return
-          setBusinessType((data as any).business_type || "")
-          setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
+`      if (selectedProjectId) url += \`&projectId=\${encodeURIComponent(selectedProjectId)}\`
+      if (tagMode && !compareMode) {
+        if (selectedLocationId) url += \`&locationId=\${encodeURIComponent(selectedLocationId)}\`
+        if (selectedActivityId) url += \`&activityId=\${encodeURIComponent(selectedActivityId)}\`
+      }
+`)
+E(PP,
+`  }, [startDate, endDate, selectedProjectId])`,
+`  }, [startDate, endDate, selectedProjectId, selectedLocationId, selectedActivityId, tagMode && compareMode, tagMode])`)
+E(PP,
+`  const revenueAccounts = accounts.filter(a => a.type === "Revenue")
+`,
+`  // Names + lists for the optional Location / Activity filters
+  useEffect(() => {
+    if (!ctxCompanyId) return
+    supabase.from("companies").select("business_type, location_label, activity_label").eq("id", ctxCompanyId).single()
+      .then(({ data }) => {
+        if (!data) return
+        setTagBusinessType((data as any).business_type || "")
+        setTagNames({ location: (data as any).location_label || "", activity: (data as any).activity_label || "" })
+      })
+    supabase.from("locations").select("id, name").eq("company_id", ctxCompanyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setTagLocations(r.data))
+    supabase.from("activities").select("id, name").eq("company_id", ctxCompanyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setTagActivities(r.data))
+  }, [ctxCompanyId])
+
+  const tagFilterLabel = tagMode && !compareMode
+    ? [
+        selectedLocationId ? \`\${tagLabels.location}: \${tagLocations.find(l => String(l.id) === selectedLocationId)?.name || ""}\` : "",
+        selectedActivityId ? \`\${tagLabels.activity}: \${tagActivities.find(a => String(a.id) === selectedActivityId)?.name || ""}\` : "",
+      ].filter(Boolean).join("   |   ")
+    : ""
+
+  const revenueAccounts = accounts.filter(a => a.type === "Revenue")
+`)
+// comparison by Location / Activity: totals come from the database (one call per tag, no row limit)
+E(PP,
+`      const { data: lines, error } = await supabase
+        .from("journal_lines")`,
+`      if (tagMode) {
+        const dimParam = compareBy === "activity" ? "activityId" : "locationId"
+        const perTag = await Promise.all(projects.map(async (p: any) => {
+          try {
+            const res = await fetch(\`/api/profit-loss?startDate=\${encodeURIComponent(startDate)}&endDate=\${encodeURIComponent(endDate)}&\${dimParam}=\${p.id}\`)
+            return res.ok ? await res.json() : []
+          } catch { return [] }
+        }))
+        const byAccount: Record<number, Record<string, number>> = {}
+        perTag.forEach((rowsForTag: any[], i: number) => {
+          const tagId = String(projects[i].id)
+          ;(rowsForTag || []).forEach((r: any) => {
+            if (!byAccount[r.account_id]) byAccount[r.account_id] = {}
+            byAccount[r.account_id][tagId] = Number(r.net) || 0
+          })
         })
-      supabase.from("locations").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
-        .then(r => r.data && setLocations(r.data))
-      supabase.from("activities").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
-        .then(r => r.data && setActivities(r.data))
-`)
-// editing a sale loads its saved tags
-E(CS,
-`              unit: prod?.unit || "PCS",
-            }`,
-`              unit: prod?.unit || "PCS",
-              location_id: item.location_id || null,
-              activity_id: item.activity_id || null,
-            }`)
-// helpers + new lines start with the customer's default tags
-E(CS,
-`  const addProductItem = (prod: any) => {
-`,
-`  // Optional tags: fill the customer's default Location / Activity on lines that have none yet
-  const applyCustomerTags = (c: any) => {
-    if (!tagMode || !c) return
-    const loc = c.default_location_id ?? null
-    const act = c.default_activity_id ?? null
-    if (loc === null && act === null) return
-    setItems(prev => prev.map((it: any) => ({ ...it, location_id: it.location_id ?? loc, activity_id: it.activity_id ?? act })))
-  }
+        const tagRows = accounts
+          .filter(a => a.type === "Revenue" || a.type === "Expense")
+          .map(a => {
+            const displayTotal = Math.abs(a.balance || 0)
+            const tagAmounts: Record<string, number> = {}
+            let allocatedTotal = 0
+            projects.forEach((p: any) => {
+              const displayAmt = Math.abs(byAccount[a.id]?.[String(p.id)] || 0)
+              tagAmounts[p.id] = displayAmt
+              allocatedTotal += displayAmt
+            })
+            return {
+              id: a.id,
+              code: a.code,
+              name: a.name,
+              type: a.type,
+              category: getCategory(a),
+              total: displayTotal,
+              projectAmounts: tagAmounts,
+              unallocated: Math.max(0, displayTotal - allocatedTotal),
+            }
+          })
+        setCompareRows(tagRows)
+        setCompareLoading(false)
+        return
+      }
 
-  const updateItemTag = (idx: number, field: "location_id" | "activity_id", value: number | null) => {
-    setItems(prev => prev.map((it: any, i: number) => (i === idx ? { ...it, [field]: value } : it)))
-  }
-
-  const addProductItem = (prod: any) => {
-`)
-E(CS,
-`      available: prod.qty_on_hand || 0,
-      unit: prod.unit || "PCS",
-    }])`,
-`      available: prod.qty_on_hand || 0,
-      unit: prod.unit || "PCS",
-      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
-      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
-    }])`)
-E(CS,
-`      available: undefined,
-      unit: "",
-    }])`,
-`      available: undefined,
-      unit: "",
-      location_id: tagMode ? (selectedCustomer?.default_location_id ?? null) : null,
-      activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
-    }])`)
-// posting sends the tags (create and update)
-E(CS,
-`        unit_price: i.unit_price,
-      }))`,
-`        unit_price: i.unit_price,
-        location_id: tagMode ? (i.location_id || null) : null,
-        activity_id: tagMode ? (i.activity_id || null) : null,
-      }))`)
-E(CS,
-`if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record) }`,
-`if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record); applyCustomerTags(record) }`)
-// the small Location / Activity row under every line
-E(CS,
-`                  {stockErrors[idx] && <div style={{ fontSize: 11, color: "#EF4444", marginTop: -4, marginBottom: 8 }}>{stockErrors[idx]}</div>}
+      const { data: lines, error } = await supabase
+        .from("journal_lines")`)
+E(PP,
+`  }, [compareMode, accounts, projects, startDate, endDate])`,
+`  }, [compareMode, accounts, projects, startDate, endDate, tagMode, compareBy])`)
+// drill-down to the ledger has no Location / Activity filter, so it is switched off while one is on
+E(PP,
+`  const navigateToTrialBalance = (type: string, category?: string) => {
 `,
-`                  {stockErrors[idx] && <div style={{ fontSize: 11, color: "#EF4444", marginTop: -4, marginBottom: 8 }}>{stockErrors[idx]}</div>}
-                  {tagMode && (
-                    <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "0 4px 8px 4px" }}>
-                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.location}</span>
-                      <div style={{ flex: "1 1 140px", maxWidth: 230, minWidth: 130 }}>
-                        <EntityPicker
-                          entityType="location"
-                          value={locations.find((l: any) => l.id == item.location_id) || null}
-                          onChange={(record) => updateItemTag(idx, "location_id", record ? Number(record.id) : null)}
-                          placeholder="—"
-                          compact
-                          allowCreate={false}
-                        />
-                      </div>
-                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.activity}</span>
-                      <div style={{ flex: "1 1 140px", maxWidth: 230, minWidth: 130 }}>
-                        <EntityPicker
-                          entityType="activity"
-                          value={activities.find((a: any) => a.id == item.activity_id) || null}
-                          onChange={(record) => updateItemTag(idx, "activity_id", record ? Number(record.id) : null)}
-                          placeholder="—"
-                          compact
-                          allowCreate={false}
-                        />
-                      </div>
-                    </div>
-                  )}
+`  const navigateToTrialBalance = (type: string, category?: string) => {
+    if (tagMode && (selectedLocationId || selectedActivityId)) return
 `)
+E(PP,
+`  const openTrialForAccount = (account: any) => {
+`,
+`  const openTrialForAccount = (account: any) => {
+    if (tagMode && (selectedLocationId || selectedActivityId)) return
+`)
+// filter bar
+E(PP,
+`        <select className="project-select" style={{ width: 180 }} value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>
+          <option value="">All Projects</option>
+          {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>`,
+`        {!tagMode && (
+          <select className="project-select" style={{ width: 180 }} value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>
+            <option value="">All Projects</option>
+            {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
+        {tagMode && !compareMode && (
+          <>
+            <select className="project-select" style={{ width: 170 }} value={selectedLocationId} onChange={e => setSelectedLocationId(e.target.value)}>
+              <option value="">All {simplePlural(tagLabels.location)}</option>
+              {tagLocations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+            <select className="project-select" style={{ width: 170 }} value={selectedActivityId} onChange={e => setSelectedActivityId(e.target.value)}>
+              <option value="">All {simplePlural(tagLabels.activity)}</option>
+              {tagActivities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </>
+        )}`)
+E(PP,
+`          Compare Projects
+        </label>`,
+`          {tagMode ? "Compare by" : "Compare Projects"}
+        </label>
+        {tagMode && compareMode && (
+          <select className="project-select" style={{ width: 150 }} value={compareBy} onChange={e => setCompareBy(e.target.value as "location" | "activity")}>
+            <option value="location">{tagLabels.location}</option>
+            <option value="activity">{tagLabels.activity}</option>
+          </select>
+        )}`)
+E(PP,
+`          <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
+        </div>
+      </div>
+`,
+`          <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
+        </div>
+      </div>
+      {tagFilterLabel && (
+        <div style={{ fontSize: 11, color: "var(--text-muted)", margin: "6px 0 10px" }}>
+          Showing only: {tagFilterLabel}. Click-through to the ledger is switched off while a filter is on.
+        </div>
+      )}
+`)
+// compare-view texts
+E(PP,
+`>Loading project comparison…</div>`,
+`>{tagMode ? "Loading comparison…" : "Loading project comparison…"}</div>`)
+E(PP,
+`>No projects found. Please create projects first.</div>`,
+`>{tagMode ? \`No \${simplePlural(compareBy === "activity" ? tagLabels.activity : tagLabels.location).toLowerCase()} found. Add them from the sidebar first.\` : "No projects found. Please create projects first."}</div>`)
+E(PP,
+`Tag invoices, bills, or journal entries with a project to see data here.`,
+`{tagMode ? "Tag invoice, bill or cash sale lines to see data here." : "Tag invoices, bills, or journal entries with a project to see data here."}`)
+// exports show the filter
+E(PP,
+`        mode: "overall" as const,
+`,
+`        mode: "overall" as const,
+        filterLabel: tagFilterLabel,
+`)
+E(PP,
+`        mode: "compare" as const,
+`,
+`        mode: "compare" as const,
+        filterLabel: tagMode ? \`By \${compareBy === "activity" ? tagLabels.activity : tagLabels.location}\` : "",
+`)
+E(PP,
+`        [period],
+        [""],
+        ["Account", "Amount (PKR)"],`,
+`        [period + (tagFilterLabel ? "   |   " + tagFilterLabel : "")],
+        [""],
+        ["Account", "Amount (PKR)"],`)
 
 // ================================================================= engine
 const root = process.cwd()

@@ -38,6 +38,8 @@ export async function GET(request: NextRequest) {
   const startDate = searchParams.get('startDate')
   const endDate   = searchParams.get('endDate')
   const projectId = searchParams.get('projectId')
+  const locationId = searchParams.get('locationId')
+  const activityId = searchParams.get('activityId')
 
   if (!startDate || !endDate) {
     return NextResponse.json({ error: 'Missing startDate or endDate' }, { status: 400 })
@@ -48,6 +50,8 @@ export async function GET(request: NextRequest) {
     p_start_date: startDate,
     p_end_date: endDate,
     p_project_id: projectId ? Number(projectId) : null,
+    p_location_id: locationId ? Number(locationId) : null,
+    p_activity_id: activityId ? Number(activityId) : null,
   })
 
   if (rpcErr) return NextResponse.json({ error: rpcErr.message }, { status: 500 })

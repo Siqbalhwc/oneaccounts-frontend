@@ -59,6 +59,7 @@ export interface ProfitLossPDFData {
   startDate: string
   endDate: string
   mode: "overall" | "compare"
+  filterLabel?: string
 
   // Overall mode
   revenueAccounts?: PnLAccount[]
@@ -131,6 +132,9 @@ export async function generateProfitLossPDF(data: ProfitLossPDFData): Promise<js
   doc.setFontSize(8)
   doc.setTextColor(...MUTED)
   doc.text(`From: ${data.startDate}  To: ${data.endDate}`, PW - MR, LOGO_Y + 16, { align: "right" })
+  if (data.filterLabel) {
+    doc.text(data.filterLabel, PW - MR, LOGO_Y + 20, { align: "right" })
+  }
 
   const HEADER_H = Math.max(LOGO_Y + LOGO_SIZE + 4, contactBottomY(LOGO_Y, data))
   doc.setDrawColor(...NAVY)
