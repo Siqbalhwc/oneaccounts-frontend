@@ -16,7 +16,7 @@ const FEATURE_CODES = [
   "invoice_automation","profit_allocation","inventory","investors",
   "balance_sheet","whatsapp_invoice","payment_reminders",
   "csv_import_export","email_reports","purchase_orders","tax_management",
-  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags",
+  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal",
 ]
 const FEATURE_LABELS: Record<string, string> = {
   asset_management: "Fixed Asset Management",   // ← added
@@ -28,6 +28,7 @@ const FEATURE_LABELS: Record<string, string> = {
   secure_share_links: "Secure Share Links (old numbered links stop working)",
   recurring_billing: "Recurring Billing (invoices prepared on schedule)",
   analytic_tags: "Location & Activity Tags (optional, for reports)",
+  group_portal: "Group Portal (combined reports for several companies)",
 }
 const ADDON_FEATURES = ["whatsapp_invoice", "inventory", "purchase_orders"]
 const ADDON_LABELS: Record<string, string> = {

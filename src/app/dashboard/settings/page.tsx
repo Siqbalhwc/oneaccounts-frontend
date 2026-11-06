@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Settings, ArrowRight, Users } from "lucide-react"
+import { Settings, ArrowRight, Users, Link2 } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 
 export default function SettingsHubPage() {
@@ -24,6 +24,15 @@ export default function SettingsHubPage() {
       color: "#10B981",
     },
     // Tax Settings card – only shown when tax_management is enabled
+    ...(hasFeature("group_portal")
+      ? [{
+          title: "Group Access",
+          desc: "Let a Group owner view this company's reports together with others (read-only)",
+          icon: <Link2 size={22} />,
+          href: "/dashboard/settings/group-access",
+          color: "#8B5CF6",
+        }]
+      : []),
     ...(hasFeature("tax_management")
       ? [
           {

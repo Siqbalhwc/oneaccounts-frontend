@@ -47,6 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         fontFamily: "'Inter', sans-serif",
       }}>
         <span style={{ fontWeight: 700, fontSize: 14 }}>🛡️ Admin Panel</span>
+        <Link href="/admin/groups" style={{ color: '#94A3B8', fontSize: 13, textDecoration: 'none' }}>Groups</Link>
         <Link
           href="/dashboard"
           style={{

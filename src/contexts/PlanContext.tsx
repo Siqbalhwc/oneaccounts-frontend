@@ -22,6 +22,7 @@ const FEATURE_CODES = [
   "secure_share_links",
   "recurring_billing",
   "analytic_tags",
+  "group_portal",
 ]
 
 interface PlanContextType {
