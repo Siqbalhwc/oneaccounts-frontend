@@ -72,6 +72,13 @@ export interface ReceiptPDFData {
 
   status?:         string
   journalLines:    ReceiptJournalLine[]     // ✅ used for the main table
+
+  // Account balance summary (as at issue) - printed on PDF / shared link only
+  balanceSummary?: {
+    opening:  number   // receivable balance before this receipt
+    current:  number   // amount THIS receipt reduced receivable by
+    total:    number   // receivable balance remaining after this receipt
+  } | null
 }
 
 export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
@@ -335,6 +342,39 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   doc.text("Total Received", totalX + 2, Y + 2 + TOTAL_H / 2 + 0.2)
   doc.text(pkr(data.amount), PW - MR - 2, Y + 2 + TOTAL_H / 2 + 0.2, { align: "right" })
   Y += TOTAL_H + 10
+
+  // ── ACCOUNT BALANCE SUMMARY (as at issue) - PDF / shared link only ──
+  if (data.balanceSummary) {
+    const bs = data.balanceSummary
+    const money = (n: number) => (n < 0 ? "(" + num(Math.abs(n)) + ")" : num(n))
+    const boxH = 24
+    if (Y + boxH > PH - 20) { doc.addPage(); Y = 20 }
+    const valX = PW - MR
+    const bx = valX - 80
+    const bw = 80
+    const tx = bx + 3
+    const vx = valX - 3
+    filledRect(doc, bx, Y - 4, bw, boxH, ROW_ALT)
+    doc.setDrawColor(...BORDER)
+    doc.setLineWidth(0.3)
+    doc.rect(bx, Y - 4, bw, boxH, "S")
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(...MUTED)
+    doc.text("Opening Balance", tx, Y + 1)
+    doc.text("Current Receipt", tx, Y + 7)
+    doc.setTextColor(...DARK)
+    doc.text(money(bs.opening), vx, Y + 1, { align: "right" })
+    doc.setTextColor(16, 185, 129)
+    doc.text("- " + num(bs.current), vx, Y + 7, { align: "right" })
+    doc.setDrawColor(...BORDER)
+    doc.line(bx + 3, Y + 10, valX - 3, Y + 10)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(...NAVY)
+    doc.text("Remaining Balance", tx, Y + 16)
+    doc.text(bs.total < 0 ? "(" + pkr(Math.abs(bs.total)) + ")" : pkr(bs.total), vx, Y + 16, { align: "right" })
+    Y += boxH + 4
+  }
 
   // ── FOOTER ───────────────────────────────────────────────────────
   doc.setDrawColor(...BORDER)

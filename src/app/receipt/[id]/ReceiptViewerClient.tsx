@@ -77,6 +77,30 @@ export default function ReceiptViewerClient({ id }: { id: string }) {
           </div>
         </div>
 
+        {data.balance_summary && (() => {
+          const bs = data.balance_summary
+          const money = (n: number) => n < 0 ? "(" + fmtMoney(Math.abs(Number(n))) + ")" : fmtMoney(Number(n))
+          const moneyPkr = (n: number) => "PKR " + money(n)
+          return (
+            <div style={{ background: "white", borderRadius: 16, padding: "18px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
+              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 12 }}>Account Summary</div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 7, fontSize: 13 }}>
+                <span style={{ color: "#64748b" }}>Opening Balance</span>
+                <span style={{ fontWeight: 600, color: "#0f172a" }}>{money(bs.opening_balance)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 7, fontSize: 13 }}>
+                <span style={{ color: "#64748b" }}>Current Receipt</span>
+                <span style={{ fontWeight: 600, color: "#10b981" }}>- {money(bs.document_amount)}</span>
+              </div>
+              <div style={{ height: 1, background: "#f1f5f9", margin: "8px 0" }} />
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15 }}>
+                <span style={{ color: "#64748b", fontWeight: 700 }}>Remaining Balance</span>
+                <span style={{ fontWeight: 800, color: "#1740c8" }}>{moneyPkr(bs.total)}</span>
+              </div>
+            </div>
+          )
+        })()}
+
         {receipt.notes && (
           <div style={{ background: "white", borderRadius: 16, padding: "20px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
             <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 8 }}>Notes</div>

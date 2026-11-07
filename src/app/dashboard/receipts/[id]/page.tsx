@@ -160,7 +160,26 @@ export default function ReceiptDetailPage() {
   const handlePDF = async () => {
     if (!receipt) return
 
+    // Account balance summary (as at issue) - null if unavailable, PDF simply hides it
+    let balanceSummary: { opening: number; current: number; total: number } | null = null
+    try {
+      const { data: bsum } = await supabase.rpc("get_receipt_balance_summary", {
+        p_company_id: (receipt as any).company_id,
+        p_receipt_id: Number(receipt.id),
+      })
+      if (bsum) {
+        balanceSummary = {
+          opening: Number(bsum.opening_balance),
+          current: Number(bsum.document_amount),
+          total:   Number(bsum.total),
+        }
+      }
+    } catch {
+      balanceSummary = null
+    }
+
     const pdfData: any = {
+      balanceSummary,
       companyName:    companyName || "OneAccounts",
       companyAddress: "",
       companyPhone:   "",
