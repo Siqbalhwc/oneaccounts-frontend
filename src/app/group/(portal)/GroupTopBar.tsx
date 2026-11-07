@@ -1,28 +1,28 @@
 "use client"
 
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 
 export default function GroupTopBar({ groupName }: { groupName: string }) {
   const supabase = createClient()
+  const pathname = usePathname()
   const signOut = async () => {
     await supabase.auth.signOut()
     window.location.href = "/group/login"
   }
   return (
-    <div style={{
-      background: "var(--topbar-bg)", borderBottom: "1px solid var(--topbar-border)",
-      padding: "0 20px", height: 52, display: "flex", alignItems: "center",
-      justifyContent: "space-between",
-    }}>
-      <div style={{ fontWeight: 800, fontSize: 15, color: "var(--text)" }}>
-        Group Portal <span style={{ fontWeight: 500, color: "var(--text-muted)" }}>- {groupName}</span>
+    <div className="gp-topbar">
+      <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+        <div style={{ fontWeight: 800, fontSize: 15 }}>
+          Group Portal <span style={{ fontWeight: 500, opacity: 0.8 }}>- {groupName}</span>
+        </div>
+        <nav style={{ display: "flex", gap: 6 }}>
+          <Link href="/group" className={pathname === "/group" ? "active" : ""}>Dashboard</Link>
+          <Link href="/group/companies" className={pathname === "/group/companies" ? "active" : ""}>Companies</Link>
+        </nav>
       </div>
-      <button onClick={signOut} style={{
-        border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)",
-        borderRadius: 8, padding: "6px 12px", fontSize: 13, cursor: "pointer",
-      }}>
-        Sign out
-      </button>
+      <button onClick={signOut} className="gp-btn gp-btn-secondary gp-btn-sm">Sign out</button>
     </div>
   )
 }
