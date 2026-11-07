@@ -4,13 +4,13 @@ import { fmtQty } from "@/lib/format-number"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import { useEffect, useState } from "react"
 
-export default function InvoiceViewerClient({ id }: { id: string }) {
+export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl?: string }) {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
 
   useEffect(() => {
-    fetch(`/api/public/invoice?id=${id}`)
+    fetch(apiUrl ?? `/api/public/invoice?id=${id}`)
       .then(r => r.json())
       .then(d => {
         if (d.error) setError(d.error)
@@ -18,7 +18,7 @@ export default function InvoiceViewerClient({ id }: { id: string }) {
         setLoading(false)
       })
       .catch(() => { setError("Failed to load invoice"); setLoading(false) })
-  }, [id])
+  }, [id, apiUrl])
 
   if (loading) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc", fontFamily: "Inter, sans-serif" }}>
