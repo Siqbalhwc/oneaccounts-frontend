@@ -13,6 +13,8 @@ const ACTION_TEXT: Record<string, string> = {
   disconnected_by_company: "Disconnected by this company",
   disconnected_by_owner: "Removed by the group owner",
   view_dashboard: "The Group portal viewed the dashboard",
+  view_profit_loss: "The Group portal viewed the Profit & Loss",
+  view_balance_sheet: "The Group portal viewed the Balance Sheet",
 }
 
 export default function GroupAccessPage() {

@@ -2,7 +2,15 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { LayoutDashboard, TrendingUp, Scale, Building2, LogOut, Network } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+
+const NAV = [
+  { href: "/group", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/group/profit-loss", label: "Profit & Loss", Icon: TrendingUp },
+  { href: "/group/balance-sheet", label: "Balance Sheet", Icon: Scale },
+  { href: "/group/companies", label: "Companies", Icon: Building2 },
+]
 
 export default function GroupTopBar({ groupName }: { groupName: string }) {
   const supabase = createClient()
@@ -14,15 +22,17 @@ export default function GroupTopBar({ groupName }: { groupName: string }) {
   return (
     <div className="gp-topbar">
       <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-        <div style={{ fontWeight: 800, fontSize: 15 }}>
-          Group Portal <span style={{ fontWeight: 500, opacity: 0.8 }}>- {groupName}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: 15 }}>
+          <span className="gp-brand"><Network size={17} /></span>
+          <span>{groupName}<span style={{ fontWeight: 500, opacity: 0.75 }}> &middot; Group Portal</span></span>
         </div>
-        <nav style={{ display: "flex", gap: 6 }}>
-          <Link href="/group" className={pathname === "/group" ? "active" : ""}>Dashboard</Link>
-          <Link href="/group/companies" className={pathname === "/group/companies" ? "active" : ""}>Companies</Link>
+        <nav style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+          {NAV.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} className={pathname === href ? "active" : ""}><Icon size={15} />{label}</Link>
+          ))}
         </nav>
       </div>
-      <button onClick={signOut} className="gp-btn gp-btn-secondary gp-btn-sm">Sign out</button>
+      <button onClick={signOut} className="gp-btn gp-btn-secondary gp-btn-sm"><LogOut size={14} /> Sign out</button>
     </div>
   )
 }
