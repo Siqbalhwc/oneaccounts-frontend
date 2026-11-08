@@ -1,88 +1,24 @@
-// GROUP PORTAL G2 - small edits to 4 existing files.
-// Safe: checks every anchor FIRST; if anything does not match, NOTHING is changed.
-// Makes a .bak_g2 copy of each file. Running it twice is harmless.
-const fs = require('fs')
-const path = require('path')
-
-const root = process.cwd()
-const edits = [
-  {
-    file: 'src/contexts/PlanContext.tsx',
-    already: '"group_portal"',
-    apply: (s) => {
-      const re = /(\n\s*"analytic_tags",)(\s*\n\])/
-      if (!re.test(s)) return null
-      return s.replace(re, '$1\n  "group_portal",$2')
-    },
-  },
-  {
-    file: 'src/app/admin/page.tsx',
-    already: 'group_portal',
-    apply: (s) => {
-      const re1 = /"recurring_billing","analytic_tags",/
-      const re2 = /(\n\s*analytic_tags: "[^\n]*",)/
-      if (!re1.test(s) || !re2.test(s)) return null
-      s = s.replace(re1, '"recurring_billing","analytic_tags","group_portal",')
-      s = s.replace(re2, '$1\n  group_portal: "Group Portal (combined reports for several companies)",')
-      return s
-    },
-  },
-  {
-    file: 'src/app/admin/layout.tsx',
-    already: '/admin/groups',
-    apply: (s) => {
-      const re = /<Link\s+href="\/dashboard"/
-      if (!re.test(s)) return null
-      return s.replace(
-        re,
-        '<Link href="/admin/groups" style={{ color: \'#94A3B8\', fontSize: 13, textDecoration: \'none\' }}>Groups</Link>\n        <Link\n          href="/dashboard"'
-      )
-    },
-  },
-  {
-    file: 'src/app/dashboard/settings/page.tsx',
-    already: '/dashboard/settings/group-access',
-    apply: (s) => {
-      const reImport = /import \{ Settings, ArrowRight, Users \} from "lucide-react"/
-      const reCard = /^(\s*)\.\.\.\(hasFeature\("tax_management"\)/m
-      if (!reImport.test(s) || !reCard.test(s)) return null
-      s = s.replace(reImport, 'import { Settings, ArrowRight, Users, Link2 } from "lucide-react"')
-      s = s.replace(reCard, (m, indent) =>
-        indent + '...(hasFeature("group_portal")\n' +
-        indent + '  ? [{\n' +
-        indent + '      title: "Group Access",\n' +
-        indent + '      desc: "Let a Group owner view this company\'s reports together with others (read-only)",\n' +
-        indent + '      icon: <Link2 size={22} />,\n' +
-        indent + '      href: "/dashboard/settings/group-access",\n' +
-        indent + '      color: "#8B5CF6",\n' +
-        indent + '    }]\n' +
-        indent + '  : []),\n' +
-        indent + '...(hasFeature("tax_management")'
-      )
-      return s
-    },
-  },
-]
-
-// Pass 1: check everything, change nothing
-const plan = []
-for (const e of edits) {
-  const p = path.join(root, e.file)
-  if (!fs.existsSync(p)) { console.error('MISSING FILE: ' + e.file + '  (run this from the frontend folder)'); process.exit(1) }
-  const raw = fs.readFileSync(p, 'utf8')
-  const crlf = raw.includes('\r\n')
-  const text = raw.replace(/\r\n/g, '\n')
-  if (text.includes(e.already)) { plan.push({ e, p, skip: true }); continue }
-  const out = e.apply(text)
-  if (out === null) { console.error('ANCHOR NOT FOUND in ' + e.file + ' - nothing was changed. Send this message to Claude.'); process.exit(1) }
-  plan.push({ e, p, out: crlf ? out.replace(/\n/g, '\r\n') : out })
+// ACCESS RIGHTS R1 - replaces src/contexts/RoleContext.tsx with a version that ALSO loads detailed rights.
+// SAFE: it first checks that your current file is the one this change was made for.
+// If your file is different in any way, NOTHING is changed (send me the message it prints).
+const fs = require('fs'), path = require('path')
+const file = path.join(process.cwd(), 'src', 'contexts', 'RoleContext.tsx')
+const accessFile = path.join(process.cwd(), 'src', 'lib', 'rights.ts')
+const EXPECTED = "\"use client\"\nimport { createContext, useContext, useEffect, useState, useRef } from \"react\"\nimport { createClient } from \"@/lib/supabase/client\"\n\ninterface RoleContextType {\n  role: string | null\n  loading: boolean\n}\n\nconst RoleContext = createContext<RoleContextType>({ role: null, loading: true })\n\nexport function RoleProvider({ children }: { children: React.ReactNode }) {\n  const [role, setRole] = useState<string | null>(null)\n  const [loading, setLoading] = useState(true)\n  const finishedRef = useRef(false)\n\n  useEffect(() => {\n    let cancelled = false\n    const finished = () => finishedRef.current\n\n    // Safety timer \u2013 if role still null after 5s, default to admin\n    const safetyTimer = setTimeout(() => {\n      if (!cancelled && !finished()) {\n        setRole(\"admin\")\n        setLoading(false)\n        finishedRef.current = true\n      }\n    }, 5000)\n\n    const fetchRole = async () => {\n      const supabase = createClient()\n\n      const { data: { user }, error: userError } = await supabase.auth.getUser()\n      if (cancelled || finished()) return\n      if (userError || !user) {\n        // No user \u2192 keep role null, but stop loading so pages won't hang\n        if (!finished()) {\n          setRole(\"admin\")    // default for unauthenticated/trial users\n          setLoading(false)\n          finishedRef.current = true\n        }\n        return\n      }\n\n      // \u2705 Fetch role from user_roles table ONLY \u2013 never from JWT metadata\n      const { data: roleData } = await supabase\n        .from(\"user_roles\")\n        .select(\"role\")\n        .eq(\"user_id\", user.id)\n        .eq(\"is_active\", true)\n        .maybeSingle()\n\n      if (!cancelled && !finished()) {\n        clearTimeout(safetyTimer)\n        setRole(roleData?.role || \"admin\")   // fallback for new users without a role row\n        setLoading(false)\n        finishedRef.current = true\n      }\n    }\n\n    fetchRole()\n    return () => {\n      cancelled = true\n      clearTimeout(safetyTimer)\n    }\n  }, [])\n\n  return (\n    <RoleContext.Provider value={{ role, loading }}>\n      {children}\n    </RoleContext.Provider>\n  )\n}\n\nexport function useRole() {\n  return useContext(RoleContext)\n}\n"
+const NEW_CONTENT = "\"use client\"\nimport { createContext, useContext, useEffect, useMemo, useState, useRef } from \"react\"\nimport { createClient } from \"@/lib/supabase/client\"\nimport { buildRights, can as canDo, RIGHTS_ENFORCED, type RightsSet, type Action } from \"@/lib/rights\"\n\ninterface RoleContextType {\n  role: string | null\n  loading: boolean\n  // R1: the user's detailed rights (View/Create/Edit/Delete per module). Loaded, but NOT enforced yet.\n  rights: RightsSet | null\n  can: (module: string, action?: Action) => boolean\n  canSeeCosts: () => boolean\n}\n\nconst RoleContext = createContext<RoleContextType>({\n  role: null,\n  loading: true,\n  rights: null,\n  can: () => true,\n  canSeeCosts: () => true,\n})\n\nexport function RoleProvider({ children }: { children: React.ReactNode }) {\n  const [role, setRole] = useState<string | null>(null)\n  const [loading, setLoading] = useState(true)\n  const [access, setAccess] = useState<{ role: string | null; user_permissions: any; role_permissions: any } | null>(null)\n  const finishedRef = useRef(false)\n\n  useEffect(() => {\n    let cancelled = false\n    const finished = () => finishedRef.current\n\n    // Safety timer - if role still null after 5s, default to admin\n    const safetyTimer = setTimeout(() => {\n      if (!cancelled && !finished()) {\n        setRole(\"admin\")\n        setLoading(false)\n        finishedRef.current = true\n      }\n    }, 5000)\n\n    const fetchRole = async () => {\n      const supabase = createClient()\n\n      const { data: { user }, error: userError } = await supabase.auth.getUser()\n      if (cancelled || finished()) return\n      if (userError || !user) {\n        // No user -> keep role null, but stop loading so pages won't hang\n        if (!finished()) {\n          setRole(\"admin\")    // default for unauthenticated/trial users\n          setLoading(false)\n          finishedRef.current = true\n        }\n        return\n      }\n\n      // Fetch role from user_roles table ONLY - never from JWT metadata\n      const { data: roleData } = await supabase\n        .from(\"user_roles\")\n        .select(\"role\")\n        .eq(\"user_id\", user.id)\n        .eq(\"is_active\", true)\n        .maybeSingle()\n\n      if (!cancelled && !finished()) {\n        clearTimeout(safetyTimer)\n        setRole(roleData?.role || \"admin\")   // fallback for new users without a role row\n        setLoading(false)\n        finishedRef.current = true\n      }\n    }\n\n    fetchRole()\n    return () => {\n      cancelled = true\n      clearTimeout(safetyTimer)\n    }\n  }, [])\n\n  // R1: load the detailed rights once the role is known. Completely separate from the role loading above:\n  // any failure here (function not installed yet, network) is ignored and changes nothing for the user.\n  useEffect(() => {\n    if (loading) return\n    let cancelled = false\n    ;(async () => {\n      try {\n        const supabase = createClient()\n        const { data, error } = await supabase.rpc(\"get_my_access\")\n        if (!cancelled && !error && data) setAccess(data as any)\n      } catch {\n        /* ignore - rights stay unloaded and nothing is restricted */\n      }\n    })()\n    return () => { cancelled = true }\n  }, [loading])\n\n  const rights = useMemo<RightsSet | null>(\n    () => (access ? buildRights(access.role, access.user_permissions, access.role_permissions) : null),\n    [access]\n  )\n\n  const value = useMemo<RoleContextType>(() => ({\n    role,\n    loading,\n    rights,\n    // Until stage R3 switches enforcement on, everything is allowed exactly as before.\n    can: (module: string, action: Action = \"view\") => {\n      if (!RIGHTS_ENFORCED) return true\n      if (rights) return canDo(rights, module, action)\n      return role === \"admin\"\n    },\n    canSeeCosts: () => {\n      if (!RIGHTS_ENFORCED) return true\n      if (rights) return rights.seeCosts\n      return role === \"admin\"\n    },\n  }), [role, loading, rights])\n\n  return (\n    <RoleContext.Provider value={value}>\n      {children}\n    </RoleContext.Provider>\n  )\n}\n\nexport function useRole() {\n  return useContext(RoleContext)\n}\n"
+if (!fs.existsSync(accessFile)) { console.error('src/lib/rights.ts is missing - unzip the package into the frontend folder first. Nothing changed.'); process.exit(1) }
+if (!fs.existsSync(file)) { console.error('Cannot find src/contexts/RoleContext.tsx - run this from the frontend folder. Nothing changed.'); process.exit(1) }
+const raw = fs.readFileSync(file, 'utf8')
+const crlf = raw.includes('\r\n')
+const cur = raw.replace(/\r\n/g, '\n')
+const skeleton = s => s.replace(/[^\x20-\x7E\n]/g, '').replace(/[ \t]+$/gm, '').trim()
+if (cur.includes('get_my_access')) { console.log('already done: RoleContext.tsx'); process.exit(0) }
+if (skeleton(cur) !== skeleton(EXPECTED)) {
+  console.error('YOUR RoleContext.tsx IS DIFFERENT FROM THE ONE THIS CHANGE WAS MADE FOR - nothing was changed.')
+  console.error('Please send me the contents of src\\contexts\\RoleContext.tsx.')
+  process.exit(1)
 }
-
-// Pass 2: write
-for (const x of plan) {
-  if (x.skip) { console.log('already done: ' + x.e.file); continue }
-  fs.copyFileSync(x.p, x.p + '.bak_g2')
-  fs.writeFileSync(x.p, x.out, 'utf8')
-  console.log('patched:      ' + x.e.file)
-}
+fs.copyFileSync(file, file + '.bak_r1')
+fs.writeFileSync(file, crlf ? NEW_CONTENT.replace(/\n/g, '\r\n') : NEW_CONTENT, 'utf8')
+console.log('patched: src/contexts/RoleContext.tsx (backup: RoleContext.tsx.bak_r1)')
 console.log('OK')
