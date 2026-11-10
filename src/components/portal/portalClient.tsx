@@ -162,7 +162,7 @@ export const PORTAL_CSS = `
   }
 `
 
-export function PortalShell({ data, active, children }: { data: PortalBase; active: "home" | "statement" | "password"; children: ReactNode }) {
+export function PortalShell({ data, active, children }: { data: PortalBase; active: "home" | "statement" | "pay" | "password"; children: ReactNode }) {
   const router = useRouter()
   const c = data.company
   return (
@@ -181,6 +181,7 @@ export function PortalShell({ data, active, children }: { data: PortalBase; acti
           <div className="pt-nav pt-noprint">
             <a className={`pt-link ${active === "home" ? "on" : ""}`} href="/portal/home">My account</a>
             <a className={`pt-link ${active === "statement" ? "on" : ""}`} href="/portal/statement">Statement</a>
+            <a className={`pt-link ${active === "pay" ? "on" : ""}`} href="/portal/pay">I have paid</a>
             <a className={`pt-link ${active === "password" ? "on" : ""}`} href="/portal/password">Password</a>
           </div>
         </div>

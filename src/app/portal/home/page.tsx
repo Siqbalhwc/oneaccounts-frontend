@@ -69,7 +69,10 @@ export default function PortalHomePage() {
             </div>
           </>
         )}
-        <div style={{ marginTop: 12 }}><a className="pt-btn pt-noprint" style={{ display: "inline-block", textDecoration: "none" }} href="/portal/statement">View full statement</a></div>
+        <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a className="pt-btn pt-noprint" style={{ display: "inline-block", textDecoration: "none" }} href="/portal/statement">View full statement</a>
+          <a className="pt-btn ghost pt-noprint" style={{ display: "inline-block", textDecoration: "none" }} href="/portal/pay">I have paid</a>
+        </div>
       </div>
     </PortalShell>
   )

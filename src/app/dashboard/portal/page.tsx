@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
+import PortalClaimsAdmin from "@/components/portal/PortalClaimsAdmin"
 
 type Cust = { id: number; code: string; name: string; phone: string; hasAccount: boolean; disabled: boolean; mustChange: boolean; locked: boolean; lastLogin: string | null }
 type Issued = { name: string; phone: string; tempPassword: string; portalCode: string; customerCode: string }
@@ -140,10 +141,12 @@ export default function PortalAccessPage() {
       `}</style>
 
       <h1>Portal Access</h1>
-      <div className="pa-muted">Customers sign in with the company code, their customer code and a password you give them. They can only view; nothing they do changes your books.</div>
+      <div className="pa-muted">Customers sign in with the company code, their customer code and a password you give them. They can view their account and tell you about payments they made. Nothing changes in your books until you approve a payment below.</div>
 
       {!configured && <div className="pa-card" style={{ borderColor: "#EF4444", color: "#B91C1C", marginTop: 12 }}>The portal secret is not set on the server yet, so nobody can sign in. See the setup steps (PORTAL_SECRET in Vercel).</div>}
       {banner && <div className="pa-card" style={{ marginTop: 12, borderColor: banner.kind === "ok" ? "#10B981" : "#EF4444", color: banner.kind === "ok" ? "#047857" : "#B91C1C" }}>{banner.text}</div>}
+
+      <PortalClaimsAdmin />
 
       <div className="pa-card" style={{ marginTop: 12 }}>
         <b>Company portal code</b>
