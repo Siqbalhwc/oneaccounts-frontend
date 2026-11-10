@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
-import { PORTAL_CSS } from "@/components/portal/portalClient"
+import { PORTAL_CSS, PasswordField, OneAccountsBrand, OneAccountsCta } from "@/components/portal/portalClient"
 
 function LoginForm() {
   const router = useRouter()
@@ -41,6 +41,7 @@ function LoginForm() {
     <div className="pt-page">
       <style>{PORTAL_CSS}</style>
       <div className="pt-wrap" style={{ maxWidth: 420, paddingTop: 40 }}>
+        <OneAccountsBrand />
         <div className="pt-card">
           <div className="pt-co">Customer Portal</div>
           <div className="pt-sub">Sign in to see your statement and unpaid invoices.</div>
@@ -52,15 +53,15 @@ function LoginForm() {
             <input id="cc" className="pt-in" value={customerCode} onChange={e => setCustomerCode(e.target.value)}
               autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="for example CUST-001" />
             <label className="pt-lab" htmlFor="pw">Password</label>
-            <input id="pw" className="pt-in" type="password" value={password} onChange={e => setPassword(e.target.value)}
-              autoComplete="current-password" />
+            <PasswordField id="pw" value={password} onChange={setPassword} autoComplete="current-password" />
             {error && <div className="pt-err" role="alert">{error}</div>}
             <button className="pt-btn" style={{ width: "100%", marginTop: 16 }} disabled={busy || !portalCode.trim() || !customerCode.trim() || !password}>
               {busy ? "Signing in…" : "Sign in"}
             </button>
           </form>
         </div>
-        <div className="pt-muted" style={{ textAlign: "center" }}>Forgot your password? Ask your supplier to issue a new one.</div>
+        <div className="pt-muted" style={{ textAlign: "center", marginBottom: 14 }}>Forgot your password? Ask your supplier to issue a new one.</div>
+        <OneAccountsCta />
       </div>
     </div>
   )

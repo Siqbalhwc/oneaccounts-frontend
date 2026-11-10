@@ -48,13 +48,59 @@ export function usePortalHome(lite: boolean, opts?: { allowMustChange?: boolean 
   return { data, error, loading, reload: load }
 }
 
+// Password box with a Show / Hide button (so customers can see what they type).
+export function PasswordField({ id, value, onChange, autoComplete, placeholder }: {
+  id: string; value: string; onChange: (v: string) => void; autoComplete?: string; placeholder?: string
+}) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="pt-pw">
+      <input id={id} className="pt-in has-toggle" type={show ? "text" : "password"} value={value}
+        onChange={e => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder}
+        autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button type="button" className="pt-eye" aria-pressed={show} aria-controls={id}
+        onClick={() => setShow(v => !v)}>{show ? "Hide" : "Show"}</button>
+    </div>
+  )
+}
+
+// OneAccounts logo + name, shown at the top of the sign-in page.
+export function OneAccountsBrand() {
+  return (
+    <div className="pt-brand" style={{ justifyContent: "center", marginBottom: 14 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="OneAccounts" width={32} height={32} />
+      <div><b>OneAccounts</b><span className="pt-muted">Customer Portal</span></div>
+    </div>
+  )
+}
+
+// "Get OneAccounts" call-to-action for customers who run a business of their own.
+export function OneAccountsCta() {
+  return (
+    <div className="pt-card pt-noprint" style={{ marginTop: 4 }}>
+      <div className="pt-cta">
+        <div className="pt-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="OneAccounts" width={32} height={32} />
+          <div>
+            <b>Powered by OneAccounts</b>
+            <span className="pt-muted">Run your own business accounts, invoices and customer portal.</span>
+          </div>
+        </div>
+        <a className="pt-cta-btn" href="https://www.oneaccountsbysiqbal.com" target="_blank" rel="noopener noreferrer">Get OneAccounts</a>
+      </div>
+    </div>
+  )
+}
+
 export async function portalSignOut(router: { replace: (p: string) => void }) {
   try { await fetch("/api/portal/logout", { method: "POST" }) } catch { /* ignore */ }
   router.replace("/portal")
 }
 
 export const PORTAL_CSS = `
-  .pt-page { min-height: 100vh; background: #f1f5f9; font-family: Inter, system-ui, sans-serif; color: #0f172a; }
+  .pt-page { min-height: 100vh; background: #f1f5f9; font-family: Inter, system-ui, sans-serif; color: #0f172a; color-scheme: light; }
   .pt-wrap { max-width: 880px; margin: 0 auto; padding: 16px; }
   .pt-card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
   .pt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -66,7 +112,18 @@ export const PORTAL_CSS = `
   .pt-btn { padding: 11px 16px; border-radius: 10px; border: 0; background: #1740c8; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 44px; }
   .pt-btn:disabled { opacity: .6; cursor: default; }
   .pt-btn.ghost { background: #f1f5f9; color: #334155; }
-  .pt-in { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px; min-height: 44px; background: #fff; }
+  .pt-in { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px; min-height: 44px; background: #fff; color: #0f172a; -webkit-text-fill-color: #0f172a; caret-color: #0f172a; }
+  .pt-in::placeholder { color: #94a3b8; opacity: 1; -webkit-text-fill-color: #94a3b8; }
+  .pt-in:-webkit-autofill { -webkit-text-fill-color: #0f172a; box-shadow: 0 0 0 100px #fff inset; }
+  .pt-pw { position: relative; }
+  .pt-in.has-toggle { padding-right: 78px; }
+  .pt-eye { position: absolute; right: 4px; top: 4px; height: 36px; min-width: 64px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: #1740c8; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pt-eye:hover { background: #f1f5f9; }
+  .pt-brand { display: flex; align-items: center; gap: 10px; }
+  .pt-brand img { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+  .pt-brand b { font-size: 14px; display: block; line-height: 1.2; }
+  .pt-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .pt-cta-btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; min-height: 44px; border-radius: 10px; background: #1740c8; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
   .pt-lab { display: block; font-size: 12px; font-weight: 700; color: #475569; margin: 12px 0 4px; }
   .pt-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
   .pt-ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
@@ -133,6 +190,7 @@ export function PortalShell({ data, active, children }: { data: PortalBase; acti
             Questions? {c.phone && <>Call {c.phone}</>}{c.phone && c.email && " · "}{c.email}
           </div>
         )}
+        <OneAccountsCta />
       </div>
     </div>
   )

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PortalMessage, PortalShell, usePortalHome } from "@/components/portal/portalClient"
+import { PasswordField, PortalMessage, PortalShell, usePortalHome } from "@/components/portal/portalClient"
 
 export default function PortalPasswordPage() {
   const router = useRouter()
@@ -42,11 +42,11 @@ export default function PortalPasswordPage() {
         </div>
         <form onSubmit={submit}>
           <label className="pt-lab" htmlFor="cur">{data.mustChange ? "Temporary password" : "Current password"}</label>
-          <input id="cur" className="pt-in" type="password" value={current} onChange={e => setCurrent(e.target.value)} autoComplete="current-password" />
+          <PasswordField id="cur" value={current} onChange={setCurrent} autoComplete="current-password" />
           <label className="pt-lab" htmlFor="nw">New password</label>
-          <input id="nw" className="pt-in" type="password" value={next} onChange={e => setNext(e.target.value)} autoComplete="new-password" />
+          <PasswordField id="nw" value={next} onChange={setNext} autoComplete="new-password" />
           <label className="pt-lab" htmlFor="ag">New password again</label>
-          <input id="ag" className="pt-in" type="password" value={again} onChange={e => setAgain(e.target.value)} autoComplete="new-password" />
+          <PasswordField id="ag" value={again} onChange={setAgain} autoComplete="new-password" />
           {msg && <div className="pt-err" role="alert">{msg}</div>}
           <button className="pt-btn" style={{ width: "100%", marginTop: 16 }} disabled={busy || !current || !next || !again}>
             {busy ? "Saving…" : "Save new password"}
