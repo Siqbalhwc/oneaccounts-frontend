@@ -7,8 +7,11 @@ export default async function PortalInvoicePage({ params }: { params: Promise<{ 
   const safe = /^\d{1,15}$/.test(id) ? id : "0"
   return (
     <>
-      <div style={{ background: "#f1f5f9", fontFamily: "Inter, system-ui, sans-serif", padding: "12px 16px 0" }} className="no-print">
-        <a href="/portal/home" style={{ color: "#1740c8", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>← Back to my account</a>
+      <div
+        style={{ background: "linear-gradient(135deg, #0B0A5C, #17169E)", fontFamily: "Inter, system-ui, sans-serif", padding: "12px 16px", boxShadow: "0 4px 16px rgba(11,10,92,.25)" }}
+        className="no-print"
+      >
+        <a href="/portal/home" style={{ color: "#fff", fontWeight: 700, fontSize: 14, textDecoration: "none", display: "inline-flex", alignItems: "center", minHeight: 44 }}>← Back to my account</a>
       </div>
       <InvoiceViewerClient id={safe} apiUrl={`/api/portal/invoice?id=${safe}`} />
     </>
