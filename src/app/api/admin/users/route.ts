@@ -1,6 +1,7 @@
 import { createClient as createSupabaseClient } from '@/lib/supabase/server'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { checkRoleChange } from '@/lib/roleGuards'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -39,6 +40,29 @@ async function requireAdmin() {
   }
 
   return { error: null, status: 200, user, companyId }
+}
+
+
+// R2 SAFEGUARDS - gathers the facts, then lets checkRoleChange decide (see src/lib/roleGuards.ts)
+async function checkChange(companyId: string, callerId: string, targetId: string | null, newRole: string | null): Promise<string | null> {
+  let targetCurrentRole: string | null = null
+  let otherActiveAdmins = 0
+  if (targetId) {
+    const { data: target } = await supabaseAdmin
+      .from('user_roles').select('role, is_active')
+      .eq('user_id', targetId).eq('company_id', companyId).maybeSingle()
+    targetCurrentRole = target && (target as any).is_active !== false ? ((target as any).role as string) : null
+    const { count } = await supabaseAdmin
+      .from('user_roles').select('user_id', { count: 'exact', head: true })
+      .eq('company_id', companyId).eq('role', 'admin').eq('is_active', true).neq('user_id', targetId)
+    otherActiveAdmins = count || 0
+  }
+  const { data: custom } = await supabaseAdmin
+    .from('company_roles').select('role_name').eq('company_id', companyId)
+  return checkRoleChange({
+    callerId, targetId: targetId || '', targetCurrentRole, newRole,
+    otherActiveAdmins, customRoleNames: (custom || []).map((r: any) => String(r.role_name)),
+  })
 }
 
 // Helper to get the current user limit for a company
@@ -102,13 +126,16 @@ export async function GET() {
 
 // ── PUT (update role) ──
 export async function PUT(request: Request) {
-  const { error, status, companyId } = await requireAdmin()
+  const { error, status, companyId, user } = await requireAdmin()
   if (error) return NextResponse.json({ error }, { status })
 
   const { userId, role } = await request.json()
   if (!userId || !role) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
   }
+
+  const roleProblem = await checkChange(companyId, user?.id ?? '', userId, role)
+  if (roleProblem) return NextResponse.json({ error: roleProblem }, { status: 400 })
 
   // 1. Try to update an existing row
   const { data: existing, error: updateError } = await supabaseAdmin
@@ -144,11 +171,14 @@ export async function PUT(request: Request) {
 
 // ── POST (invite user) with limit check ──
 export async function POST(request: Request) {
-  const { error, status, companyId } = await requireAdmin()
+  const { error, status, companyId, user } = await requireAdmin()
   if (error) return NextResponse.json({ error }, { status })
 
   const { email, role = 'viewer' } = await request.json()
   if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
+
+  const unknownRole = await checkChange(companyId, user?.id ?? '', null, role)
+  if (unknownRole) return NextResponse.json({ error: unknownRole }, { status: 400 })
 
   // --- User limit check ---
   const currentCount = await getCurrentUserCount(companyId)
@@ -198,6 +228,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'User exists but could not be retrieved. Please contact support.' }, { status: 500 })
     }
 
+    const roleProblem = await checkChange(companyId, user?.id ?? '', userId, role)
+    if (roleProblem) return NextResponse.json({ error: roleProblem }, { status: 400 })
+
     // Add the existing user to the company
     const { data: existingRole } = await supabaseAdmin
       .from('user_roles')
@@ -235,11 +268,14 @@ export async function POST(request: Request) {
 
 // ── DELETE (remove user from this company) ──
 export async function DELETE(request: Request) {
-  const { error, status, companyId } = await requireAdmin()
+  const { error, status, companyId, user } = await requireAdmin()
   if (error) return NextResponse.json({ error }, { status })
 
   const { userId } = await request.json()
   if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 })
+
+  const removeProblem = await checkChange(companyId, user?.id ?? '', userId, null)
+  if (removeProblem) return NextResponse.json({ error: removeProblem }, { status: 400 })
 
   const { error: deleteError } = await supabaseAdmin
     .from('user_roles')

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Shield, UserPlus, Search, Trash2, Plus, X, Save, CheckCircle, Edit3, ArrowUpDown, ArrowUp, ArrowDown, AlertCircle } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 import { useRole } from "@/contexts/RoleContext"
+import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 
 const ADMIN_WHATSAPP = "923117798157" // ⬅️ Replace with your actual WhatsApp number (without +)
@@ -57,6 +58,8 @@ export default function AdminUsersPage() {
   )
   const router = useRouter()
   const { role, loading: roleLoading } = useRole()
+  const { hasFeature } = usePlan()
+  const rolesPageOn = hasFeature("role_access")   // R2: when on, roles are edited on the Roles & Access page
   const canView = role === "admin"
   const canEdit = role === "admin"
 
@@ -294,6 +297,7 @@ export default function AdminUsersPage() {
 
   // ── Open user permissions modal ──
   const openUserPerms = (user: User) => {
+    if (rolesPageOn) { router.push("/dashboard/settings/roles-access"); return }
     setSelectedUser(user)
     setUserPerms(getEffectivePermissions(user))
   }
@@ -547,7 +551,7 @@ export default function AdminUsersPage() {
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>👑 Admin Panel - User Roles</h1>
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Manage user permissions, invite users, and customize roles</p>
           </div>
-          <button className="btn" onClick={() => setShowRoleManager(!showRoleManager)}>
+          <button className="btn" onClick={() => (rolesPageOn ? router.push("/dashboard/settings/roles-access") : setShowRoleManager(!showRoleManager))}>
             <Shield size={14} /> Manage Roles
           </button>
         </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Settings, ArrowRight, Users, Link2 } from "lucide-react"
+import { Settings, ArrowRight, Users, Link2, ShieldCheck } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 
 export default function SettingsHubPage() {
@@ -31,6 +31,15 @@ export default function SettingsHubPage() {
           icon: <Link2 size={22} />,
           href: "/dashboard/settings/group-access",
           color: "#8B5CF6",
+        }]
+      : []),
+    ...(hasFeature("role_access")
+      ? [{
+          title: "Roles & Access",
+          desc: "Create roles and choose what each can view, create, edit and delete",
+          icon: <ShieldCheck size={22} />,
+          href: "/dashboard/settings/roles-access",
+          color: "#0EA5E9",
         }]
       : []),
     ...(hasFeature("tax_management")

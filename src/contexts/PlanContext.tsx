@@ -23,6 +23,7 @@ const FEATURE_CODES = [
   "recurring_billing",
   "analytic_tags",
   "group_portal",
+  "role_access",
   "portal",
 ]
 
