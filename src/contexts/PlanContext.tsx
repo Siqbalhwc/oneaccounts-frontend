@@ -24,6 +24,7 @@ const FEATURE_CODES = [
   "analytic_tags",
   "group_portal",
   "role_access",
+  "multi_currency",
   "portal",
 ]
 

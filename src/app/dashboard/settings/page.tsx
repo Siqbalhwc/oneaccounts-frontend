@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Settings, ArrowRight, Users, Link2, ShieldCheck } from "lucide-react"
+import { Settings, ArrowRight, Users, Link2, ShieldCheck, Coins } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 
 export default function SettingsHubPage() {
@@ -40,6 +40,15 @@ export default function SettingsHubPage() {
           icon: <ShieldCheck size={22} />,
           href: "/dashboard/settings/roles-access",
           color: "#0EA5E9",
+        }]
+      : []),
+    ...(hasFeature("multi_currency")
+      ? [{
+          title: "Currencies & Exchange Rates",
+          desc: "Foreign currencies and their exchange rates (your books stay in PKR)",
+          icon: <Coins size={22} />,
+          href: "/dashboard/settings/currencies",
+          color: "#F59E0B",
         }]
       : []),
     ...(hasFeature("tax_management")
