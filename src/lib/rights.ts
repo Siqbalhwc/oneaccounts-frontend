@@ -98,19 +98,40 @@ function preset(role: string): RightsSet | null {
 //  1. A per-user override, if the user has one. Modules the override does not mention fall back to the role.
 //  2. Otherwise the role: built-in (admin / accountant / viewer) or a custom role from company_roles.
 //     A custom role that does not mention a module means NO access to it.
+export const BUILTIN_ROLES = ['admin', 'accountant', 'viewer']
+export const isBuiltinRole = (r: string | null | undefined) => !!r && BUILTIN_ROLES.includes(r)
+
+// How the effective rights are decided:
+//  1. A per-user override, if the user has one. Modules the override does not mention fall back to the role.
+//  2. Otherwise the role.
+//     - admin: always everything (cannot be customised, so nobody can lock themselves out).
+//     - accountant / viewer: the built-in preset, with the company's own customisation (from company_roles) on top.
+//     - custom roles: exactly what the company defined; a module not mentioned means NO access.
 export function buildRights(role: string | null, userPerms: any, rolePerms: any): RightsSet {
   const base = role ? preset(role) : null
   const hasOverride = userPerms && typeof userPerms === 'object' && Object.keys(userPerms).length > 0
+  const rp = rolePerms && typeof rolePerms === 'object' ? rolePerms : {}
+  const hasRoleDef = Object.keys(rp).length > 0
 
-  // role layer
   let roleSet: RightsSet
-  if (base) roleSet = base
-  else {
+  if (base) {
+    const modules: Record<string, ModuleRights> = { ...base.modules }
+    let approvePO = base.approvePO
+    let seeCosts = base.seeCosts
+    if (role !== 'admin' && hasRoleDef) {          // customised accountant / viewer
+      MODULE_NAMES.forEach(n => {
+        const o = normalizeModule(rp[n])
+        if (o) modules[n] = o
+      })
+      if (typeof rp[SPECIAL_APPROVE_PO] === 'boolean') approvePO = rp[SPECIAL_APPROVE_PO]
+      if (typeof rp[SPECIAL_SEE_COSTS] === 'boolean') seeCosts = rp[SPECIAL_SEE_COSTS]
+    }
+    roleSet = { modules, approvePO, seeCosts }
+  } else {
     const modules: Record<string, ModuleRights> = {}
     MODULE_NAMES.forEach(n => {
-      modules[n] = normalizeModule(rolePerms && typeof rolePerms === 'object' ? rolePerms[n] : undefined) ?? none()
+      modules[n] = normalizeModule(rp[n]) ?? none()
     })
-    const rp = rolePerms && typeof rolePerms === 'object' ? rolePerms : {}
     roleSet = {
       modules,
       approvePO: rp[SPECIAL_APPROVE_PO] === true,
@@ -130,6 +151,42 @@ export function buildRights(role: string | null, userPerms: any, rolePerms: any)
     approvePO: typeof userPerms[SPECIAL_APPROVE_PO] === 'boolean' ? userPerms[SPECIAL_APPROVE_PO] : roleSet.approvePO,
     seeCosts: typeof userPerms[SPECIAL_SEE_COSTS] === 'boolean' ? userPerms[SPECIAL_SEE_COSTS] : roleSet.seeCosts,
   }
+}
+
+// What the built-in role looks like before any customisation (used by "Reset to default" and "Start from").
+export function defaultRightsFor(role: string): RightsSet {
+  return preset(role) ?? { modules: Object.fromEntries(MODULE_NAMES.map(n => [n, none()])), approvePO: false, seeCosts: false }
+}
+export function blankRights(): RightsSet {
+  return { modules: Object.fromEntries(MODULE_NAMES.map(n => [n, none()])), approvePO: false, seeCosts: false }
+}
+export function cloneRights(r: RightsSet): RightsSet {
+  return { modules: Object.fromEntries(Object.entries(r.modules).map(([k, v]) => [k, { ...v }])), approvePO: r.approvePO, seeCosts: r.seeCosts }
+}
+
+// The format saved in company_roles.permissions: every module as {view,create,edit,delete} + the two special rights.
+export function rightsToStored(r: RightsSet): Record<string, any> {
+  const out: Record<string, any> = {}
+  MODULE_NAMES.forEach(n => {
+    const m = r.modules[n] ?? none()
+    out[n] = m.view ? { view: true, create: !!m.create, edit: !!m.edit, delete: !!m.delete } : { view: false, create: false, edit: false, delete: false }
+  })
+  out[SPECIAL_APPROVE_PO] = !!r.approvePO
+  out[SPECIAL_SEE_COSTS] = !!r.seeCosts
+  return out
+}
+
+// Server side: turn whatever the browser sent into a clean stored object. Unknown keys are dropped.
+export function sanitizeStored(input: any): Record<string, any> {
+  const src = input && typeof input === 'object' ? input : {}
+  const out: Record<string, any> = {}
+  MODULE_NAMES.forEach(n => {
+    const m = normalizeModule(src[n]) ?? none()
+    out[n] = { view: m.view, create: m.create, edit: m.edit, delete: m.delete }
+  })
+  out[SPECIAL_APPROVE_PO] = src[SPECIAL_APPROVE_PO] === true
+  out[SPECIAL_SEE_COSTS] = src[SPECIAL_SEE_COSTS] === true
+  return out
 }
 
 export function can(rights: RightsSet, module: string, action: Action = 'view'): boolean {
