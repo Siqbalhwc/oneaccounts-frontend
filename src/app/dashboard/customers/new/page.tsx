@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
+import { useCurrencies } from "@/lib/useCurrencies"
+import PartyCurrencyFields from "@/components/PartyCurrencyFields"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -49,6 +51,12 @@ export default function NewCustomerPage() {
   const [address, setAddress] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
+  // Multi-Currency (only visible when the feature is switched on)
+  const mc = useCurrencies(companyId)
+  const [currencyCode, setCurrencyCode] = useState("PKR")
+  const [openingRate, setOpeningRate] = useState("")
+  const [storedOpeningPkr, setStoredOpeningPkr] = useState(0)
+  const isForeign = currencyCode !== "PKR"
   // Optional tags (Trading / Service companies with the "analytic_tags" feature)
   const { hasFeature } = usePlan()
   const [tagBusinessType, setTagBusinessType] = useState("")
@@ -119,6 +127,10 @@ export default function NewCustomerPage() {
           setAddress(customer.address || "")
           setOpeningBalance(String(customer.opening_balance || 0))
           setPaymentTerms(customer.payment_terms || "Net 15")
+          setCurrencyCode(customer.currency_code || "PKR")
+          setOpeningRate(customer.opening_rate ? String(customer.opening_rate) : "")
+          setStoredOpeningPkr(Number(customer.opening_balance) || 0)
+          if (customer.currency_code && customer.currency_code !== "PKR" && customer.opening_fc !== null && customer.opening_fc !== undefined) setOpeningBalance(String(customer.opening_fc))
           setDefaultLocationId((customer as any).default_location_id ?? null)
           setDefaultActivityId((customer as any).default_activity_id ?? null)
         }
@@ -176,7 +188,16 @@ export default function NewCustomerPage() {
     setError("")
 
     const fullPhone = countryCode + (phoneNumber.trim().replace(/\D/g, ""))
-    const balance = parseFloat(openingBalance || "0")
+    const fcAmount = parseFloat(openingBalance || "0")
+    const rateNum = parseFloat(openingRate || "0")
+    if (isForeign && !editId && fcAmount !== 0 && !(rateNum > 0)) {
+      setError("Enter the exchange rate for the opening balance")
+      setLoading(false)
+      return
+    }
+    const balance = isForeign
+      ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)
+      : parseFloat(openingBalance || "0")
 
     if (editId) {
       try {
@@ -227,6 +248,7 @@ export default function NewCustomerPage() {
         balance: balance,
         opening_balance: balance,
         payment_terms: paymentTerms,
+        ...(isForeign ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
         ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
         created_by: userEmail,
         updated_by: userEmail,
@@ -249,7 +271,7 @@ export default function NewCustomerPage() {
         await fetch("/api/customers/opening-entry", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split("T")[0] }),
+          body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split("T")[0], ...(isForeign ? { currencyCode } : {}) }),
         })
       } catch (err) {
         console.error("Opening entry failed:", err)
@@ -386,10 +408,11 @@ export default function NewCustomerPage() {
               <input className="input" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
 
+            <PartyCurrencyFields mc={mc} isEdit={Boolean(editId)} currencyCode={currencyCode} onCurrency={setCurrencyCode} rate={openingRate} onRate={setOpeningRate} amountFc={openingBalance} partyLabel="customer" />
             <div className="inline-group" style={{ marginBottom: 16 }}>
               <div>
-                <label className="label">Opening Balance</label>
-                <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" />
+                <label className="label">Opening Balance{isForeign ? ` (${currencyCode})` : ""}</label>
+                <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" disabled={isForeign && Boolean(editId)} />
               </div>
               <div>
                 <label className="label">Payment Terms</label>

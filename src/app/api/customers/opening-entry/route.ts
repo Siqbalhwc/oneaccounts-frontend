@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { customerId, amount, date } = await request.json()
+  const { customerId, amount, date, currencyCode } = await request.json()
   if (!customerId || !amount || amount <= 0) {
     return NextResponse.json({ error: 'Invalid data' }, { status: 400 })
   }
@@ -65,6 +65,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Required accounts not found' }, { status: 500 })
   }
 
+  // Multi-Currency: a foreign opening balance must match what is stored on the customer (amount x rate)
+  let arStamp: Record<string, any> = {}
+  if (currencyCode && currencyCode !== 'PKR') {
+    const { data: cust } = await supabase.from('customers')
+      .select('currency_code, opening_fc, opening_rate')
+      .eq('id', customerId).eq('company_id', companyId).maybeSingle()
+    const fc = Number(cust?.opening_fc)
+    const rt = Number(cust?.opening_rate)
+    if (!cust || cust.currency_code !== currencyCode || !(rt > 0) || !Number.isFinite(fc) ||
+        Math.abs(Math.round(fc * rt * 100) / 100 - amount) > 0.011) {
+      return NextResponse.json({ error: 'The foreign opening balance does not match the customer record' }, { status: 400 })
+    }
+    arStamp = { currency_code: currencyCode, amount_currency: fc }
+  }
+
   // Create journal entry
   const { data: entry, error: entryErr } = await supabase
     .from('journal_entries')
@@ -81,7 +96,7 @@ export async function POST(request: Request) {
 
   // Insert lines
   const lines = [
-    { entry_id: entry.id, account_id: arAccount.id, debit: amount, credit: 0, company_id: companyId, source_type: 'customer_opening', source_id: customerId },
+    { entry_id: entry.id, account_id: arAccount.id, debit: amount, credit: 0, company_id: companyId, source_type: 'customer_opening', source_id: customerId, ...arStamp },
     { entry_id: entry.id, account_id: equityAccount.id, debit: 0, credit: amount, company_id: companyId, source_type: 'customer_opening', source_id: customerId },
   ]
 

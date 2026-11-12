@@ -1,0 +1,124 @@
+[
+ {
+  "file": "src/app/dashboard/customers/new/page.tsx",
+  "done": "useCurrencies",
+  "steps": [
+   {
+    "find": "import { usePlan } from \"@/contexts/PlanContext\"\n",
+    "put": "import { usePlan } from \"@/contexts/PlanContext\"\nimport { useCurrencies } from \"@/lib/useCurrencies\"\nimport PartyCurrencyFields from \"@/components/PartyCurrencyFields\"\n"
+   },
+   {
+    "find": "  const [paymentTerms, setPaymentTerms] = useState(\"Net 15\")\n",
+    "put": "  const [paymentTerms, setPaymentTerms] = useState(\"Net 15\")\n  // Multi-Currency (only visible when the feature is switched on)\n  const mc = useCurrencies(companyId)\n  const [currencyCode, setCurrencyCode] = useState(\"PKR\")\n  const [openingRate, setOpeningRate] = useState(\"\")\n  const [storedOpeningPkr, setStoredOpeningPkr] = useState(0)\n  const isForeign = currencyCode !== \"PKR\"\n"
+   },
+   {
+    "find": "          setPaymentTerms(customer.payment_terms || \"Net 15\")\n",
+    "put": "          setPaymentTerms(customer.payment_terms || \"Net 15\")\n          setCurrencyCode(customer.currency_code || \"PKR\")\n          setOpeningRate(customer.opening_rate ? String(customer.opening_rate) : \"\")\n          setStoredOpeningPkr(Number(customer.opening_balance) || 0)\n          if (customer.currency_code && customer.currency_code !== \"PKR\" && customer.opening_fc !== null && customer.opening_fc !== undefined) setOpeningBalance(String(customer.opening_fc))\n"
+   },
+   {
+    "find": "    const balance = parseFloat(openingBalance || \"0\")\n",
+    "put": "    const fcAmount = parseFloat(openingBalance || \"0\")\n    const rateNum = parseFloat(openingRate || \"0\")\n    if (isForeign && !editId && fcAmount !== 0 && !(rateNum > 0)) {\n      setError(\"Enter the exchange rate for the opening balance\")\n      setLoading(false)\n      return\n    }\n    const balance = isForeign\n      ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)\n      : parseFloat(openingBalance || \"0\")\n"
+   },
+   {
+    "find": "        opening_balance: balance,\n        payment_terms: paymentTerms,\n",
+    "put": "        opening_balance: balance,\n        payment_terms: paymentTerms,\n        ...(isForeign ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),\n"
+   },
+   {
+    "find": "body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split(\"T\")[0] }),",
+    "put": "body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split(\"T\")[0], ...(isForeign ? { currencyCode } : {}) }),"
+   },
+   {
+    "find": "            <div className=\"inline-group\" style={{ marginBottom: 16 }}>\n              <div>\n                <label className=\"label\">Opening Balance</label>\n                <input className=\"input\" type=\"number\" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder=\"0\" />\n              </div>\n",
+    "put": "            <PartyCurrencyFields mc={mc} isEdit={Boolean(editId)} currencyCode={currencyCode} onCurrency={setCurrencyCode} rate={openingRate} onRate={setOpeningRate} amountFc={openingBalance} partyLabel=\"customer\" />\n            <div className=\"inline-group\" style={{ marginBottom: 16 }}>\n              <div>\n                <label className=\"label\">Opening Balance{isForeign ? ` (${currencyCode})` : \"\"}</label>\n                <input className=\"input\" type=\"number\" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder=\"0\" disabled={isForeign && Boolean(editId)} />\n              </div>\n"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/suppliers/new/page.tsx",
+  "done": "useCurrencies",
+  "steps": [
+   {
+    "find": "import RecordHistory from \"@/components/RecordHistory\"\n",
+    "put": "import RecordHistory from \"@/components/RecordHistory\"\nimport { useCurrencies } from \"@/lib/useCurrencies\"\nimport PartyCurrencyFields from \"@/components/PartyCurrencyFields\"\n"
+   },
+   {
+    "find": "  const [paymentTerms, setPaymentTerms] = useState(\"Net 15\")\n",
+    "put": "  const [paymentTerms, setPaymentTerms] = useState(\"Net 15\")\n  // Multi-Currency (only visible when the feature is switched on)\n  const mc = useCurrencies(companyId)\n  const [currencyCode, setCurrencyCode] = useState(\"PKR\")\n  const [openingRate, setOpeningRate] = useState(\"\")\n  const [storedOpeningPkr, setStoredOpeningPkr] = useState(0)\n  const isForeign = currencyCode !== \"PKR\"\n"
+   },
+   {
+    "find": "          setPaymentTerms(supData.payment_terms || \"Net 15\")\n",
+    "put": "          setPaymentTerms(supData.payment_terms || \"Net 15\")\n          setCurrencyCode(supData.currency_code || \"PKR\")\n          setOpeningRate(supData.opening_rate ? String(supData.opening_rate) : \"\")\n          setStoredOpeningPkr(Number(supData.opening_balance) || 0)\n          if (supData.currency_code && supData.currency_code !== \"PKR\" && supData.opening_fc !== null && supData.opening_fc !== undefined) setOpeningBalance(String(supData.opening_fc))\n"
+   },
+   {
+    "find": "    const balance = parseFloat(openingBalance || \"0\")\n",
+    "put": "    const fcAmount = parseFloat(openingBalance || \"0\")\n    const rateNum = parseFloat(openingRate || \"0\")\n    if (isForeign && !editId && fcAmount !== 0 && !(rateNum > 0)) {\n      setError(\"Enter the exchange rate for the opening balance\")\n      setLoading(false)\n      return\n    }\n    const balance = isForeign\n      ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)\n      : parseFloat(openingBalance || \"0\")\n"
+   },
+   {
+    "find": "      opening_balance: isNaN(balance) ? 0 : balance,\n      balance: isNaN(balance) ? 0 : balance,\n",
+    "put": "      opening_balance: isNaN(balance) ? 0 : balance,\n      balance: isNaN(balance) ? 0 : balance,\n      ...(isForeign && !isEdit ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),\n"
+   },
+   {
+    "find": "            <div className=\"inline-group\" style={{ marginBottom: 16 }}>\n              <div>\n                <label className=\"label\">Opening Balance</label>\n                <input className=\"input\" type=\"number\" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder=\"0\" />\n              </div>\n",
+    "put": "            <PartyCurrencyFields mc={mc} isEdit={Boolean(editId)} currencyCode={currencyCode} onCurrency={setCurrencyCode} rate={openingRate} onRate={setOpeningRate} amountFc={openingBalance} partyLabel=\"vendor\" />\n            <div className=\"inline-group\" style={{ marginBottom: 16 }}>\n              <div>\n                <label className=\"label\">Opening Balance{isForeign ? ` (${currencyCode})` : \"\"}</label>\n                <input className=\"input\" type=\"number\" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder=\"0\" disabled={isForeign && Boolean(editId)} />\n              </div>\n"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/customers/opening-entry/route.ts",
+  "done": "Multi-Currency",
+  "steps": [
+   {
+    "find": "  const { customerId, amount, date } = await request.json()\n",
+    "put": "  const { customerId, amount, date, currencyCode } = await request.json()\n"
+   },
+   {
+    "find": "  // Create journal entry\n",
+    "put": "  // Multi-Currency: a foreign opening balance must match what is stored on the customer (amount x rate)\n  let arStamp: Record<string, any> = {}\n  if (currencyCode && currencyCode !== 'PKR') {\n    const { data: cust } = await supabase.from('customers')\n      .select('currency_code, opening_fc, opening_rate')\n      .eq('id', customerId).eq('company_id', companyId).maybeSingle()\n    const fc = Number(cust?.opening_fc)\n    const rt = Number(cust?.opening_rate)\n    if (!cust || cust.currency_code !== currencyCode || !(rt > 0) || !Number.isFinite(fc) ||\n        Math.abs(Math.round(fc * rt * 100) / 100 - amount) > 0.011) {\n      return NextResponse.json({ error: 'The foreign opening balance does not match the customer record' }, { status: 400 })\n    }\n    arStamp = { currency_code: currencyCode, amount_currency: fc }\n  }\n\n  // Create journal entry\n"
+   },
+   {
+    "find": "    { entry_id: entry.id, account_id: arAccount.id, debit: amount, credit: 0, company_id: companyId, source_type: 'customer_opening', source_id: customerId },",
+    "put": "    { entry_id: entry.id, account_id: arAccount.id, debit: amount, credit: 0, company_id: companyId, source_type: 'customer_opening', source_id: customerId, ...arStamp },"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/customers/route.ts",
+  "done": "Multi-Currency",
+  "steps": [
+   {
+    "find": "  const oldOpeningBalance = oldCustomer.opening_balance || 0\n  const newOpeningBalance = opening_balance || 0\n",
+    "put": "  const oldOpeningBalance = oldCustomer.opening_balance || 0\n  const newOpeningBalance = opening_balance || 0\n  // Multi-Currency: the opening balance of a foreign-currency customer is fixed in this release\n  if ((oldCustomer.currency_code || 'PKR') !== 'PKR' && Number(newOpeningBalance) !== Number(oldOpeningBalance)) {\n    return NextResponse.json({ error: 'The opening balance of a foreign-currency customer cannot be changed.' }, { status: 400 })\n  }\n"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/suppliers/route.ts",
+  "done": "Multi-Currency",
+  "steps": [
+   {
+    "find": "  const {\n    code, name, phone, email, address, country_code, payment_terms, opening_balance,\n    default_project_id, default_location_id, default_activity_id,\n  } = await request.json()\n",
+    "put": "  const {\n    code, name, phone, email, address, country_code, payment_terms, opening_balance,\n    default_project_id, default_location_id, default_activity_id,\n    currency_code, opening_fc, opening_rate,\n  } = await request.json()\n"
+   },
+   {
+    "find": "  const balanceValue = opening_balance || 0\n",
+    "put": "  // Multi-Currency: for a foreign supplier the PKR opening balance is always amount x rate (never taken from the browser)\n  const isForeignSupplier = !!currency_code && currency_code !== 'PKR'\n  const fcAmount = Number(opening_fc) || 0\n  const rateValue = Number(opening_rate) || 0\n  if (isForeignSupplier && fcAmount !== 0 && !(rateValue > 0)) {\n    return NextResponse.json({ error: 'Enter the exchange rate for the opening balance' }, { status: 400 })\n  }\n  const balanceValue = isForeignSupplier ? Math.round(fcAmount * rateValue * 100) / 100 : (opening_balance || 0)\n"
+   },
+   {
+    "find": "      opening_balance: balanceValue,\n      balance: balanceValue,\n",
+    "put": "      opening_balance: balanceValue,\n      balance: balanceValue,\n      ...(isForeignSupplier ? { currency_code, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateValue : null } : {}),\n"
+   },
+   {
+    "find": "                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: 0, credit: absAmount, source_type: 'supplier_opening', source_id: supplier.id },",
+    "put": "                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: 0, credit: absAmount, source_type: 'supplier_opening', source_id: supplier.id, ...(isForeignSupplier ? { currency_code, amount_currency: -Math.abs(fcAmount) } : {}) },"
+   },
+   {
+    "find": "                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: absAmount, credit: 0, source_type: 'supplier_opening', source_id: supplier.id },",
+    "put": "                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: absAmount, credit: 0, source_type: 'supplier_opening', source_id: supplier.id, ...(isForeignSupplier ? { currency_code, amount_currency: Math.abs(fcAmount) } : {}) },"
+   },
+   {
+    "find": "  const oldOpeningBalance = oldSupplier.opening_balance || 0\n  const newOpeningBalance = opening_balance || 0\n",
+    "put": "  const oldOpeningBalance = oldSupplier.opening_balance || 0\n  const newOpeningBalance = opening_balance || 0\n  // Multi-Currency: the opening balance of a foreign-currency supplier is fixed in this release\n  if ((oldSupplier.currency_code || 'PKR') !== 'PKR' && Number(newOpeningBalance) !== Number(oldOpeningBalance)) {\n    return NextResponse.json({ error: 'The opening balance of a foreign-currency supplier cannot be changed.' }, { status: 400 })\n  }\n"
+   }
+  ]
+ }
+]

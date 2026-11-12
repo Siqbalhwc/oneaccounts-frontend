@@ -7,6 +7,8 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 import RecordHistory from "@/components/RecordHistory"
+import { useCurrencies } from "@/lib/useCurrencies"
+import PartyCurrencyFields from "@/components/PartyCurrencyFields"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -57,6 +59,12 @@ export default function NewSupplierPage() {
   const [address, setAddress] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
+  // Multi-Currency (only visible when the feature is switched on)
+  const mc = useCurrencies(companyId)
+  const [currencyCode, setCurrencyCode] = useState("PKR")
+  const [openingRate, setOpeningRate] = useState("")
+  const [storedOpeningPkr, setStoredOpeningPkr] = useState(0)
+  const isForeign = currencyCode !== "PKR"
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
@@ -116,6 +124,10 @@ export default function NewSupplierPage() {
           setAddress(supData.address || "")
           setOpeningBalance(String(supData.opening_balance || 0))
           setPaymentTerms(supData.payment_terms || "Net 15")
+          setCurrencyCode(supData.currency_code || "PKR")
+          setOpeningRate(supData.opening_rate ? String(supData.opening_rate) : "")
+          setStoredOpeningPkr(Number(supData.opening_balance) || 0)
+          if (supData.currency_code && supData.currency_code !== "PKR" && supData.opening_fc !== null && supData.opening_fc !== undefined) setOpeningBalance(String(supData.opening_fc))
           setDefaultProjectId(supData.default_project_id || null)
           setDefaultLocationId(supData.default_location_id || null)
           setDefaultActivityId(supData.default_activity_id || null)
@@ -204,7 +216,16 @@ export default function NewSupplierPage() {
     const { data: { user } } = await supabase.auth.getUser()
     const userEmail = user?.email || "system"
 
-    const balance = parseFloat(openingBalance || "0")
+    const fcAmount = parseFloat(openingBalance || "0")
+    const rateNum = parseFloat(openingRate || "0")
+    if (isForeign && !editId && fcAmount !== 0 && !(rateNum > 0)) {
+      setError("Enter the exchange rate for the opening balance")
+      setLoading(false)
+      return
+    }
+    const balance = isForeign
+      ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)
+      : parseFloat(openingBalance || "0")
     const fullPhone = countryCode + (phoneNumber.trim().replace(/\D/g, ""))
 
     const payload = {
@@ -216,6 +237,7 @@ export default function NewSupplierPage() {
       address: address.trim() || null,
       opening_balance: isNaN(balance) ? 0 : balance,
       balance: isNaN(balance) ? 0 : balance,
+      ...(isForeign && !isEdit ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
       payment_terms: paymentTerms,
       default_project_id: defaultProjectId,
       default_location_id: defaultLocationId,
@@ -399,10 +421,11 @@ export default function NewSupplierPage() {
               <input className="input" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
 
+            <PartyCurrencyFields mc={mc} isEdit={Boolean(editId)} currencyCode={currencyCode} onCurrency={setCurrencyCode} rate={openingRate} onRate={setOpeningRate} amountFc={openingBalance} partyLabel="vendor" />
             <div className="inline-group" style={{ marginBottom: 16 }}>
               <div>
-                <label className="label">Opening Balance</label>
-                <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" />
+                <label className="label">Opening Balance{isForeign ? ` (${currencyCode})` : ""}</label>
+                <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" disabled={isForeign && Boolean(editId)} />
               </div>
               <div>
                 <label className="label">Payment Terms</label>

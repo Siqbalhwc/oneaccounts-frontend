@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
   const {
     code, name, phone, email, address, country_code, payment_terms, opening_balance,
     default_project_id, default_location_id, default_activity_id,
+    currency_code, opening_fc, opening_rate,
   } = await request.json()
 
   const phoneError = validatePhone(phone)
@@ -64,7 +65,14 @@ export async function POST(request: NextRequest) {
     suppCode = await generateNextCode('suppliers', 'SUP-', companyId)
   }
 
-  const balanceValue = opening_balance || 0
+  // Multi-Currency: for a foreign supplier the PKR opening balance is always amount x rate (never taken from the browser)
+  const isForeignSupplier = !!currency_code && currency_code !== 'PKR'
+  const fcAmount = Number(opening_fc) || 0
+  const rateValue = Number(opening_rate) || 0
+  if (isForeignSupplier && fcAmount !== 0 && !(rateValue > 0)) {
+    return NextResponse.json({ error: 'Enter the exchange rate for the opening balance' }, { status: 400 })
+  }
+  const balanceValue = isForeignSupplier ? Math.round(fcAmount * rateValue * 100) / 100 : (opening_balance || 0)
   const userEmail = user.email || 'system'
 
   const { data: supplier, error: insertErr } = await supabase
@@ -79,6 +87,7 @@ export async function POST(request: NextRequest) {
       payment_terms,
       opening_balance: balanceValue,
       balance: balanceValue,
+      ...(isForeignSupplier ? { currency_code, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateValue : null } : {}),
       default_project_id: default_project_id || null,
       default_location_id: default_location_id || null,
       default_activity_id: default_activity_id || null,
@@ -129,10 +138,10 @@ export async function POST(request: NextRequest) {
           const lines = balanceValue > 0
             ? [
                 { company_id: companyId, entry_id: entry.id, account_id: eqAcc.id, debit: absAmount, credit: 0, source_type: 'supplier_opening', source_id: supplier.id },
-                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: 0, credit: absAmount, source_type: 'supplier_opening', source_id: supplier.id },
+                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: 0, credit: absAmount, source_type: 'supplier_opening', source_id: supplier.id, ...(isForeignSupplier ? { currency_code, amount_currency: -Math.abs(fcAmount) } : {}) },
               ]
             : [
-                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: absAmount, credit: 0, source_type: 'supplier_opening', source_id: supplier.id },
+                { company_id: companyId, entry_id: entry.id, account_id: apAcc.id, debit: absAmount, credit: 0, source_type: 'supplier_opening', source_id: supplier.id, ...(isForeignSupplier ? { currency_code, amount_currency: Math.abs(fcAmount) } : {}) },
                 { company_id: companyId, entry_id: entry.id, account_id: eqAcc.id, debit: 0, credit: absAmount, source_type: 'supplier_opening', source_id: supplier.id },
               ]
           await serviceSupabase.from('journal_lines').insert(lines)
@@ -196,6 +205,10 @@ export async function PUT(request: NextRequest) {
   const companyId = oldSupplier.company_id
   const oldOpeningBalance = oldSupplier.opening_balance || 0
   const newOpeningBalance = opening_balance || 0
+  // Multi-Currency: the opening balance of a foreign-currency supplier is fixed in this release
+  if ((oldSupplier.currency_code || 'PKR') !== 'PKR' && Number(newOpeningBalance) !== Number(oldOpeningBalance)) {
+    return NextResponse.json({ error: 'The opening balance of a foreign-currency supplier cannot be changed.' }, { status: 400 })
+  }
   const userEmail = user.email || 'system'
 
   // NOTE: balance is deliberately NOT included here - it's only touched below,

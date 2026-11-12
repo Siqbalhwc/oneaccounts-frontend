@@ -227,6 +227,10 @@ export async function PUT(request: NextRequest) {
 
   const oldOpeningBalance = oldCustomer.opening_balance || 0
   const newOpeningBalance = opening_balance || 0
+  // Multi-Currency: the opening balance of a foreign-currency customer is fixed in this release
+  if ((oldCustomer.currency_code || 'PKR') !== 'PKR' && Number(newOpeningBalance) !== Number(oldOpeningBalance)) {
+    return NextResponse.json({ error: 'The opening balance of a foreign-currency customer cannot be changed.' }, { status: 400 })
+  }
 
   // Update customer record
   const { data: updatedCustomer, error: updateError } = await supabase
