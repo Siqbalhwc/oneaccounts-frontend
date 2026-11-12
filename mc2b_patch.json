@@ -1,0 +1,154 @@
+[
+ {
+  "file": "src/components/CurrencyTag.tsx",
+  "done": "code = \"PKR\"",
+  "steps": [
+   {
+    "find": "export default function CurrencyTag({ size = 11 }: { size?: number }) {",
+    "put": "export default function CurrencyTag({ size = 11, code = \"PKR\" }: { size?: number; code?: string }) {"
+   },
+   {
+    "find": "letterSpacing: 0.4, marginRight: 5 }}>PKR</span>",
+    "put": "letterSpacing: 0.4, marginRight: 5 }}>{code}</span>"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/invoices/new/page.tsx",
+  "done": "useDocCurrency",
+  "steps": [
+   {
+    "find": "import CurrencyTag from \"@/components/CurrencyTag\"\n",
+    "put": "import CurrencyTag from \"@/components/CurrencyTag\"\nimport { useDocCurrency } from \"@/lib/useDocCurrency\"\nimport DocCurrencyBox from \"@/components/DocCurrencyBox\"\n"
+   },
+   {
+    "find": ".select(\"id,code,name,phone,balance,country_code,payment_terms\")",
+    "put": ".select(\"id,code,name,phone,balance,country_code,payment_terms,currency_code\")",
+    "n": 2
+   },
+   {
+    "find": "  const [savedInvoiceId, setSavedInvoiceId] = useState<number | null>(null)\n",
+    "put": "  const [savedInvoiceId, setSavedInvoiceId] = useState<number | null>(null)\n  // Multi-Currency: the invoice currency is the customer's currency (nothing changes for PKR customers)\n  const dc = useDocCurrency(companyId, selectedCustomer, invoiceDate, editId)\n"
+   },
+   {
+    "find": "        setNotes(bill.notes || \"\")\n",
+    "put": "        setNotes(bill.notes || \"\")\n        dc.loadStored(bill)\n"
+   },
+   {
+    "find": "                unit_price: item.unit_price,\n                cost_price: item.cost_price || 0,\n                total: item.total,\n",
+    "put": "                unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,\n                cost_price: item.cost_price || 0,\n                total: dc.isStoredForeign(bill) ? item.total_fc : item.total,\n"
+   },
+   {
+    "find": "                tax_amount: item.tax_amount || 0,\n              }))\n",
+    "put": "                tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),\n              }))\n"
+   },
+   {
+    "find": "    setSaving(true); setError(\"\")\n\n    if (editId) {\n",
+    "put": "    const dcError = dc.validate(items.some((i: any) => i.product_id))\n    if (dcError) { setError(dcError); return }\n\n    setSaving(true); setError(\"\")\n\n    if (editId) {\n"
+   },
+   {
+    "find": "          p_automation_allowed: automationAllowed,\n          p_business_type: businessType,\n        })\n",
+    "put": "          p_automation_allowed: automationAllowed,\n          p_business_type: businessType,\n          ...dc.payload(),\n        })\n"
+   },
+   {
+    "find": "        p_automation_allowed: automationAllowed,\n        p_business_type: businessType,\n      })\n",
+    "put": "        p_automation_allowed: automationAllowed,\n        p_business_type: businessType,\n        ...dc.payload(),\n      })\n"
+   },
+   {
+    "find": "`Your invoice of PKR ${fmtMoney(totalAmount)} has been generated.`",
+    "put": "`Your invoice of ${dc.code} ${fmtMoney(totalAmount)} has been generated.`"
+   },
+   {
+    "find": "`Your invoice of PKR ${fmtMoney(grandTotal)} has been generated.`",
+    "put": "`Your invoice of ${dc.code} ${fmtMoney(grandTotal)} has been generated.`"
+   },
+   {
+    "find": "  const handleWhatsAppWithPDF = async () => {\n",
+    "put": "  const handleWhatsAppWithPDF = async () => {\n    if (dc.isForeign) { setError(\"PDF for foreign-currency invoices is coming in the next update. Use the plain WhatsApp message for now.\"); return }\n"
+   },
+   {
+    "find": "  const handleBeforeSavePdf = async () => {\n",
+    "put": "  const handleBeforeSavePdf = async () => {\n    if (dc.isForeign) { setError(\"PDF for foreign-currency invoices is coming in the next update.\"); return }\n"
+   },
+   {
+    "find": "                <div className=\"group-label\">Dates &amp; reference</div>\n",
+    "put": "                <DocCurrencyBox dc={dc} total={grandTotal} />\n                <div className=\"group-label\">Dates &amp; reference</div>\n"
+   },
+   {
+    "find": "letterSpacing: 0.4 }}>PKR</span></div>",
+    "put": "letterSpacing: 0.4 }}>{dc.code}</span></div>"
+   },
+   {
+    "find": "<CurrencyTag />{fmtMoney(grandTotal)}",
+    "put": "<CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/bills/new/page.tsx",
+  "done": "useDocCurrency",
+  "steps": [
+   {
+    "find": "import CurrencyTag from \"@/components/CurrencyTag\"\n",
+    "put": "import CurrencyTag from \"@/components/CurrencyTag\"\nimport { useDocCurrency } from \"@/lib/useDocCurrency\"\nimport DocCurrencyBox from \"@/components/DocCurrencyBox\"\n"
+   },
+   {
+    "find": ".select(\"id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id\")",
+    "put": ".select(\"id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code\")",
+    "n": 2
+   },
+   {
+    "find": "  const [savedBillId, setSavedBillId] = useState<number | null>(null)\n",
+    "put": "  const [savedBillId, setSavedBillId] = useState<number | null>(null)\n  // Multi-Currency: the bill currency is the vendor's currency (nothing changes for PKR vendors)\n  const dc = useDocCurrency(companyId, selectedSupplier, billDate, editId)\n"
+   },
+   {
+    "find": "        setPoId(bill.po_id || null)\n",
+    "put": "        setPoId(bill.po_id || null)\n        dc.loadStored(bill)\n"
+   },
+   {
+    "find": "            unit_price: item.unit_price,\n            total: item.total,\n",
+    "put": "            unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,\n            total: dc.isStoredForeign(bill) ? item.total_fc : item.total,\n"
+   },
+   {
+    "find": "            tax_amount: item.tax_amount || 0,\n          }))\n          setItems(loaded)\n",
+    "put": "            tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),\n          }))\n          setItems(loaded)\n"
+   },
+   {
+    "find": "  const handleSubmit = async () => {\n",
+    "put": "  const handleSubmit = async () => {\n    const dcError = dc.validate(items.some((i: any) => i.product_id))\n    if (dcError) { setError(dcError); return }\n"
+   },
+   {
+    "find": "          p_business_type: businessType,\n          p_tax_enabled: taxEnabled,\n        })\n",
+    "put": "          p_business_type: businessType,\n          p_tax_enabled: taxEnabled,\n          ...dc.billPayload(),\n        })\n"
+   },
+   {
+    "find": "        p_business_type: businessType,\n        p_tax_enabled: taxEnabled,\n      })\n",
+    "put": "        p_business_type: businessType,\n        p_tax_enabled: taxEnabled,\n        ...dc.billPayload(),\n      })\n"
+   },
+   {
+    "find": "of PKR ${fmtMoney(grossTotal)} has been recorded.",
+    "put": "of ${dc.code} ${fmtMoney(grossTotal)} has been recorded."
+   },
+   {
+    "find": "              {taxEnabled && (\n                <div className=\"inv-card\">\n                  <div className=\"wht-card-head\">",
+    "put": "              {taxEnabled && !dc.isForeign && (\n                <div className=\"inv-card\">\n                  <div className=\"wht-card-head\">"
+   },
+   {
+    "find": "{showPO && selectedSupplier && openPOs.length > 0 && (",
+    "put": "{showPO && !dc.isForeign && selectedSupplier && openPOs.length > 0 && ("
+   },
+   {
+    "find": "                <div className=\"group-label\">Dates &amp; reference</div>\n",
+    "put": "                <DocCurrencyBox dc={dc} total={grossTotal} />\n                <div className=\"group-label\">Dates &amp; reference</div>\n"
+   },
+   {
+    "find": "  const handleBeforeSavePdf = async () => {\n    if (!selectedSupplier) return\n",
+    "put": "  const handleBeforeSavePdf = async () => {\n    if (!selectedSupplier) return\n    if (dc.isForeign) { setError(\"PDF for foreign-currency bills is coming in the next update.\"); return }\n"
+   },
+   {
+    "find": "<CurrencyTag />{fmtMoney(grossTotal)}",
+    "put": "<CurrencyTag code={dc.code} />{fmtMoney(grossTotal)}"
+   }
+  ]
+ }
+]

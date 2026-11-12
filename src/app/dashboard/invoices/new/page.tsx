@@ -20,6 +20,8 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useDocCurrency } from "@/lib/useDocCurrency"
+import DocCurrencyBox from "@/components/DocCurrencyBox"
 
 // Rounding policy: tax is per line, from the rounded line total, 2 decimals (same maths as the database)
 const lineTaxOf = (qty: any, price: any, rate: any) =>
@@ -89,6 +91,8 @@ function NewInvoicePageContent() {
   const [refreshingCustomers, setRefreshingCustomers] = useState(false)
 
   const [savedInvoiceId, setSavedInvoiceId] = useState<number | null>(null)
+  // Multi-Currency: the invoice currency is the customer's currency (nothing changes for PKR customers)
+  const dc = useDocCurrency(companyId, selectedCustomer, invoiceDate, editId)
 
   const [taxCodes, setTaxCodes] = useState<any[]>([])
 
@@ -119,7 +123,7 @@ function NewInvoicePageContent() {
         .then(r => r.data && setActivities(r.data))
 
       supabase.from("customers")
-        .select("id,code,name,phone,balance,country_code,payment_terms")
+        .select("id,code,name,phone,balance,country_code,payment_terms,currency_code")
         .eq("company_id", cid)
         .order("name")
         .then(r => { if (r.data) setCustomers(r.data) })
@@ -204,6 +208,7 @@ function NewInvoicePageContent() {
         setDueDate(bill.due_date)
         setReference(bill.reference || "")
         setNotes(bill.notes || "")
+        dc.loadStored(bill)
 
         supabase.from("invoice_items")
           .select("*, products(name, image_path)")
@@ -218,16 +223,16 @@ function NewInvoicePageContent() {
                 product_image: item.products?.image_path || null,
                 qty: item.qty,
                 original_qty: item.qty,
-                unit_price: item.unit_price,
+                unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,
                 cost_price: item.cost_price || 0,
-                total: item.total,
+                total: dc.isStoredForeign(bill) ? item.total_fc : item.total,
                 location_id: item.location_id || null,
                 activity_id: item.activity_id || null,
                 project_id: item.project_id || null,
                 donor_id: item.donor_id || null,
                 tax_code_id: item.tax_code_id ? String(item.tax_code_id) : null,
                 tax_rate: item.tax_rate || 0,
-                tax_amount: item.tax_amount || 0,
+                tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),
               }))
               setItems(loaded)
             }
@@ -253,7 +258,7 @@ function NewInvoicePageContent() {
     if (!companyId) return
     setRefreshingCustomers(true)
     supabase.from("customers")
-      .select("id,code,name,phone,balance,country_code,payment_terms")
+      .select("id,code,name,phone,balance,country_code,payment_terms,currency_code")
       .eq("company_id", companyId)
       .order("name")
       .then(r => {
@@ -508,6 +513,9 @@ function NewInvoicePageContent() {
       return
     }
 
+    const dcError = dc.validate(items.some((i: any) => i.product_id))
+    if (dcError) { setError(dcError); return }
+
     setSaving(true); setError("")
 
     if (editId) {
@@ -551,6 +559,7 @@ function NewInvoicePageContent() {
           p_automation_config: automationConfig,
           p_automation_allowed: automationAllowed,
           p_business_type: businessType,
+          ...dc.payload(),
         })
         if (rpcError) {
           setError(rpcError.message || "Failed to update invoice")
@@ -611,6 +620,7 @@ function NewInvoicePageContent() {
         p_automation_config: automationConfig,
         p_automation_allowed: automationAllowed,
         p_business_type: businessType,
+        ...dc.payload(),
       })
       if (rpcError) {
         setError(rpcError.message || "Failed to save invoice")
@@ -652,7 +662,7 @@ function NewInvoicePageContent() {
     const msg = [
       `Dear ${customerDisplayName},`,
       ``,
-      `Your invoice of PKR ${fmtMoney(totalAmount)} has been generated.`,
+      `Your invoice of ${dc.code} ${fmtMoney(totalAmount)} has been generated.`,
       invoiceLink ? `` : `(Save the invoice first to get a link.)`,
       invoiceLink ? `📄 View Online: ${invoiceLink}` : "",
       `📅 Date: ${invoiceDate}`,
@@ -665,6 +675,7 @@ function NewInvoicePageContent() {
   }
 
   const handleWhatsAppWithPDF = async () => {
+    if (dc.isForeign) { setError("PDF for foreign-currency invoices is coming in the next update. Use the plain WhatsApp message for now."); return }
     if (!selectedCustomer) return
     const phone = (selectedCustomer.phone || "").replace(/\D/g, "")
     if (!phone) { alert("No phone number for this customer."); return }
@@ -753,7 +764,7 @@ function NewInvoicePageContent() {
         const msg = [
           `Dear ${customerDisplayName},`,
           ``,
-          `Your invoice of PKR ${fmtMoney(grandTotal)} has been generated.`,
+          `Your invoice of ${dc.code} ${fmtMoney(grandTotal)} has been generated.`,
           invoiceLink ? `📄 View Online: ${invoiceLink}` : "",
           `📎 Download PDF: ${pdfLink}`,
           `📅 Date: ${invoiceDate}`,
@@ -771,6 +782,7 @@ function NewInvoicePageContent() {
   }
 
   const handleBeforeSavePdf = async () => {
+    if (dc.isForeign) { setError("PDF for foreign-currency invoices is coming in the next update."); return }
     if (!selectedCustomer) return
     const pdfData = {
       companyName: company?.name || company?.company_name || "OneAccounts",
@@ -984,6 +996,7 @@ function NewInvoicePageContent() {
                   required
                 />
 
+                <DocCurrencyBox dc={dc} total={grandTotal} />
                 <div className="group-label">Dates &amp; reference</div>
                 <div className="inv-row">
                   <div><label className="inv-label">Invoice Date *</label><input className="inv-input" type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
@@ -1034,7 +1047,7 @@ function NewInvoicePageContent() {
 
             <div className="desktop-summary">
               <div className="inv-card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{dc.code}</span></div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}><span>Total</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(grandTotal)}</span></div>
                 {taxEnabled && totalTaxAmount > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>Tax</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalTaxAmount)}</span></div>}
                 {hasStockErrors && (
@@ -1231,7 +1244,7 @@ function NewInvoicePageContent() {
           <div className="mobile-sticky-summary">
             <div className="total-left">
               <div className="total-label">Total</div>
-              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag />{fmtMoney(grandTotal)}</div>
+              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
               {hasStockErrors && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Stock issues</div>}
             </div>

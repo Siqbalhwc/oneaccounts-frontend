@@ -1,10 +1,10 @@
-// MULTI-CURRENCY Stage 2A - patch for existing files (reads mc2a_patch.json).
+// MULTI-CURRENCY Stage 2B (screens) - patch for existing files (reads mc2b_patch.json).
 // ALL-OR-NOTHING: every anchor is checked first; if anything differs, NOTHING is changed.
 // Safe to run twice (a file that is already patched is skipped). Run from the frontend folder.
 const fs = require('fs'), path = require('path')
 const root = process.cwd()
-const manifest = path.join(__dirname, 'mc2a_patch.json')
-const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc2a_patch.json'), 'utf8'))
+const manifest = path.join(__dirname, 'mc2b_patch.json')
+const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc2b_patch.json'), 'utf8'))
 
 const plans = []
 let bad = 0
@@ -16,9 +16,10 @@ for (const e of EDITS) {
   const crlf = raw.includes('\r\n')
   let text = crlf ? raw.replace(/\r\n/g, '\n') : raw
   for (const s of e.steps) {
+    const want = s.n || 1
     const n = text.split(s.find).length - 1
-    if (n !== 1) { console.log(`ANCHOR PROBLEM in ${e.file}: found ${n} time(s): ${s.find.trim().slice(0, 70)}`); bad++; continue }
-    text = text.replace(s.find, () => s.put)
+    if (n !== want) { console.log(`ANCHOR PROBLEM in ${e.file}: found ${n} time(s), expected ${want}: ${s.find.trim().slice(0, 70)}`); bad++; continue }
+    text = text.split(s.find).join(s.put)
   }
   plans.push({ p, file: e.file, out: crlf ? text.replace(/\n/g, '\r\n') : text, raw })
 }

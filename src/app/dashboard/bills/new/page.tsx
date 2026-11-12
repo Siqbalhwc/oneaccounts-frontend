@@ -19,6 +19,8 @@ import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useDocCurrency } from "@/lib/useDocCurrency"
+import DocCurrencyBox from "@/components/DocCurrencyBox"
 
 // Rounding policy: tax is per line, from the rounded line total, 2 decimals (same maths as the database)
 const lineTaxOf = (qty: any, price: any, rate: any) =>
@@ -87,6 +89,8 @@ export default function NewBillPage() {
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
   const [savedBillId, setSavedBillId] = useState<number | null>(null)
+  // Multi-Currency: the bill currency is the vendor's currency (nothing changes for PKR vendors)
+  const dc = useDocCurrency(companyId, selectedSupplier, billDate, editId)
   const [savedBillNo, setSavedBillNo] = useState<string>("")
 
   const [locations, setLocations] = useState<any[]>([])
@@ -234,7 +238,7 @@ export default function NewBillPage() {
     const targetId = cid || companyId
     if (!targetId) return
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id")
+      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code")
       .eq("company_id", targetId)
       .order("name")
       .then(r => { if (r.data) setSuppliers(r.data) })
@@ -311,6 +315,7 @@ export default function NewBillPage() {
         setReference(bill.reference || "")
         setNotes(bill.notes || "")
         setPoId(bill.po_id || null)
+        dc.loadStored(bill)
 
         if (taxEnabled) {
           const { data: wht } = await supabase
@@ -336,8 +341,8 @@ export default function NewBillPage() {
             product_id: item.product_id || null,
             description: item.description,
             qty: item.qty,
-            unit_price: item.unit_price,
-            total: item.total,
+            unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,
+            total: dc.isStoredForeign(bill) ? item.total_fc : item.total,
             location_id: item.location_id || "",
             activity_id: item.activity_id || "",
             account_id: item.account_id || null,
@@ -345,7 +350,7 @@ export default function NewBillPage() {
             donor_id: null,
             tax_code_id: item.tax_code_id || null,
             tax_rate: item.tax_rate || 0,
-            tax_amount: item.tax_amount || 0,
+            tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),
           }))
           setItems(loaded)
 
@@ -414,7 +419,7 @@ export default function NewBillPage() {
     if (!companyId) return
     setRefreshingSuppliers(true)
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id")
+      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code")
       .eq("companyId", companyId)
       .order("name")
       .then(r => {
@@ -764,6 +769,8 @@ export default function NewBillPage() {
   }, [editId, companyId])
 
   const handleSubmit = async () => {
+    const dcError = dc.validate(items.some((i: any) => i.product_id))
+    if (dcError) { setError(dcError); return }
     if (!supplierId) { setError("Please select a supplier"); return }
     if (items.length === 0) { setError("Add at least one item"); return }
     if (items.some((i: any) => i.qty === "" || !Number(i.qty) || i.unit_price === "")) { setError("Enter Qty and Rate for every item"); return }
@@ -824,6 +831,7 @@ export default function NewBillPage() {
           p_wht_amount: taxEnabled ? round2(whtAmount) : 0,
           p_business_type: businessType,
           p_tax_enabled: taxEnabled,
+          ...dc.billPayload(),
         })
         if (rpcError) { setError(rpcError.message || "Failed to update bill"); setSaving(false); return }
         if (!data || !data.success) { setError(data?.error || "Failed to update bill"); setSaving(false); return }
@@ -896,6 +904,7 @@ export default function NewBillPage() {
         p_wht_amount: taxEnabled ? round2(whtAmount) : 0,
         p_business_type: businessType,
         p_tax_enabled: taxEnabled,
+        ...dc.billPayload(),
       })
 
       if (rpcError) {
@@ -927,6 +936,7 @@ export default function NewBillPage() {
 
   const handleBeforeSavePdf = async () => {
     if (!selectedSupplier) return
+    if (dc.isForeign) { setError("PDF for foreign-currency bills is coming in the next update."); return }
     const billNo = editId ? selectedSupplier.code + "-EDIT" : "PREVIEW"
     const pdfData = {
       companyName: "OneAccounts",
@@ -1192,7 +1202,7 @@ export default function NewBillPage() {
                   docType: "bill",
                   docId: savedBillId,
                   build: (billLink) => {
-                    const msg = `Dear ${selectedSupplier.name}, Your bill ${savedBillNo} of PKR ${fmtMoney(grossTotal)} has been recorded.\nView Online: ${billLink}\nDate: ${billDate}   Due: ${dueDate}\nThank you for your business.\n- OneAccounts by Siqbal`
+                    const msg = `Dear ${selectedSupplier.name}, Your bill ${savedBillNo} of ${dc.code} ${fmtMoney(grossTotal)} has been recorded.\nView Online: ${billLink}\nDate: ${billDate}   Due: ${dueDate}\nThank you for your business.\n- OneAccounts by Siqbal`
                     return getWhatsAppLink(selectedSupplier.phone, msg)
                   },
                 })}
@@ -1227,7 +1237,7 @@ export default function NewBillPage() {
                   required
                 />
 
-                {showPO && selectedSupplier && openPOs.length > 0 && (
+                {showPO && !dc.isForeign && selectedSupplier && openPOs.length > 0 && (
                   <div style={{ marginTop: 14 }}>
                     <label className="inv-label">Link to Purchase Order (optional)</label>
                     <select className="inv-select" value={poId ?? ""} onChange={(e) => handleSelectPO(e.target.value ? Number(e.target.value) : null)}>
@@ -1245,6 +1255,7 @@ export default function NewBillPage() {
                   </div>
                 )}
 
+                <DocCurrencyBox dc={dc} total={grossTotal} />
                 <div className="group-label">Dates &amp; reference</div>
                 <div className="inv-row">
                   <div>
@@ -1294,7 +1305,7 @@ export default function NewBillPage() {
                 )}
               </div>
 
-              {taxEnabled && (
+              {taxEnabled && !dc.isForeign && (
                 <div className="inv-card">
                   <div className="wht-card-head">
                     <label className="inv-label" style={{ margin: 0 }}>Withholding Tax — Section 153 (WHT)</label>
@@ -1667,7 +1678,7 @@ export default function NewBillPage() {
           <div className="mobile-sticky-summary">
             <div className="total-left">
               <div className="total-label">Total</div>
-              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag />{fmtMoney(grossTotal)}</div>
+              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grossTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
               {budgetError && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Budget overrun</div>}
             </div>
