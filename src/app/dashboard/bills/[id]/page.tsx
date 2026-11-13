@@ -17,6 +17,7 @@ import { useRole } from "@/contexts/RoleContext"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { fcDocView, isForeignDoc, docAmountText } from "@/lib/fcView"
 
 interface BillItem {
   id: number
@@ -167,7 +168,7 @@ export default function BillDetailPage() {
       }
 
       if (!cancelled) {
-        setBill(b)
+        setBill(fcDocView(b))
         setLoading(false)
       }
     }
@@ -191,7 +192,7 @@ export default function BillDetailPage() {
   const buildWaLink = (docLink: string) => bill && bill.supplier
     ? getWhatsAppLink(
         bill.supplier.phone || "",
-        `Dear ${bill.supplier.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: ${docLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts`
+        `Dear ${bill.supplier.name}, Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.\nView Online: ${docLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts`
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/bill/${bill?.id}`)
@@ -226,6 +227,7 @@ export default function BillDetailPage() {
         tax_rate:     item.tax_rate || 0,
         tax_amount:   item.tax_amount || 0,
       })),
+      currency:   (bill as any).currency_code || "PKR",
       subtotal:   subTotal,
       total:      bill.total,
       totalTax:   bill.total_tax || 0,
@@ -251,6 +253,7 @@ export default function BillDetailPage() {
         }
       }
     } catch {}
+    if (isForeignDoc(bill)) balanceSummary = null   // the balance box needs the foreign ledger (later stage)
     const doc = await generateBillPDF({ ...pdfData, balanceSummary })
     doc.save(`Bill_${bill.invoice_no}.pdf`)
   }
@@ -310,7 +313,7 @@ export default function BillDetailPage() {
               <Pencil size={14} /> Edit
             </button>
           )}
-          {!isReturned && canReturn && (
+          {!isReturned && canReturn && !isForeignDoc(bill) && (
             <button className="oa-btn" onClick={() => setShowReturn(true)} title="Fully reverse this bill">
               <Undo2 size={14} /> Return
             </button>
@@ -342,7 +345,8 @@ export default function BillDetailPage() {
           <div><div className="label">Date</div><div className="value">{bill.date}</div></div>
           <div><div className="label">Due Date</div><div className="value">{bill.due_date}</div></div>
           <div><div className="label">Supplier</div><div className="value">{bill.supplier?.code} – {bill.supplier?.name || "Unknown"}</div></div>
-          <div><div className="label">Total</div><div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(bill.total)}</div></div>
+          {isForeignDoc(bill) && <div><div className="label">Foreign currency</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(bill as any).currency_code} @ {fmtRate((bill as any).exchange_rate)} = PKR {fmtMoney((bill as any).pkr_total)}</div></div>}
+          <div><div className="label">Total</div><div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} code={(bill as any).currency_code || "PKR"} />{fmtMoney(bill.total)}</div></div>
           {taxEnabled && bill.total_tax > 0 && <div><div className="label">Input Tax</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(bill.total_tax)}</div></div>}
           <div><div className="label">Paid</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(bill.paid)}</div></div>
           <div><div className="label">Due</div><div className="value" style={{ color: balanceDue > 0 ? "#EF4444" : "#10B981", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(balanceDue)}</div></div>
@@ -386,10 +390,10 @@ export default function BillDetailPage() {
                 <tr>
                   <th>Description</th>
                   <th style={{ textAlign: "center" }}>Qty</th>
-                  <th style={{ textAlign: "right" }}>Unit Price (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Unit Price ({(bill as any).currency_code || "PKR"})</th>
                   {taxEnabled && <th style={{ textAlign: "right" }}>Tax Rate</th>}
-                  <th style={{ textAlign: "right" }}>Total (PKR)</th>
-                  {taxEnabled && <th style={{ textAlign: "right" }}>Tax (PKR)</th>}
+                  <th style={{ textAlign: "right" }}>Total ({(bill as any).currency_code || "PKR"})</th>
+                  {taxEnabled && <th style={{ textAlign: "right" }}>Tax ({(bill as any).currency_code || "PKR"})</th>}
                   {assetEnabled && <th style={{ textAlign: "center", width: 80 }}>Asset</th>}
                 </tr>
               </thead>

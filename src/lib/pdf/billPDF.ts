@@ -30,6 +30,7 @@ export interface BillItem {
 }
 
 export interface BillPDFData {
+  currency?: string   // Multi-Currency: label for the amounts (default PKR)
   companyName:    string
   companyAddress: string
   companyPhone:   string
@@ -92,6 +93,8 @@ function filledRect(doc: jsPDF, x: number, y: number, w: number, h: number, fill
 }
 
 export async function generateBillPDF(data: BillPDFData): Promise<jsPDF> {
+  const cur = data.currency || "PKR"
+  const pkr = (n: number) => cur + " " + fmtMoney(n)
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   const PW = 210, PH = 297, ML = 14, MR = 14, CW = PW - ML - MR
 
@@ -213,9 +216,9 @@ export async function generateBillPDF(data: BillPDFData): Promise<jsPDF> {
   doc.text("#",          centerX1, headerTextY, { align: "center" })
   doc.text("Description", leftX2,   headerTextY, { align: "left" })
   doc.text("Qty",        centerX3, headerTextY, { align: "center" })
-  doc.text("Price (PKR)", centerX4, headerTextY, { align: "center" })
-  if (hasTax) doc.text("Tax (PKR)", taxCenterX, headerTextY, { align: "center" })
-  doc.text("Amount (PKR)", amtCenterX, headerTextY, { align: "center" })
+  doc.text(`Price (${cur})`, centerX4, headerTextY, { align: "center" })
+  if (hasTax) doc.text(`Tax (${cur})`, taxCenterX, headerTextY, { align: "center" })
+  doc.text(`Amount (${cur})`, amtCenterX, headerTextY, { align: "center" })
 
   // ── TABLE BODY ───────────────────────────────────────────────────
   const bodyStartY = tableY + HEADER_ROW_H

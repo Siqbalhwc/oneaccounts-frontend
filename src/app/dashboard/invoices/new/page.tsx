@@ -675,7 +675,6 @@ function NewInvoicePageContent() {
   }
 
   const handleWhatsAppWithPDF = async () => {
-    if (dc.isForeign) { setError("PDF for foreign-currency invoices is coming in the next update. Use the plain WhatsApp message for now."); return }
     if (!selectedCustomer) return
     const phone = (selectedCustomer.phone || "").replace(/\D/g, "")
     if (!phone) { alert("No phone number for this customer."); return }
@@ -695,6 +694,7 @@ function NewInvoicePageContent() {
     const actualCompanyName = company?.name || company?.company_name || "OneAccounts"
 
     const pdfData = {
+      currency: dc.code,
       companyName: actualCompanyName,
       companyAddress: company?.address || "",
       companyPhone: company?.phone || "",
@@ -735,7 +735,7 @@ function NewInvoicePageContent() {
     }
     // Account balance summary (as at issue) - shown on the PDF only
     let balanceSummary: { partyType: "customer" | "supplier"; opening: number; current: number; total: number } | null = null
-    if (invoiceIdForLink) try {
+    if (invoiceIdForLink && !dc.isForeign) try {
       const { data: bsum } = await supabase.rpc("get_document_balance_summary", {
         p_company_id: companyId,
         p_invoice_id: Number(invoiceIdForLink),
@@ -782,9 +782,9 @@ function NewInvoicePageContent() {
   }
 
   const handleBeforeSavePdf = async () => {
-    if (dc.isForeign) { setError("PDF for foreign-currency invoices is coming in the next update."); return }
     if (!selectedCustomer) return
     const pdfData = {
+      currency: dc.code,
       companyName: company?.name || company?.company_name || "OneAccounts",
       companyAddress: company?.address || "",
       companyPhone: company?.phone || "",

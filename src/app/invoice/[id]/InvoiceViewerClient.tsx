@@ -106,8 +106,8 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
                 <tr style={{ borderBottom: "2px solid #f1f5f9" }}>
                   <th style={{ textAlign: "left", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11 }}>Description</th>
                   <th style={{ textAlign: "center", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 55 }}>Qty</th>
-                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Unit Price (PKR)</th>
-                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Total (PKR)</th>
+                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Unit Price ({invoice.currency_code || "PKR"})</th>
+                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Total ({invoice.currency_code || "PKR"})</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,7 +136,7 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
               <TotalRow label="Amount Paid" value={invoice.paid} color="#10b981" />
             )}
             <div style={{ height: 1, background: "#f1f5f9", margin: "8px 0" }} />
-            <TotalRow label="Balance Due" value={balanceDue} bold showCurrency color={balanceDue > 0 ? "#ef4444" : "#10b981"} />
+            <TotalRow label="Balance Due" value={balanceDue} bold showCurrency cur={invoice.currency_code} color={balanceDue > 0 ? "#ef4444" : "#10b981"} />
           </div>
         </div>
 
@@ -193,14 +193,14 @@ function DetailRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-function TotalRow({ label, value, bold, color, showCurrency }: {
-  label: string; value: number; bold?: boolean; color?: string; showCurrency?: boolean
+function TotalRow({ label, value, bold, color, showCurrency, cur }: {
+  label: string; value: number; bold?: boolean; color?: string; showCurrency?: boolean; cur?: string
 }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 7, fontSize: bold ? 15 : 13 }}>
       <span style={{ color: "#64748b", fontWeight: bold ? 700 : 400 }}>{label}</span>
       <span style={{ fontWeight: bold ? 800 : 600, color: color || "#0f172a" }}>
-        {showCurrency ? "PKR " : ""}{fmtMoney(value)}
+        {showCurrency ? (cur || "PKR") + " " : ""}{fmtMoney(value)}
       </span>
     </div>
   )

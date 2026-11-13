@@ -12,6 +12,8 @@ import ActionSlots from "@/components/ActionSlots"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { docAmountText } from "@/lib/fcView"
+import DocAmount from "@/components/DocAmount"
 
 type SortField = "invoice_no" | "date" | "supplier" | "total" | "status"
 type SortDir = "asc" | "desc"
@@ -159,7 +161,7 @@ export default function BillsPage() {
       docType: "bill",
       docId: bill.id,
       build: (billLink) => {
-        const message = `Dear ${supp.name}, Your bill ${bill.invoice_no} of PKR ${fmtMoney(bill.total)} has been recorded.\nView Online: ${billLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts by Siqbal`
+        const message = `Dear ${supp.name}, Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.\nView Online: ${billLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts by Siqbal`
         return getWhatsAppLink(supp.phone, message)
       },
     })
@@ -168,7 +170,7 @@ export default function BillsPage() {
   const sendReminder = (bill: any) => {
     const supp = supplierMap[bill.party_id]
     if (!supp?.phone) { alert("No phone number for this supplier."); return }
-    const message = `Reminder: Your bill ${bill.invoice_no} for PKR ${fmtMoney(bill.total)} is overdue. Please make payment at your earliest convenience.`
+    const message = `Reminder: Your bill ${bill.invoice_no} for ${docAmountText(bill)} is overdue. Please make payment at your earliest convenience.`
     const link = getWhatsAppLink(supp.phone, message)
     if (link) window.open(link, "_blank")
   }
@@ -404,7 +406,7 @@ export default function BillsPage() {
                         {suppName}
                       </td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                        {fmtMoney(bill.total)}
+                        <DocAmount doc={bill} />
                       </td>
                       <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, whiteSpace: "nowrap", color: bill.status === "Paid" ? "#10B981" : bill.status === "Unpaid" ? "#EF4444" : bill.status === "Returned" ? "#3B82F6" : "#F59E0B" }}>
                         {bill.status}
@@ -443,7 +445,7 @@ export default function BillsPage() {
                     <div className="list-card-no">{bill.invoice_no}</div>
                     <div className="list-card-date">{bill.date}</div>
                   </div>
-                  <div className="list-card-amt"><CurrencyTag />{fmtMoney(bill.total)}</div>
+                  <div className="list-card-amt"><DocAmount doc={bill} card /></div>
                 </div>
                 <div className="list-card-name">{partyName}</div>
                 <div className="list-card-meta">

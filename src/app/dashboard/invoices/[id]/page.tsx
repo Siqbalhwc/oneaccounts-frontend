@@ -17,6 +17,7 @@ import { useRole } from "@/contexts/RoleContext"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { fcDocView, isForeignDoc, docAmountText } from "@/lib/fcView"
 
 interface InvoiceItem {
   id: number
@@ -160,7 +161,7 @@ export default function InvoiceDetailPage() {
           setReturnDoc(rd || null)
         }
 
-        setInvoice(inv)
+        setInvoice(fcDocView(inv))
         setLoading(false)
       })
 
@@ -193,12 +194,12 @@ export default function InvoiceDetailPage() {
   }, [companyId, invoice?.party_id, invoice?.paid])
 
   const buildWaLink = (docLink: string) => invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nYour invoice ${invoice.invoice_no} of PKR ${fmtMoney(invoice.total)} has been generated.\n\n📄 View Online: ${docLink}\n📅 Date: ${invoice.date}\n📆 Due: ${invoice.due_date}\n\nThank you for your business.\n— OneAccounts by Siqbal`)
+    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nYour invoice ${invoice.invoice_no} of ${docAmountText(invoice)} has been generated.\n\n📄 View Online: ${docLink}\n📅 Date: ${invoice.date}\n📆 Due: ${invoice.due_date}\n\nThank you for your business.\n— OneAccounts by Siqbal`)
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
   const buildReminderLink = (docLink: string) => invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nFriendly reminder: Your invoice ${invoice.invoice_no} for PKR ${fmtMoney(invoice.total)} is overdue.\n\n📄 View & Pay: ${docLink}\n\nThank you.\n— OneAccounts by Siqbal`)
+    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nFriendly reminder: Your invoice ${invoice.invoice_no} for ${docAmountText(invoice)} is overdue.\n\n📄 View & Pay: ${docLink}\n\nThank you.\n— OneAccounts by Siqbal`)
     : ""
   const reminderLink = buildReminderLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
@@ -219,6 +220,7 @@ export default function InvoiceDetailPage() {
         product_id: item.product_code || null, product_name: item.product_name || "",
         tax_rate: item.tax_rate || 0, tax_amount: item.tax_amount || 0
       })),
+      currency: (invoice as any).currency_code || "PKR",
       subtotal: subTotal, total: invoice.total, totalTax: invoice.total_tax || 0,
       paid: invoice.paid || 0, balanceDue: invoice.status === "Returned" ? 0 : invoice.total - (invoice.paid || 0)
     }
@@ -238,6 +240,7 @@ export default function InvoiceDetailPage() {
         }
       }
     } catch {}
+    if (isForeignDoc(invoice)) balanceSummary = null   // the balance box needs the foreign ledger (later stage)
     const doc = await generateInvoicePDF({ ...pdfData, balanceSummary })
     doc.save(`Invoice_${invoice.invoice_no}.pdf`)
   }
@@ -288,7 +291,7 @@ export default function InvoiceDetailPage() {
         </div>
         <div className="oa-detail-actions">
           {!isReturned && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
-          {!isReturned && canReturn && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Fully reverse this invoice"><Undo2 size={14} /> Return</button>}
+          {!isReturned && canReturn && !isForeignDoc(invoice) && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Fully reverse this invoice"><Undo2 size={14} /> Return</button>}
           {isReturned && <span className="badge badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildWaLink }) } : undefined}><Send size={14} /> WhatsApp</a>}
           {reminderLink && hasFeature("payment_reminders") && isOverdue && !isReturned && <a href={reminderLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-warning" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildReminderLink }) } : undefined}><Send size={14} /> Remind</a>}
@@ -313,9 +316,15 @@ export default function InvoiceDetailPage() {
             <div className="label">Customer</div>
             <div className="value">{invoice.customer?.code} – {invoice.customer?.name}</div>
           </div>
+          {isForeignDoc(invoice) && (
+            <div>
+              <div className="label">Foreign currency</div>
+              <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(invoice as any).currency_code} @ {fmtRate((invoice as any).exchange_rate)} = PKR {fmtMoney((invoice as any).pkr_total)}</div>
+            </div>
+          )}
           <div>
             <div className="label">Total</div>
-            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(invoice.total)}</div>
+            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} code={(invoice as any).currency_code || "PKR"} />{fmtMoney(invoice.total)}</div>
           </div>
           {taxEnabled && invoice.total_tax > 0 && (
             <div>

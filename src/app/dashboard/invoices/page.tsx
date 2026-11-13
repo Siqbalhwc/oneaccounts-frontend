@@ -12,6 +12,8 @@ import ActionSlots from "@/components/ActionSlots"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { docAmountText } from "@/lib/fcView"
+import DocAmount from "@/components/DocAmount"
 
 type SortField = "invoice_no" | "date" | "customer" | "total" | "status"
 type SortDir = "asc" | "desc"
@@ -161,7 +163,7 @@ export default function InvoicesPage() {
         const message = [
           `Dear ${cust.name},`,
           ``,
-          `Your invoice ${inv.invoice_no} of PKR ${fmtMoney(inv.total)} has been generated.`,
+          `Your invoice ${inv.invoice_no} of ${docAmountText(inv)} has been generated.`,
           ``,
           `📄 View Online: ${invoiceLink}`,
           `📅 Date: ${inv.date}`,
@@ -186,7 +188,7 @@ export default function InvoicesPage() {
         const message = [
           `Dear ${cust.name},`,
           ``,
-          `Friendly reminder: Your invoice ${inv.invoice_no} for PKR ${fmtMoney(inv.total)} is overdue.`,
+          `Friendly reminder: Your invoice ${inv.invoice_no} for ${docAmountText(inv)} is overdue.`,
           ``,
           `📄 View & Pay: ${invoiceLink}`,
           ``,
@@ -441,7 +443,7 @@ export default function InvoicesPage() {
                         {custName}
                       </td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                        {fmtMoney(inv.total)}
+                        <DocAmount doc={inv} />
                       </td>
                       <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: statusColor, whiteSpace: "nowrap" }}>
                         {inv.status}
@@ -480,7 +482,7 @@ export default function InvoicesPage() {
                     <div className="list-card-no">{inv.invoice_no}</div>
                     <div className="list-card-date">{inv.date}</div>
                   </div>
-                  <div className="list-card-amt"><CurrencyTag />{fmtMoney(inv.total)}</div>
+                  <div className="list-card-amt"><DocAmount doc={inv} card /></div>
                 </div>
                 <div className="list-card-name">{partyName}</div>
                 <div className="list-card-meta">

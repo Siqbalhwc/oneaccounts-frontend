@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   // Fetch invoice by numeric ID – globally unique
   const { data: invoice, error } = await supabaseAdmin
     .from('invoices')
-    .select('id, invoice_no, date, due_date, total, paid, status, reference, notes, party_id, company_id')
+    .select('id, invoice_no, date, due_date, total, paid, status, reference, notes, party_id, company_id, currency_code, exchange_rate, total_fc, paid_fc')
     .eq('id', id)
     .eq('type', 'sale')
     .single()
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   // Items
   const { data: items } = await supabaseAdmin
     .from('invoice_items')
-    .select('id, description, qty, unit_price, total, product_id')
+    .select('id, description, qty, unit_price, total, product_id, unit_price_fc, total_fc')
     .eq('invoice_id', invoice.id)
     .order('id')
 
@@ -94,6 +94,14 @@ export async function GET(request: NextRequest) {
     })
     balanceSummary = bsum || null
   } catch {
+    balanceSummary = null
+  }
+
+  // Multi-Currency: a foreign-currency document is shown to its customer / vendor in its own currency
+  if (invoice.currency_code && invoice.currency_code !== 'PKR') {
+    invoice.total = Number(invoice.total_fc ?? invoice.total)
+    invoice.paid = Number(invoice.paid_fc ?? 0)
+    itemsWithNames = itemsWithNames.map((i: any) => ({ ...i, unit_price: Number(i.unit_price_fc ?? i.unit_price), total: Number(i.total_fc ?? i.total) }))
     balanceSummary = null
   }
 

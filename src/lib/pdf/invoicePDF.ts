@@ -55,6 +55,7 @@ export interface InvoiceItem {
 }
 
 export interface InvoicePDFData {
+  currency?: string   // Multi-Currency: label for the amounts (default PKR)
   companyName:    string
   companyAddress: string
   companyPhone:   string
@@ -106,6 +107,8 @@ export interface InvoicePDFData {
 }
 
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
+  const cur = data.currency || "PKR"
+  const pkr = (n: number) => cur + " " + fmtMoney(n)
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
 
   const PW = 210
@@ -292,9 +295,9 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.text("#",          numCenterX, headerTextY, { align: "center" })
   doc.text("Description", descLeftX,  headerTextY, { align: "left" })
   doc.text("Qty",        qtyCenterX, headerTextY, { align: "center" })
-  doc.text("Price (PKR)", priceCenterX, headerTextY, { align: "center" })
-  if (hasTax) doc.text("Tax (PKR)", taxCenterX, headerTextY, { align: "center" })
-  doc.text("Amount (PKR)", amtCenterX, headerTextY, { align: "center" })
+  doc.text(`Price (${cur})`, priceCenterX, headerTextY, { align: "center" })
+  if (hasTax) doc.text(`Tax (${cur})`, taxCenterX, headerTextY, { align: "center" })
+  doc.text(`Amount (${cur})`, amtCenterX, headerTextY, { align: "center" })
 
   // ── TABLE BODY ───────────────────────────────────────────────────
   const bodyStartY = tableY + HEADER_ROW_H

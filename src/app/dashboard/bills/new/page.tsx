@@ -936,9 +936,9 @@ export default function NewBillPage() {
 
   const handleBeforeSavePdf = async () => {
     if (!selectedSupplier) return
-    if (dc.isForeign) { setError("PDF for foreign-currency bills is coming in the next update."); return }
     const billNo = editId ? selectedSupplier.code + "-EDIT" : "PREVIEW"
     const pdfData = {
+      currency: dc.code,
       companyName: "OneAccounts",
       companyAddress: "",
       companyPhone: "",
