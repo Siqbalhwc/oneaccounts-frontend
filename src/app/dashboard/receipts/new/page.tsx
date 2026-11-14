@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, Fragment } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -15,6 +15,7 @@ import CurrencyTag from "@/components/CurrencyTag"
 export default function NewReceiptPage() {
   const router = useRouter()
   const { hasFeature } = usePlan()
+  const taxEnabled = hasFeature("tax_management")
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
@@ -44,6 +45,12 @@ export default function NewReceiptPage() {
 
   const [invoices, setInvoices] = useState<any[]>([])
   const [allocations, setAllocations] = useState<Record<string, number>>({})
+
+  // Withholding tax the customer deducted. whtInfo = the code/rate expected per invoice (from the invoice estimate or the saved receipt),
+  // whtEdits = amounts typed by the user (or loaded from the saved receipt), preWht = rows of the receipt being edited.
+  const [whtInfo, setWhtInfo] = useState<Record<string, { codeId: string; code: string; rate: number; accountOk: boolean }>>({})
+  const [whtEdits, setWhtEdits] = useState<Record<string, number>>({})
+  const [preWht, setPreWht] = useState<Record<string, { codeId: string; amount: number }>>({})
 
   const [receiptDate, setReceiptDate] = useState(new Date().toISOString().split("T")[0])
   const [receiptAmount, setReceiptAmount] = useState<number | "">("")
@@ -153,6 +160,24 @@ export default function NewReceiptPage() {
         })
         setAllocations(allocs)
 
+        supabase.from("receipt_withholding")
+          .select("invoice_id, wht_tax_code_id, amount")
+          .eq("receipt_id", editId)
+          .eq("company_id", companyId)
+          .then(({ data: whtRows }) => {
+            const pre: Record<string, { codeId: string; amount: number }> = {}
+            // an existing receipt keeps exactly the tax it had (0 when none), so editing never adds WHT by surprise
+            const edits: Record<string, number> = {}
+            Object.keys(allocs).forEach(k => { edits[k] = 0 })
+            ;(whtRows || []).forEach((r: any) => {
+              const k = String(r.invoice_id)
+              pre[k] = { codeId: String(r.wht_tax_code_id), amount: round2((pre[k]?.amount || 0) + Number(r.amount || 0)) }
+              edits[k] = pre[k].amount
+            })
+            setPreWht(pre)
+            setWhtEdits(edits)
+          })
+
         supabase.from("customer_opening_allocations")
           .select("amount")
           .eq("receipt_id", editId)
@@ -253,6 +278,49 @@ export default function NewReceiptPage() {
     })
   }, [companyId, customerId, isDonation, editId, ownOpeningAllocation])
 
+  // Which invoices carry a withholding tax code (invoice estimate, or the saved receipt when editing)
+  useEffect(() => {
+    if (!companyId) return
+    const ids = invoices.map((i: any) => i.id)
+    const preKeys = Object.keys(preWht)
+    if (!taxEnabled && preKeys.length === 0) { setWhtInfo({}); return }
+    if (ids.length === 0 && preKeys.length === 0) { setWhtInfo({}); return }
+    let cancelled = false
+    const run = async () => {
+      let est: any[] = []
+      if (taxEnabled && ids.length > 0) {
+        const { data } = await supabase.from("invoice_withholding")
+          .select("invoice_id, wht_tax_code_id, wht_rate")
+          .eq("company_id", companyId)
+          .in("invoice_id", ids)
+        est = data || []
+      }
+      const codeIds = Array.from(new Set<string>([
+        ...est.map((e: any) => String(e.wht_tax_code_id)),
+        ...preKeys.map(k => preWht[k].codeId),
+      ]))
+      if (codeIds.length === 0) { if (!cancelled) setWhtInfo({}); return }
+      const { data: codes } = await supabase.from("tax_codes")
+        .select("id, code, rate, sales_wht_account_id")
+        .eq("company_id", companyId)
+        .in("id", codeIds)
+      const byId: Record<string, any> = {}
+      ;(codes || []).forEach((c: any) => { byId[String(c.id)] = c })
+      const info: Record<string, { codeId: string; code: string; rate: number; accountOk: boolean }> = {}
+      preKeys.forEach(k => {
+        const c = byId[preWht[k].codeId]
+        if (c) info[k] = { codeId: String(c.id), code: c.code, rate: Number(c.rate || 0), accountOk: !!c.sales_wht_account_id }
+      })
+      est.forEach((e: any) => {
+        const c = byId[String(e.wht_tax_code_id)]
+        if (c) info[String(e.invoice_id)] = { codeId: String(c.id), code: c.code, rate: Number(e.wht_rate || c.rate || 0), accountOk: !!c.sales_wht_account_id }
+      })
+      if (!cancelled) setWhtInfo(info)
+    }
+    run()
+    return () => { cancelled = true }
+  }, [companyId, invoices, taxEnabled, preWht])
+
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (customerRef.current && !customerRef.current.contains(e.target as Node)) {
@@ -296,12 +364,26 @@ export default function NewReceiptPage() {
       const newVal = current > 0 ? 0 : round2(due)
       return { ...prev, [key]: newVal }
     })
+    setWhtEdits(prev => { const c = { ...prev }; delete c[key]; return c })
   }
 
   const updateAllocation = (invId: number, value: number, due: number) => {
     const clamped = round2(Math.min(Math.max(value, 0), due))
     setAllocations(prev => ({ ...prev, [String(invId)]: clamped }))
+    setWhtEdits(prev => { const c = { ...prev }; delete c[String(invId)]; return c })
   }
+
+  // Tax withheld for one invoice: what the user typed, otherwise rate x amount settled (never more than the amount settled)
+  const whtFor = (key: string): number => {
+    const alloc = allocations[key] || 0
+    if (alloc <= 0) return 0
+    const typed = whtEdits[key]
+    if (typed !== undefined) return round2(Math.min(Math.max(typed, 0), alloc))
+    const info = whtInfo[key]
+    if (!info) return 0
+    return round2(Math.min(alloc * (info.rate / 100), alloc))
+  }
+  const whtCodeFor = (key: string): string | null => whtInfo[key]?.codeId || preWht[key]?.codeId || null
 
   const toggleOpeningAllocation = () => {
     setAllocations(prev => {
@@ -322,9 +404,12 @@ export default function NewReceiptPage() {
   const openingAllocation = allocations["opening"] || 0
   const totalAllocated = round2(totalAllocatedToInvoices + openingAllocation)
   const totalAmount = round2(Number(receiptAmount || 0))
-  const unallocated = round2(totalAmount - totalAllocated)
+  const totalWht = isDonation ? 0 : round2(Object.keys(allocations).filter(k => k !== "opening").reduce((s, k) => s + whtFor(k), 0))
+  // cash that the allocations actually need from the bank = amount settled minus tax withheld by the customer
+  const cashAllocated = round2(totalAllocated - totalWht)
+  const unallocated = round2(totalAmount - cashAllocated)
   // Allocation can never exceed the amount received in the bank (blocked, never treated as advance)
-  const overAllocatedBy = isDonation ? 0 : round2(totalAllocated - totalAmount)
+  const overAllocatedBy = isDonation ? 0 : round2(cashAllocated - totalAmount)
   const isOverAllocated = overAllocatedBy > 0.005
 
   // ── Save / Update ──
@@ -375,9 +460,16 @@ export default function NewReceiptPage() {
     if (!companyId) { setError("Company not loaded"); return }
     if (!selectedBankId) { setError("Please select a bank account"); return }
     if (totalAmount <= 0) { setError("Enter a valid receipt amount"); return }
-    if (!isDonation && round2(totalAllocated - totalAmount) > 0.005) {
-      setError(`Allocated amount (PKR ${fmtMoney(totalAllocated)}) is more than the receipt amount (PKR ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
+    if (!isDonation && round2(cashAllocated - totalAmount) > 0.005) {
+      setError(`Allocated amount (PKR ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (PKR ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
       return
+    }
+    if (!isDonation) {
+      const noAcct = Object.keys(allocations).filter(k => k !== "opening" && whtFor(k) > 0 && whtInfo[k] && !whtInfo[k].accountOk)
+      if (noAcct.length > 0) {
+        setError(`Set the "WHT Receivable Account" for tax code ${whtInfo[noAcct[0]].code} in Settings → Tax first, then record this receipt.`)
+        return
+      }
     }
     if (!customerId && !isDonation) {
       setError("Please select a customer. To record a donation, enable the Donation / Other Income checkbox.")
@@ -392,10 +484,13 @@ export default function NewReceiptPage() {
 
     const allocationsArray = Object.entries(allocations)
       .filter(([key, amount]) => key !== "opening" && amount > 0)
-      .map(([invId, amount]) => ({
-        invoice_id: parseInt(invId),
-        amount: round2(amount),
-      }))
+      .map(([invId, amount]) => {
+        const w = isDonation ? 0 : whtFor(invId)
+        const code = w > 0 ? whtCodeFor(invId) : null
+        return w > 0 && code
+          ? { invoice_id: parseInt(invId), amount: round2(amount), wht: w, wht_tax_code_id: code }
+          : { invoice_id: parseInt(invId), amount: round2(amount) }
+      })
 
     const openingAllocAmount = round2(allocations["opening"] || 0)
 
@@ -538,6 +633,8 @@ export default function NewReceiptPage() {
         .header-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
         @media (max-width: 900px) { .header-grid { grid-template-columns: 1fr; } }
         .chk-box { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+        .wht-line { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 10px; font-size: 12px; color: var(--text-muted); }
+        .wht-line .wht-net { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
         .alloc-input { width: 90px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
@@ -712,6 +809,11 @@ export default function NewReceiptPage() {
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4 }}>
                     <span>Allocated</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAllocated)}</span>
                   </div>
+                  {totalWht > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4, color: "var(--text-muted)" }}>
+                      <span>Tax withheld</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(totalWht)}</span>
+                    </div>
+                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: unallocated > 0 ? "#EF4444" : "var(--text-muted)" }}>
                     <span>Advance</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(Math.max(unallocated, 0))}</span>
                   </div>
@@ -804,8 +906,11 @@ export default function NewReceiptPage() {
                       const due = round2(inv.total - (inv.paid || 0))
                       const alloc = allocations[String(inv.id)] || 0
                       const checked = alloc > 0
+                      const wInfo = whtInfo[String(inv.id)]
+                      const wAmt = whtFor(String(inv.id))
                       return (
-                        <tr key={inv.id}>
+                        <Fragment key={inv.id}>
+                        <tr>
                           <td><input className="chk-box" type="checkbox" checked={checked} onChange={() => toggleInvoice(inv.id, due)} /></td>
                           <td>{inv.invoice_no}</td>
                           <td>{fmtMoney(inv.total)}</td>
@@ -815,12 +920,37 @@ export default function NewReceiptPage() {
                             <input className="alloc-input" type="number" min="0" max={due} value={alloc} onChange={e => updateAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
                           </td>
                         </tr>
+                        {wInfo && alloc > 0 && (
+                          <tr>
+                            <td></td>
+                            <td colSpan={5}>
+                              <div className="wht-line">
+                                <span>Tax withheld by customer ({wInfo.code} {wInfo.rate}%)</span>
+                                <input className="alloc-input" type="number" step="0.01" min="0" max={alloc} value={wAmt}
+                                  onChange={e => setWhtEdits(prev => ({ ...prev, [String(inv.id)]: parseFloat(e.target.value) || 0 }))} />
+                                <span>Cash to receive: <span className="wht-net">{fmtMoney(round2(alloc - wAmt))}</span></span>
+                              </div>
+                              {wAmt > 0 && !wInfo.accountOk && (
+                                <div style={{ fontSize: 11, color: "#EF4444", fontWeight: 600, textAlign: "right", marginTop: 2 }}>
+                                  Set the WHT Receivable Account for {wInfo.code} in Settings → Tax first.
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
                       )
                     })}
                     <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
                       <td colSpan={5} style={{ textAlign: "right" }}>Allocated</td>
                       <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(totalAllocated)}</td>
                     </tr>
+                    {totalWht > 0 && (
+                      <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                        <td colSpan={5} style={{ textAlign: "right", paddingTop: 4 }}>Less: tax withheld by customers</td>
+                        <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", paddingTop: 4 }}>- {fmtMoney(totalWht)}</td>
+                      </tr>
+                    )}
                     {isOverAllocated && (
                       <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
                         <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>

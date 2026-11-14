@@ -96,6 +96,13 @@ function NewInvoicePageContent() {
 
   const [taxCodes, setTaxCodes] = useState<any[]>([])
 
+  // Withholding tax the customer will deduct when paying (an ESTIMATE; the actual amount is entered on the receipt).
+  // Shown only when the tax feature is on and the invoice is in PKR.
+  const [whtCodeId, setWhtCodeId] = useState<string>("")
+  const [whtRate, setWhtRate] = useState<number>(0)
+  const [whtAmount, setWhtAmount] = useState<number>(0)
+  const [whtManual, setWhtManual] = useState(false)
+
   const [bankAccounts, setBankAccounts] = useState<any[]>([])
   const [attachments, setAttachments] = useState<any[]>([])
   const [attachPanelOpen, setAttachPanelOpen] = useState(false)
@@ -156,7 +163,7 @@ function NewInvoicePageContent() {
 
       if (taxEnabled) {
         supabase.from("tax_codes")
-          .select("id, code, name, rate, tax_account_id")
+          .select("id, code, name, rate, tax_account_id, tax_category_code")
           .eq("company_id", cid)
           .order("code")
           .then(r => r.data && setTaxCodes(r.data))
@@ -209,6 +216,22 @@ function NewInvoicePageContent() {
         setReference(bill.reference || "")
         setNotes(bill.notes || "")
         dc.loadStored(bill)
+
+        // saved withholding tax estimate (if any)
+        supabase.from("invoice_withholding")
+          .select("wht_tax_code_id, wht_rate, wht_amount")
+          .eq("invoice_id", bill.id)
+          .eq("company_id", companyId)
+          .maybeSingle()
+          .then(({ data: w }) => {
+            if (!w) return
+            const rate = Number(w.wht_rate || 0)
+            const amt = Number(w.wht_amount || 0)
+            setWhtCodeId(String(w.wht_tax_code_id))
+            setWhtRate(rate)
+            setWhtAmount(amt)
+            setWhtManual(Math.abs(amt - round2(Number(bill.total || 0) * rate / 100)) > 0.005)
+          })
 
         supabase.from("invoice_items")
           .select("*, products(name, image_path)")
@@ -465,6 +488,33 @@ function NewInvoicePageContent() {
   const totalTaxAmount = round2(items.reduce((s, i) => s + round2(i.tax_amount || 0), 0))
   const grandTotal = round2(totalAmount + totalTaxAmount)
 
+  // Withholding tax estimate (customer deducts it when paying)
+  const whtCodes = taxCodes.filter((tc: any) => tc.tax_category_code === "wht")
+  const whtShown = taxEnabled && !dc.isForeign
+  const whtEst = whtShown && whtCodeId ? Math.min(round2(whtAmount || 0), grandTotal) : 0
+  useEffect(() => {
+    if (!whtShown || !whtCodeId || whtManual) return
+    setWhtAmount(round2(grandTotal * (whtRate / 100)))
+  }, [grandTotal, whtRate, whtCodeId, whtManual, whtShown])
+
+  // Saves (or removes) the WHT estimate after the invoice itself is saved. Returns an error text, or null when fine.
+  const saveWht = async (invoiceId: number): Promise<string | null> => {
+    if (!taxEnabled) return null
+    const amt = round2(whtAmount || 0)
+    const code = (dc.isForeign || !whtCodeId || amt <= 0) ? null : whtCodeId
+    if (!editId && !code) return null
+    const { data, error: whtError } = await supabase.rpc('set_invoice_withholding', {
+      p_company_id: companyId,
+      p_invoice_id: invoiceId,
+      p_wht_tax_code_id: code,
+      p_wht_rate: code ? whtRate : 0,
+      p_wht_amount: code ? amt : 0,
+    })
+    if (whtError) return whtError.message || "unknown error"
+    if (data && data.success === false) return data.error || "unknown error"
+    return null
+  }
+
   const hasStockErrors = Object.keys(stockErrors).length > 0
 
   const uploadAttachment = async (file: File) => {
@@ -515,6 +565,10 @@ function NewInvoicePageContent() {
 
     const dcError = dc.validate(items.some((i: any) => i.product_id))
     if (dcError) { setError(dcError); return }
+    if (whtShown && whtCodeId && round2(whtAmount || 0) > grandTotal) {
+      setError(`Withholding tax (${fmtMoney(round2(whtAmount || 0))}) cannot be more than the invoice total (${fmtMoney(grandTotal)}).`)
+      return
+    }
 
     setSaving(true); setError("")
 
@@ -568,6 +622,12 @@ function NewInvoicePageContent() {
         }
         if (!data || !data.success) {
           setError(data?.error || "Failed to update invoice")
+          setSaving(false)
+          return
+        }
+        const whtErr = await saveWht(Number(editId))
+        if (whtErr) {
+          setError("Invoice was updated, but the withholding tax could not be saved: " + whtErr)
           setSaving(false)
           return
         }
@@ -640,8 +700,13 @@ function NewInvoicePageContent() {
           console.error('Attachment linking failed (invoice already saved successfully):', linkErr)
         }
       }
+      let whtWarn = ""
+      if (newInvoiceId) {
+        const whtErr = await saveWht(Number(newInvoiceId))
+        if (whtErr) whtWarn = " BUT the withholding tax was not saved (" + whtErr + "). Open this invoice with Edit to add it."
+      }
       setSavedInvoiceId(newInvoiceId || null)
-      setFlash("Invoice saved successfully.")
+      setFlash("Invoice saved successfully." + whtWarn)
       setSaving(false)
     } catch (err: any) {
       setError(err.message || "Network error")
@@ -884,6 +949,10 @@ function NewInvoicePageContent() {
         .group-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin: 16px 0 10px; display: flex; align-items: center; gap: 8px; }
         .group-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
         .group-label:first-child { margin-top: 0; }
+        .inv-wht-grid { display: grid; grid-template-columns: 1.5fr 0.8fr 1.2fr; gap: 12px; }
+        .inv-wht-result { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+        .inv-wht-result strong { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        @media (max-width: 640px) { .inv-wht-grid { grid-template-columns: 1fr 1fr; } .inv-wht-grid > div:first-child { grid-column: 1 / -1; } }
 
         .cust-wrap { position: relative; }
         .cust-input-row { position: relative; display: flex; align-items: center; }
@@ -1043,6 +1112,55 @@ function NewInvoicePageContent() {
                   </div>
                 )}
               </div>
+
+              {whtShown && (
+                <div className="inv-card">
+                  <label className="inv-label" style={{ marginBottom: 12 }}>Withholding Tax (customer deducts when paying)</label>
+                  <div className="inv-wht-grid">
+                    <div>
+                      <label className="inv-label">Tax Code</label>
+                      <select
+                        className="inv-select"
+                        value={whtCodeId}
+                        onChange={e => {
+                          const id = e.target.value
+                          setWhtCodeId(id)
+                          setWhtManual(false)
+                          const tc = whtCodes.find((c: any) => String(c.id) === id)
+                          setWhtRate(tc ? Number(tc.rate || 0) : 0)
+                          if (!id) setWhtAmount(0)
+                        }}
+                      >
+                        <option value="">No WHT</option>
+                        {whtCodes.map((tc: any) => <option key={tc.id} value={String(tc.id)}>{tc.code} ({tc.rate}%)</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="inv-label">Rate %</label>
+                      <input className="inv-input" type="number" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
+                        onChange={e => { setWhtRate(Number(e.target.value) || 0); setWhtManual(false) }}
+                        style={{ textAlign: "right" }} />
+                    </div>
+                    <div>
+                      <label className="inv-label">Expected WHT</label>
+                      <input className="inv-input" type="number" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
+                        onChange={e => { setWhtAmount(Number(e.target.value) || 0); setWhtManual(true) }}
+                        style={{ textAlign: "right", fontWeight: 600 }} />
+                    </div>
+                  </div>
+                  {whtEst > 0 && (
+                    <div className="inv-wht-result">
+                      <span style={{ color: "var(--text-muted)" }}>Expected net receivable after WHT</span>
+                      <strong>PKR {fmtMoney(round2(grandTotal - whtEst))}</strong>
+                    </div>
+                  )}
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>
+                    {whtCodes.length === 0
+                      ? "No withholding tax code is set up yet. Add one in Settings → Tax."
+                      : "This is only an estimate. The invoice total and accounts are not changed; the actual tax withheld is entered when you record the receipt."}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="desktop-summary">
@@ -1050,6 +1168,7 @@ function NewInvoicePageContent() {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{dc.code}</span></div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}><span>Total</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(grandTotal)}</span></div>
                 {taxEnabled && totalTaxAmount > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>Tax</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalTaxAmount)}</span></div>}
+                {whtEst > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>WHT (est.)</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(whtEst)}</span></div>}
                 {hasStockErrors && (
                   <div style={{ marginTop: 8, padding: "6px 10px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 6, color: "#EF4444", fontSize: 11 }}>⚠️ Some items have insufficient stock</div>
                 )}
@@ -1246,6 +1365,7 @@ function NewInvoicePageContent() {
               <div className="total-label">Total</div>
               <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
+              {whtEst > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>WHT est. {fmtMoney(whtEst)}</div>}
               {hasStockErrors && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Stock issues</div>}
             </div>
             <button className="inv-btn post-btn" onClick={handleSubmit} disabled={saving || hasStockErrors}>

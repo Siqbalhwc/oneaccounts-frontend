@@ -49,12 +49,15 @@ export async function POST(request: Request) {
   if (response) return response
   const companyId = user!.companyId
 
-  const { tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
+  const { tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable, sales_wht_account_id } = await request.json()
   if (!code || !name || !tax_account_id) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
   if (!(await accountBelongsToCompany(tax_account_id, companyId))) {
     return NextResponse.json({ error: 'Invalid GL account' }, { status: 400 })
+  }
+  if (sales_wht_account_id && !(await accountBelongsToCompany(sales_wht_account_id, companyId))) {
+    return NextResponse.json({ error: 'Invalid WHT receivable account' }, { status: 400 })
   }
 
   const { data, error } = await supabaseAdmin
@@ -72,6 +75,7 @@ export async function POST(request: Request) {
       effective_to: effective_to || null,
       wht_base: wht_base || null,
       is_recoverable: is_recoverable !== undefined ? is_recoverable : true,
+      sales_wht_account_id: sales_wht_account_id ? Number(sales_wht_account_id) : null,
     })
     .select('*, accounts(code)')
     .single()
@@ -87,10 +91,13 @@ export async function PUT(request: Request) {
   if (response) return response
   const companyId = user!.companyId
 
-  const { id, tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable } = await request.json()
+  const { id, tax_category_code, code, name, rate, applies_to, is_default, tax_account_id, effective_from, effective_to, wht_base, is_recoverable, sales_wht_account_id } = await request.json()
   if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
   if (tax_account_id && !(await accountBelongsToCompany(tax_account_id, companyId))) {
     return NextResponse.json({ error: 'Invalid GL account' }, { status: 400 })
+  }
+  if (sales_wht_account_id && !(await accountBelongsToCompany(sales_wht_account_id, companyId))) {
+    return NextResponse.json({ error: 'Invalid WHT receivable account' }, { status: 400 })
   }
 
   const { data, error } = await supabaseAdmin
@@ -107,6 +114,7 @@ export async function PUT(request: Request) {
       effective_to,
       wht_base,
       is_recoverable,
+      ...(sales_wht_account_id !== undefined ? { sales_wht_account_id: sales_wht_account_id ? Number(sales_wht_account_id) : null } : {}),
     })
     .eq('id', id)
     .eq('company_id', companyId)

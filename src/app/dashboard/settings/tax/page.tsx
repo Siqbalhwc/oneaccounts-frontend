@@ -45,6 +45,7 @@ function TaxSettingsContent() {
     effective_to: "",
     wht_base: "net",
     is_recoverable: true,
+    sales_wht_account_id: "",
   })
 
   useEffect(() => {
@@ -67,7 +68,7 @@ function TaxSettingsContent() {
 
   const fetchAccounts = async (cid: string) => {
     const { data } = await supabase.from("accounts")
-      .select("id, code, name")
+      .select("id, code, name, type")
       .eq("company_id", cid)
       .order("code")
     if (data) setAccounts(data)
@@ -102,6 +103,7 @@ function TaxSettingsContent() {
         effective_to: code.effective_to || "",
         wht_base: code.wht_base || "net",
         is_recoverable: code.is_recoverable !== undefined ? code.is_recoverable : true,
+        sales_wht_account_id: code.sales_wht_account_id ? String(code.sales_wht_account_id) : "",
       })
     } else {
       setEditingCode(null)
@@ -117,6 +119,7 @@ function TaxSettingsContent() {
         effective_to: "",
         wht_base: "net",
         is_recoverable: true,
+        sales_wht_account_id: "",
       })
     }
     setShowModal(true)
@@ -357,6 +360,18 @@ function TaxSettingsContent() {
                     <option value="gross">Gross Amount (incl. GST)</option>
                     <option value="taxable">Taxable Amount</option>
                   </select>
+                </div>
+              )}
+              {formData.tax_category_code === 'wht' && (
+                <div>
+                  <label className="inv-label">WHT Receivable Account (for sales invoices)</label>
+                  <select className="select" value={formData.sales_wht_account_id} onChange={e => setFormData({...formData, sales_wht_account_id: e.target.value})}>
+                    <option value="">— Not set —</option>
+                    {accounts.filter(a => String(a.type || "").toLowerCase() === "asset").map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
+                  </select>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+                    An Asset account that holds tax your customers withhold from their payments to you. Needed only to record WHT on customer receipts.
+                  </div>
                 </div>
               )}
               {['sales_tax','vat','gst'].includes(formData.tax_category_code) && (
