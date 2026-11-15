@@ -7,6 +7,8 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useCashFx } from "@/lib/useCashFx"
+import FxCashBox from "@/components/FxCashBox"
 
 // ── WHT math helpers ──────────────────────────────────────
 // Rounding policy: WHT is calculated to 2 decimals (paisa) - the same maths as the database.
@@ -58,6 +60,9 @@ export default function NewPaymentPage() {
 
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0])
   const [paymentAmount, setPaymentAmount] = useState<number | "">("")
+  const [openingPkrRemaining, setOpeningPkrRemaining] = useState(0)
+  // Multi-Currency: the payment currency is the vendor's currency (nothing changes for PKR vendors)
+  const fx = useCashFx(companyId, isDonation ? null : selectedSupplier, paymentDate, editId, Number(paymentAmount || 0))
   const [notes, setNotes] = useState("")
   const [reference, setReference] = useState("")
   const [loading, setLoading] = useState(false)
@@ -89,7 +94,7 @@ export default function NewPaymentPage() {
     try {
       const { data } = await supabase
         .from("suppliers")
-        .select("id, code, name, phone, balance, opening_balance")
+        .select("id, code, name, phone, balance, opening_balance, currency_code, opening_fc, opening_rate")
         .eq("company_id", companyId)
         .order("name")
       if (data) {
@@ -133,7 +138,8 @@ export default function NewPaymentPage() {
 
       setSupplierId(payment.party_id)
       setPaymentDate(payment.payment_date)
-      setPaymentAmount(payment.amount)
+      setPaymentAmount(payment.currency_code && payment.currency_code !== "PKR" ? payment.amount_fc : payment.amount)
+      fx.loadStored(payment)
       setNotes(payment.notes || "")
       setReference(payment.reference || "")
       setSelectedBankId(payment.bank_account_id)
@@ -143,7 +149,7 @@ export default function NewPaymentPage() {
       if (payment.party_id) {
         const { data: supp } = await supabase
           .from("suppliers")
-          .select("id, code, name, phone, balance, opening_balance")
+          .select("id, code, name, phone, balance, opening_balance, currency_code, opening_fc, opening_rate")
           .eq("id", payment.party_id)
           .single()
         if (supp) {
@@ -156,7 +162,11 @@ export default function NewPaymentPage() {
       // Load this payment's own opening-balance allocation
       const { data: ownOpenData, error: ownOpenErr } = await supabase.rpc("get_payment_opening_allocation", { p_company_id: companyId, p_payment_id: Number(editId) })
       if (!ownOpenErr) {
-        const ownOpenAmt = Number(ownOpenData || 0)
+        let ownOpenAmt = Number(ownOpenData || 0)
+        if (payment.currency_code && payment.currency_code !== "PKR") {
+          const { data: oa } = await supabase.from("supplier_opening_allocations").select("amount_fc").eq("payment_id", editId).eq("company_id", companyId)
+          ownOpenAmt = (oa || []).reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)
+        }
         setOwnOpeningAllocation(ownOpenAmt)
         setOwnOpeningLoaded(true)
         if (ownOpenAmt > 0) setNetAllocations(prev => ({ ...prev, opening: ownOpenAmt }))
@@ -165,7 +175,7 @@ export default function NewPaymentPage() {
       // Load allocations
       const { data: allocs } = await supabase
         .from("payment_allocations")
-        .select("invoice_id, allocated_amount")
+        .select("invoice_id, allocated_amount, allocated_amount_fc")
         .eq("payment_id", editId)
         .eq("company_id", companyId)
 
@@ -187,7 +197,7 @@ export default function NewPaymentPage() {
             .maybeSingle()
 
           const rate = wht?.wht_rate || 0
-          const gross = a.allocated_amount
+          const gross = (payment.currency_code && payment.currency_code !== "PKR") ? a.allocated_amount_fc : a.allocated_amount
           const net = netFromGross(gross, rate)
           netMap[String(a.invoice_id)] = net
         }
@@ -210,7 +220,7 @@ export default function NewPaymentPage() {
       return
     }
     supabase.from("invoices")
-      .select("id, invoice_no, date, due_date, total, paid, status")
+      .select("id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate")
       .eq("company_id", companyId).eq("party_id", supplierId)
       .eq("type", "purchase")
       .in("status", ["Unpaid", "Partial"])
@@ -227,11 +237,31 @@ export default function NewPaymentPage() {
         const whtMap: Record<number, any> = {}
         if (whtData) { whtData.forEach((w: any) => { whtMap[w.bill_id] = w }) }
 
-        const enriched = invs.map(inv => ({
-          ...inv,
-          wht_rate: whtMap[inv.id]?.wht_rate || 0,
-          wht_tax_code_id: whtMap[inv.id]?.wht_tax_code_id || null,
-        }))
+        // Multi-Currency: foreign-currency bills are shown and paid in their own currency
+        // (an edited payment gives back its own allocation first; the PKR value is kept for the gain/loss preview)
+        const ownAlloc: Record<number, { fc: number; pkr: number }> = {}
+        if (editId && invs.some((b: any) => b.currency_code && b.currency_code !== "PKR")) {
+          const { data: oa } = await supabase.from("payment_allocations")
+            .select("invoice_id, allocated_amount, allocated_amount_fc")
+            .eq("payment_id", editId).eq("company_id", companyId)
+          ;(oa || []).forEach((a: any) => {
+            const cur = ownAlloc[a.invoice_id] || { fc: 0, pkr: 0 }
+            ownAlloc[a.invoice_id] = { fc: cur.fc + (a.allocated_amount_fc || 0), pkr: cur.pkr + (a.allocated_amount || 0) }
+          })
+        }
+        const enriched = invs.map((inv: any) => {
+          const base = {
+            ...inv,
+            wht_rate: whtMap[inv.id]?.wht_rate || 0,
+            wht_tax_code_id: whtMap[inv.id]?.wht_tax_code_id || null,
+          }
+          if (inv.currency_code && inv.currency_code !== "PKR") {
+            const own = ownAlloc[inv.id] || { fc: 0, pkr: 0 }
+            return { ...base, wht_rate: 0, total: Number(inv.total_fc || 0), paid: round2(Number(inv.paid_fc || 0) - own.fc),
+                     pkr_total: inv.total, pkr_paid: round2((inv.paid || 0) - own.pkr) }
+          }
+          return base
+        })
 
         setBills(enriched)
         const initAlloc: Record<string, number> = { opening: 0 }
@@ -265,6 +295,25 @@ export default function NewPaymentPage() {
       return
     }
     let cancelled = false
+    if (fx.isForeign) {
+      // foreign-currency opening balance: shown in its own currency; the PKR still carried is kept for the gain/loss preview
+      Promise.all([
+        supabase.rpc("get_supplier_opening_total", { p_company_id: companyId, p_supplier_id: supplierId }),
+        supabase.from("supplier_opening_allocations").select("amount, amount_fc, payment_id").eq("supplier_id", supplierId).eq("company_id", companyId),
+      ]).then(([totalRes, allocRes]) => {
+        if (cancelled) return
+        const rows: any[] = allocRes.data || []
+        const others = rows.filter((r: any) => !(editId && String(r.payment_id) === String(editId)))
+        const paidFc = others.reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)
+        const paidPkr = others.reduce((s: number, r: any) => s + (r.amount || 0), 0)
+        const totalFc = Number(selectedSupplier?.opening_fc || 0)
+        setSupplierOpeningTotal(totalFc)
+        setSupplierOpeningPaid(round2(paidFc))
+        setSupplierOpeningBalance(Math.max(0, round2(totalFc - paidFc)))
+        setOpeningPkrRemaining(Math.max(0, round2(Number(totalRes.data || 0) - paidPkr)))
+      })
+      return () => { cancelled = true }
+    }
     Promise.all([
       supabase.rpc("get_supplier_opening_total", { p_company_id: companyId, p_supplier_id: supplierId }),
       supabase.rpc("get_supplier_opening_paid", { p_company_id: companyId, p_supplier_id: supplierId }),
@@ -278,7 +327,7 @@ export default function NewPaymentPage() {
       setSupplierOpeningBalance(Math.max(0, total - paid))
     })
     return () => { cancelled = true }
-  }, [companyId, supplierId, isDonation, editId, ownOpeningAllocation])
+  }, [companyId, supplierId, isDonation, editId, ownOpeningAllocation, fx.isForeign, selectedSupplier])
 
   const selectSupplier = (s: any) => {
     setSupplierId(s.id)
@@ -356,6 +405,11 @@ export default function NewPaymentPage() {
   // Net cash entered must cover everything being settled (bank amount + WHT): never settle more than was paid
   const overAllocatedBy = isDonation ? 0 : round2(totalNetAllocated - totalAmount)
   const isOverAllocated = overAllocatedBy > 0.005
+  // Multi-Currency: what each payment line settles, for the exchange gain / loss preview
+  const fxLines = fx.isForeign ? [
+    ...billRows.map((b: any) => ({ fc: b.gross, due: b.due, rate: Number(b.exchange_rate || 1), pkrRemaining: round2((b.pkr_total || 0) - (b.pkr_paid || 0)) })),
+    { fc: openingNet, due: supplierOpeningBalance, rate: Number(selectedSupplier?.opening_rate || 1), pkrRemaining: openingPkrRemaining },
+  ] : []
 
   // ── Submit (create or update) ─────────────────────────
   const uploadAttachment = async (file: File) => {
@@ -405,8 +459,10 @@ export default function NewPaymentPage() {
     if (!companyId) { setError("Company not loaded"); return }
     if (!selectedBankId) { setError("Please select a bank account"); return }
     if (totalAmount <= 0) { setError("Enter a valid payment amount"); return }
+    const fxError = fx.validate()
+    if (fxError) { setError(fxError); return }
     if (!isDonation && round2(totalNetAllocated - totalAmount) > 0.005) {
-      setError(`Net amount allocated (PKR ${fmtMoney(totalNetAllocated)}) is more than the payment amount (PKR ${fmtMoney(totalAmount)}). Reduce the allocation or increase the payment amount.`)
+      setError(`Net amount allocated (${fx.code} ${fmtMoney(totalNetAllocated)}) is more than the payment amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the payment amount.`)
       return
     }
     if (!supplierId && !isDonation) {
@@ -435,11 +491,12 @@ export default function NewPaymentPage() {
           p_company_id: companyId,
           p_party_id: supplierId,
           p_payment_date: paymentDate,
-          p_amount: totalAmount,
+          p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,
           p_payment_method: "Bank Transfer",
           p_bank_account_id: selectedBankId,
           p_allocations: allocationsPayload,
           p_opening_allocation: ownOpeningLoaded ? round2(openingNet || 0) : null,
+          ...fx.payload(totalAmount),
           p_reference: reference || null,
           p_notes: notes || null,
           p_user_email: 'system',
@@ -463,7 +520,7 @@ export default function NewPaymentPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             party_id: supplierId,
-            amount: totalAmount,
+            amount: fx.isForeign ? fx.cashEstimate : totalAmount,
             payment_method: "Bank Transfer",
             bank_account_id: selectedBankId,
             expense_account_id: isDonation ? selectedExpenseAccountId : null,
@@ -475,6 +532,7 @@ export default function NewPaymentPage() {
               amount: a.allocated_amount,
             })),
             opening_allocation: round2(openingNet || 0),
+            ...fx.routeBody(totalAmount),
           }),
         })
         const result = await res.json()
@@ -690,16 +748,17 @@ export default function NewPaymentPage() {
 
               <div className="pay-row" style={{ marginTop: 10 }}>
                 <div>
-                  <label className="pay-label">Amount *</label>
-                  <input className="pay-input" type="number" min="0" step="100" value={paymentAmount} onChange={e => setPaymentAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
+                  <label className="pay-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} *</label>
+                  <input className="pay-input" type="number" min="0" step={fx.isForeign ? "0.01" : "100"} value={paymentAmount} onChange={e => setPaymentAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                   {!isDonation && totalNetAllocated > 0 && (
                     <div className="hint-text">
-                      Net payable after WHT: <strong>PKR {fmtMoney(totalNetAllocated)}</strong>
+                      {fx.isForeign ? "Total being settled" : "Net payable after WHT"}: <strong>{fx.code} {fmtMoney(totalNetAllocated)}</strong>
                     </div>
                   )}
                 </div>
                 <div><label className="pay-label">Date</label><input className="pay-input" type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} /></div>
               </div>
+              <FxCashBox fx={fx} kind="payment" amount={totalAmount} lines={fxLines} rowClass="pay-row" labelClass="pay-label" inputClass="pay-input" />
               <div className="pay-row" style={{ marginTop: 10 }}>
                 <div><label className="pay-label">Reference</label><input className="pay-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Optional" /></div>
                 <div><label className="pay-label">Notes</label><input className="pay-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" /></div>
@@ -710,7 +769,7 @@ export default function NewPaymentPage() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 16 }}>
             <div className="pay-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.code}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Payment Entered</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAmount)}</span>
               </div>
@@ -725,16 +784,16 @@ export default function NewPaymentPage() {
                     </div>
                   )}
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 600 }}>
-                    <span>→ Net from Bank</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalNetAllocated)}</span>
+                    <span>{fx.isForeign ? "→ Settled" : "→ Net from Bank"}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalNetAllocated)}</span>
                   </div>
                   {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
                     <div style={{ fontSize: 12, color: "#EF4444", marginTop: 4 }}>
-                      ⚠️ {difference > 0 ? `Overpaid by PKR ${fmtMoney(difference)}` : `Underpaid by PKR ${fmtMoney(Math.abs(difference))}`}
+                      ⚠️ {difference > 0 ? `Overpaid by ${fx.code} ${fmtMoney(difference)}` : `Underpaid by ${fx.code} ${fmtMoney(Math.abs(difference))}`}
                     </div>
                   )}
                   {isOverAllocated && (
                     <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginTop: 4 }}>
-                      ⚠️ Allocation is more than the payment by PKR {fmtMoney(overAllocatedBy)}. Cannot save.
+                      ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
                 </>
@@ -872,12 +931,12 @@ export default function NewPaymentPage() {
                       )}
                       <tr style={{ fontWeight: 600 }}>
                         <td colSpan={5} style={{ textAlign: "right" }}>Net Payment from Bank</td>
-                        <td colSpan={3} style={{ textAlign: "right", color: "#10B981", fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(totalNetAllocated)}</td>
+                        <td colSpan={3} style={{ textAlign: "right", color: "#10B981", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalNetAllocated)}</td>
                       </tr>
                       {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
                         <tr style={{ fontSize: 12, color: "#EF4444" }}>
                           <td colSpan={5} style={{ textAlign: "right", paddingTop: 4 }}>
-                            ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} PKR {fmtMoney(Math.abs(difference))}
+                            ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} {fx.code} {fmtMoney(Math.abs(difference))}
                           </td>
                           <td colSpan={3} style={{ textAlign: "right", paddingTop: 4, fontWeight: 600 }}>
                             {difference > 0 ? `Overpaid` : `Underpaid`}
@@ -887,7 +946,7 @@ export default function NewPaymentPage() {
                       {isOverAllocated && (
                         <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
                           <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
-                            ⚠️ Allocation exceeds the payment amount by PKR {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
+                            ⚠️ Allocation exceeds the payment amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
                           </td>
                         </tr>
                       )}
@@ -909,7 +968,7 @@ export default function NewPaymentPage() {
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
               <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
-                ⚠️ Allocation is more than the payment by PKR {fmtMoney(overAllocatedBy)}
+                ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}
               </div>
             )}
             <button className="pay-btn pay-btn-primary" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={loading || isOverAllocated}>

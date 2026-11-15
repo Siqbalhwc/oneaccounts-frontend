@@ -1,0 +1,278 @@
+[
+ {
+  "file": "src/app/dashboard/receipts/new/page.tsx",
+  "done": "useCashFx",
+  "steps": [
+   {
+    "find": "import CurrencyTag from \"@/components/CurrencyTag\"\n",
+    "put": "import CurrencyTag from \"@/components/CurrencyTag\"\nimport { useCashFx } from \"@/lib/useCashFx\"\nimport FxCashBox from \"@/components/FxCashBox\"\n"
+   },
+   {
+    "find": "  const [ownOpeningAllocation, setOwnOpeningAllocation] = useState(0)\n",
+    "put": "  const [ownOpeningAllocation, setOwnOpeningAllocation] = useState(0)\n  const [openingPkrRemaining, setOpeningPkrRemaining] = useState(0)\n  // Multi-Currency: the receipt currency is the customer's currency (nothing changes for PKR customers)\n  const fx = useCashFx(companyId, isDonation ? null : selectedCustomer, receiptDate, editId, Number(receiptAmount || 0))\n"
+   },
+   {
+    "find": "  const [savedAmount, setSavedAmount] = useState<number>(0)\n",
+    "put": "  const [savedAmount, setSavedAmount] = useState<number>(0)\n  const [savedCode, setSavedCode] = useState(\"PKR\")\n"
+   },
+   {
+    "find": ".select(\"id, code, name, phone, balance, opening_balance, country_code\")",
+    "put": ".select(\"id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate\")"
+   },
+   {
+    "find": ".select(\"id,code,name,phone,balance,opening_balance,country_code\")",
+    "put": ".select(\"id,code,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate\")"
+   },
+   {
+    "find": ".select(\"*, receipt_allocations(invoice_id, amount)\")",
+    "put": ".select(\"*, receipt_allocations(invoice_id, amount, amount_fc)\")"
+   },
+   {
+    "find": "        setReceiptAmount(data.amount)\n",
+    "put": "        setReceiptAmount(data.currency_code && data.currency_code !== \"PKR\" ? data.amount_fc : data.amount)\n        fx.loadStored(data)\n"
+   },
+   {
+    "find": "          allocs[String(a.invoice_id)] = a.amount\n",
+    "put": "          allocs[String(a.invoice_id)] = (data.currency_code && data.currency_code !== \"PKR\") ? a.amount_fc : a.amount\n"
+   },
+   {
+    "find": "          .select(\"amount\")\n          .eq(\"receipt_id\", editId)\n",
+    "put": "          .select(\"amount, amount_fc\")\n          .eq(\"receipt_id\", editId)\n"
+   },
+   {
+    "find": "const amt = (openingAllocs || []).reduce((s: number, r: any) => s + (r.amount || 0), 0)",
+    "put": "const amt = (openingAllocs || []).reduce((s: number, r: any) => s + ((data.currency_code && data.currency_code !== \"PKR\") ? (r.amount_fc || 0) : (r.amount || 0)), 0)"
+   },
+   {
+    "find": ".select(\"id, invoice_no, date, due_date, total, paid, status\")",
+    "put": ".select(\"id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate\")"
+   },
+   {
+    "find": ".select(\"invoice_id, amount, receipt_id\")",
+    "put": ".select(\"invoice_id, amount, amount_fc, receipt_id\")"
+   },
+   {
+    "find": "      const paidMap: Record<number, number> = {}\n      if (allocationsData) {\n        allocationsData.forEach((a: any) => {\n          paidMap[a.invoice_id] = (paidMap[a.invoice_id] || 0) + (a.amount || 0)\n        })\n      }\n      const enriched = invs.map(inv => ({\n        ...inv,\n        paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0),\n      }))\n",
+    "put": "      const paidMap: Record<number, number> = {}\n      const paidMapFc: Record<number, number> = {}\n      if (allocationsData) {\n        allocationsData.forEach((a: any) => {\n          paidMap[a.invoice_id] = (paidMap[a.invoice_id] || 0) + (a.amount || 0)\n          paidMapFc[a.invoice_id] = (paidMapFc[a.invoice_id] || 0) + (a.amount_fc || 0)\n        })\n      }\n      const enriched = invs.map((inv: any) => {\n        if (inv.currency_code && inv.currency_code !== \"PKR\") {\n          // foreign-currency invoice: shown and allocated in its own currency (PKR value kept for the gain/loss preview)\n          return {\n            ...inv,\n            total: Number(inv.total_fc || 0),\n            paid: editId ? (paidMapFc[inv.id] || 0) : Math.max(Number(inv.paid_fc || 0), paidMapFc[inv.id] || 0),\n            pkr_total: inv.total,\n            pkr_paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0),\n          }\n        }\n        return { ...inv, paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0) }\n      })\n"
+   },
+   {
+    "find": "    Promise.all([\n      supabase.rpc(\"get_customer_opening_total\", { p_company_id: companyId, p_customer_id: customerId }),\n",
+    "put": "    if (fx.isForeign) {\n      // foreign-currency opening balance: shown in its own currency; the PKR still carried is kept for the gain/loss preview\n      Promise.all([\n        supabase.rpc(\"get_customer_opening_total\", { p_company_id: companyId, p_customer_id: customerId }),\n        supabase.from(\"customer_opening_allocations\").select(\"amount, amount_fc, receipt_id\").eq(\"customer_id\", customerId).eq(\"company_id\", companyId),\n      ]).then(([totalRes, allocRes]) => {\n        const rows: any[] = allocRes.data || []\n        const others = rows.filter((r: any) => !(editId && String(r.receipt_id) === String(editId)))\n        const paidFc = others.reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)\n        const paidPkr = others.reduce((s: number, r: any) => s + (r.amount || 0), 0)\n        const totalFc = Number(selectedCustomer?.opening_fc || 0)\n        setCustomerOpeningTotal(totalFc)\n        setCustomerOpeningPaid(round2(paidFc))\n        setCustomerOpeningBalance(Math.max(0, round2(totalFc - paidFc)))\n        setOpeningPkrRemaining(Math.max(0, round2(Number(totalRes.data || 0) - paidPkr)))\n      })\n      return\n    }\n    Promise.all([\n      supabase.rpc(\"get_customer_opening_total\", { p_company_id: companyId, p_customer_id: customerId }),\n"
+   },
+   {
+    "find": "  }, [companyId, customerId, isDonation, editId, ownOpeningAllocation])\n",
+    "put": "  }, [companyId, customerId, isDonation, editId, ownOpeningAllocation, fx.isForeign, selectedCustomer])\n"
+   },
+   {
+    "find": "  const isOverAllocated = overAllocatedBy > 0.005\n",
+    "put": "  const isOverAllocated = overAllocatedBy > 0.005\n  // Multi-Currency: what each allocation settles, for the exchange gain / loss preview\n  const fxLines = fx.isForeign ? [\n    ...invoices.map((inv: any) => ({ fc: allocations[String(inv.id)] || 0, due: round2(inv.total - (inv.paid || 0)), rate: Number(inv.exchange_rate || 1), pkrRemaining: round2((inv.pkr_total || 0) - (inv.pkr_paid || 0)) })),\n    { fc: allocations[\"opening\"] || 0, due: customerOpeningBalance, rate: Number(selectedCustomer?.opening_rate || 1), pkrRemaining: openingPkrRemaining },\n  ] : []\n"
+   },
+   {
+    "find": "    if (totalAmount <= 0) { setError(\"Enter a valid receipt amount\"); return }\n",
+    "put": "    if (totalAmount <= 0) { setError(\"Enter a valid receipt amount\"); return }\n    const fxError = fx.validate()\n    if (fxError) { setError(fxError); return }\n"
+   },
+   {
+    "find": "(PKR ${fmtMoney(totalAllocated)})",
+    "put": "(${fx.code} ${fmtMoney(totalAllocated)})",
+    "optional": true
+   },
+   {
+    "find": "(PKR ${fmtMoney(totalAmount)})",
+    "put": "(${fx.code} ${fmtMoney(totalAmount)})",
+    "optional": true
+   },
+   {
+    "find": "p_amount: totalAmount,\n",
+    "put": "p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,\n",
+    "n": 2
+   },
+   {
+    "find": "p_opening_allocation: openingAllocAmount,\n",
+    "put": "p_opening_allocation: openingAllocAmount,\n        ...fx.payload(totalAmount),\n",
+    "n": 2
+   },
+   {
+    "find": "        setSavedAmount(totalAmount)\n",
+    "put": "        setSavedAmount(totalAmount)\n        setSavedCode(fx.code)\n",
+    "n": 2
+   },
+   {
+    "find": "of PKR ${fmtMoney(savedAmount)} has been recorded.",
+    "put": "of ${savedCode} ${fmtMoney(savedAmount)} has been recorded."
+   },
+   {
+    "find": "<label className=\"inv-label\">Amount <span style={{ color: \"#EF4444\" }}>*</span></label>\n                  <input className=\"inv-input\" type=\"number\" min=\"0\" step=\"100\" value={receiptAmount}",
+    "put": "<label className=\"inv-label\">Amount{fx.isForeign ? ` (${fx.code})` : \"\"} <span style={{ color: \"#EF4444\" }}>*</span></label>\n                  <input className=\"inv-input\" type=\"number\" min=\"0\" step={fx.isForeign ? \"0.01\" : \"100\"} value={receiptAmount}"
+   },
+   {
+    "find": "              <div className=\"inv-row\" style={{ marginTop: 10 }}>\n                <div>\n                  <label className=\"inv-label\">Reference</label>",
+    "put": "              <FxCashBox fx={fx} kind=\"receipt\" amount={totalAmount} lines={fxLines} rowClass=\"inv-row\" labelClass=\"inv-label\" inputClass=\"inv-input\" />\n              <div className=\"inv-row\" style={{ marginTop: 10 }}>\n                <div>\n                  <label className=\"inv-label\">Reference</label>"
+   },
+   {
+    "find": "by PKR {fmtMoney(overAllocatedBy)}. Cannot save.",
+    "put": "by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save."
+   },
+   {
+    "find": ">PKR {fmtMoney(totalAllocated)}</td>",
+    "put": ">{fx.code} {fmtMoney(totalAllocated)}</td>"
+   },
+   {
+    "find": "exceeds the received amount by PKR {fmtMoney(overAllocatedBy)}",
+    "put": "exceeds the received amount by {fx.code} {fmtMoney(overAllocatedBy)}"
+   },
+   {
+    "find": "Unallocated (advance): PKR {fmtMoney(unallocated)}",
+    "put": "Unallocated (advance): {fx.code} {fmtMoney(unallocated)}"
+   },
+   {
+    "find": "\u26a0\ufe0f Allocated is more than the amount by PKR {fmtMoney(overAllocatedBy)}\n",
+    "put": "\u26a0\ufe0f Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}\n"
+   },
+   {
+    "find": "margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: \"var(--text-muted)\", letterSpacing: 0.4 }}>PKR</span></div>",
+    "put": "margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: \"var(--text-muted)\", letterSpacing: 0.4 }}>{fx.code}</span></div>"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/payments/new/page.tsx",
+  "done": "useCashFx",
+  "steps": [
+   {
+    "find": "import CurrencyTag from \"@/components/CurrencyTag\"\n",
+    "put": "import CurrencyTag from \"@/components/CurrencyTag\"\nimport { useCashFx } from \"@/lib/useCashFx\"\nimport FxCashBox from \"@/components/FxCashBox\"\n"
+   },
+   {
+    "find": "  const [paymentAmount, setPaymentAmount] = useState<number | \"\">(\"\")\n",
+    "put": "  const [paymentAmount, setPaymentAmount] = useState<number | \"\">(\"\")\n  const [openingPkrRemaining, setOpeningPkrRemaining] = useState(0)\n  // Multi-Currency: the payment currency is the vendor's currency (nothing changes for PKR vendors)\n  const fx = useCashFx(companyId, isDonation ? null : selectedSupplier, paymentDate, editId, Number(paymentAmount || 0))\n"
+   },
+   {
+    "find": ".select(\"id, code, name, phone, balance, opening_balance\")",
+    "put": ".select(\"id, code, name, phone, balance, opening_balance, currency_code, opening_fc, opening_rate\")",
+    "n": 2
+   },
+   {
+    "find": "      setPaymentAmount(payment.amount)\n",
+    "put": "      setPaymentAmount(payment.currency_code && payment.currency_code !== \"PKR\" ? payment.amount_fc : payment.amount)\n      fx.loadStored(payment)\n"
+   },
+   {
+    "find": "        const ownOpenAmt = Number(ownOpenData || 0)\n",
+    "put": "        let ownOpenAmt = Number(ownOpenData || 0)\n        if (payment.currency_code && payment.currency_code !== \"PKR\") {\n          const { data: oa } = await supabase.from(\"supplier_opening_allocations\").select(\"amount_fc\").eq(\"payment_id\", editId).eq(\"company_id\", companyId)\n          ownOpenAmt = (oa || []).reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)\n        }\n"
+   },
+   {
+    "find": ".select(\"invoice_id, allocated_amount\")",
+    "put": ".select(\"invoice_id, allocated_amount, allocated_amount_fc\")"
+   },
+   {
+    "find": "          const gross = a.allocated_amount\n",
+    "put": "          const gross = (payment.currency_code && payment.currency_code !== \"PKR\") ? a.allocated_amount_fc : a.allocated_amount\n"
+   },
+   {
+    "find": ".select(\"id, invoice_no, date, due_date, total, paid, status\")",
+    "put": ".select(\"id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate\")"
+   },
+   {
+    "find": "        const enriched = invs.map(inv => ({\n          ...inv,\n          wht_rate: whtMap[inv.id]?.wht_rate || 0,\n          wht_tax_code_id: whtMap[inv.id]?.wht_tax_code_id || null,\n        }))\n",
+    "put": "        // Multi-Currency: foreign-currency bills are shown and paid in their own currency\n        // (an edited payment gives back its own allocation first; the PKR value is kept for the gain/loss preview)\n        const ownAlloc: Record<number, { fc: number; pkr: number }> = {}\n        if (editId && invs.some((b: any) => b.currency_code && b.currency_code !== \"PKR\")) {\n          const { data: oa } = await supabase.from(\"payment_allocations\")\n            .select(\"invoice_id, allocated_amount, allocated_amount_fc\")\n            .eq(\"payment_id\", editId).eq(\"company_id\", companyId)\n          ;(oa || []).forEach((a: any) => {\n            const cur = ownAlloc[a.invoice_id] || { fc: 0, pkr: 0 }\n            ownAlloc[a.invoice_id] = { fc: cur.fc + (a.allocated_amount_fc || 0), pkr: cur.pkr + (a.allocated_amount || 0) }\n          })\n        }\n        const enriched = invs.map((inv: any) => {\n          const base = {\n            ...inv,\n            wht_rate: whtMap[inv.id]?.wht_rate || 0,\n            wht_tax_code_id: whtMap[inv.id]?.wht_tax_code_id || null,\n          }\n          if (inv.currency_code && inv.currency_code !== \"PKR\") {\n            const own = ownAlloc[inv.id] || { fc: 0, pkr: 0 }\n            return { ...base, wht_rate: 0, total: Number(inv.total_fc || 0), paid: round2(Number(inv.paid_fc || 0) - own.fc),\n                     pkr_total: inv.total, pkr_paid: round2((inv.paid || 0) - own.pkr) }\n          }\n          return base\n        })\n"
+   },
+   {
+    "find": "    let cancelled = false\n    Promise.all([\n      supabase.rpc(\"get_supplier_opening_total\", { p_company_id: companyId, p_supplier_id: supplierId }),\n",
+    "put": "    let cancelled = false\n    if (fx.isForeign) {\n      // foreign-currency opening balance: shown in its own currency; the PKR still carried is kept for the gain/loss preview\n      Promise.all([\n        supabase.rpc(\"get_supplier_opening_total\", { p_company_id: companyId, p_supplier_id: supplierId }),\n        supabase.from(\"supplier_opening_allocations\").select(\"amount, amount_fc, payment_id\").eq(\"supplier_id\", supplierId).eq(\"company_id\", companyId),\n      ]).then(([totalRes, allocRes]) => {\n        if (cancelled) return\n        const rows: any[] = allocRes.data || []\n        const others = rows.filter((r: any) => !(editId && String(r.payment_id) === String(editId)))\n        const paidFc = others.reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)\n        const paidPkr = others.reduce((s: number, r: any) => s + (r.amount || 0), 0)\n        const totalFc = Number(selectedSupplier?.opening_fc || 0)\n        setSupplierOpeningTotal(totalFc)\n        setSupplierOpeningPaid(round2(paidFc))\n        setSupplierOpeningBalance(Math.max(0, round2(totalFc - paidFc)))\n        setOpeningPkrRemaining(Math.max(0, round2(Number(totalRes.data || 0) - paidPkr)))\n      })\n      return () => { cancelled = true }\n    }\n    Promise.all([\n      supabase.rpc(\"get_supplier_opening_total\", { p_company_id: companyId, p_supplier_id: supplierId }),\n"
+   },
+   {
+    "find": "  }, [companyId, supplierId, isDonation, editId, ownOpeningAllocation])\n",
+    "put": "  }, [companyId, supplierId, isDonation, editId, ownOpeningAllocation, fx.isForeign, selectedSupplier])\n"
+   },
+   {
+    "find": "  const isOverAllocated = overAllocatedBy > 0.005\n",
+    "put": "  const isOverAllocated = overAllocatedBy > 0.005\n  // Multi-Currency: what each payment line settles, for the exchange gain / loss preview\n  const fxLines = fx.isForeign ? [\n    ...billRows.map((b: any) => ({ fc: b.gross, due: b.due, rate: Number(b.exchange_rate || 1), pkrRemaining: round2((b.pkr_total || 0) - (b.pkr_paid || 0)) })),\n    { fc: openingNet, due: supplierOpeningBalance, rate: Number(selectedSupplier?.opening_rate || 1), pkrRemaining: openingPkrRemaining },\n  ] : []\n"
+   },
+   {
+    "find": "    if (totalAmount <= 0) { setError(\"Enter a valid payment amount\"); return }\n",
+    "put": "    if (totalAmount <= 0) { setError(\"Enter a valid payment amount\"); return }\n    const fxError = fx.validate()\n    if (fxError) { setError(fxError); return }\n"
+   },
+   {
+    "find": "(PKR ${fmtMoney(totalNetAllocated)}) is more than the payment amount (PKR ${fmtMoney(totalAmount)})",
+    "put": "(${fx.code} ${fmtMoney(totalNetAllocated)}) is more than the payment amount (${fx.code} ${fmtMoney(totalAmount)})"
+   },
+   {
+    "find": "          p_amount: totalAmount,\n          p_payment_method: \"Bank Transfer\",\n",
+    "put": "          p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,\n          p_payment_method: \"Bank Transfer\",\n"
+   },
+   {
+    "find": "          p_opening_allocation: ownOpeningLoaded ? round2(openingNet || 0) : null,\n",
+    "put": "          p_opening_allocation: ownOpeningLoaded ? round2(openingNet || 0) : null,\n          ...fx.payload(totalAmount),\n"
+   },
+   {
+    "find": "            amount: totalAmount,\n            payment_method: \"Bank Transfer\",\n",
+    "put": "            amount: fx.isForeign ? fx.cashEstimate : totalAmount,\n            payment_method: \"Bank Transfer\",\n"
+   },
+   {
+    "find": "            opening_allocation: round2(openingNet || 0),\n          }),\n",
+    "put": "            opening_allocation: round2(openingNet || 0),\n            ...fx.routeBody(totalAmount),\n          }),\n"
+   },
+   {
+    "find": "<label className=\"pay-label\">Amount *</label>\n                  <input className=\"pay-input\" type=\"number\" min=\"0\" step=\"100\" value={paymentAmount}",
+    "put": "<label className=\"pay-label\">Amount{fx.isForeign ? ` (${fx.code})` : \"\"} *</label>\n                  <input className=\"pay-input\" type=\"number\" min=\"0\" step={fx.isForeign ? \"0.01\" : \"100\"} value={paymentAmount}"
+   },
+   {
+    "find": "Net payable after WHT: <strong>PKR {fmtMoney(totalNetAllocated)}</strong>",
+    "put": "{fx.isForeign ? \"Total being settled\" : \"Net payable after WHT\"}: <strong>{fx.code} {fmtMoney(totalNetAllocated)}</strong>"
+   },
+   {
+    "find": "              <div className=\"pay-row\" style={{ marginTop: 10 }}>\n                <div><label className=\"pay-label\">Reference</label>",
+    "put": "              <FxCashBox fx={fx} kind=\"payment\" amount={totalAmount} lines={fxLines} rowClass=\"pay-row\" labelClass=\"pay-label\" inputClass=\"pay-input\" />\n              <div className=\"pay-row\" style={{ marginTop: 10 }}>\n                <div><label className=\"pay-label\">Reference</label>"
+   },
+   {
+    "find": "<span>\u2192 Net from Bank</span>",
+    "put": "<span>{fx.isForeign ? \"\u2192 Settled\" : \"\u2192 Net from Bank\"}</span>"
+   },
+   {
+    "find": "`Overpaid by PKR ${fmtMoney(difference)}`",
+    "put": "`Overpaid by ${fx.code} ${fmtMoney(difference)}`"
+   },
+   {
+    "find": "`Underpaid by PKR ${fmtMoney(Math.abs(difference))}`",
+    "put": "`Underpaid by ${fx.code} ${fmtMoney(Math.abs(difference))}`"
+   },
+   {
+    "find": "is more than the payment by PKR {fmtMoney(overAllocatedBy)}. Cannot save.",
+    "put": "is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save."
+   },
+   {
+    "find": ">PKR {fmtMoney(totalNetAllocated)}</td>",
+    "put": ">{fx.code} {fmtMoney(totalNetAllocated)}</td>"
+   },
+   {
+    "find": "`exceeds net payable by` : `is short by`} PKR {fmtMoney(Math.abs(difference))}",
+    "put": "`exceeds net payable by` : `is short by`} {fx.code} {fmtMoney(Math.abs(difference))}"
+   },
+   {
+    "find": "Allocation exceeds the payment amount by PKR {fmtMoney(overAllocatedBy)}.",
+    "put": "Allocation exceeds the payment amount by {fx.code} {fmtMoney(overAllocatedBy)}."
+   },
+   {
+    "find": "\u26a0\ufe0f Allocation is more than the payment by PKR {fmtMoney(overAllocatedBy)}\n",
+    "put": "\u26a0\ufe0f Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}\n"
+   },
+   {
+    "find": "margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: \"var(--text-muted)\", letterSpacing: 0.4 }}>PKR</span></div>",
+    "put": "margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: \"var(--text-muted)\", letterSpacing: 0.4 }}>{fx.code}</span></div>"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/payments/route.ts",
+  "done": "Multi-Currency",
+  "steps": [
+   {
+    "find": "    expense_account_id, date, reference, notes, allocations, opening_allocation\n  } = await request.json()\n",
+    "put": "    expense_account_id, date, reference, notes, allocations, opening_allocation,\n    currency_code, amount_fc, exchange_rate, cash_pkr   // Multi-Currency: only sent for foreign-currency vendors\n  } = await request.json()\n"
+   },
+   {
+    "find": "    p_opening_allocation: opening_allocation || 0\n  })\n",
+    "put": "    p_opening_allocation: opening_allocation || 0,\n    ...(currency_code && currency_code !== 'PKR'\n      ? { p_currency_code: currency_code, p_amount_fc: amount_fc, p_exchange_rate: exchange_rate ?? null, p_cash_pkr: cash_pkr ?? null }\n      : {}),\n  })\n"
+   }
+  ]
+ }
+]

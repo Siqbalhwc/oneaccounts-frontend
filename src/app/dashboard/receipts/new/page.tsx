@@ -11,6 +11,8 @@ import { usePlan } from "@/contexts/PlanContext"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useCashFx } from "@/lib/useCashFx"
+import FxCashBox from "@/components/FxCashBox"
 
 export default function NewReceiptPage() {
   const router = useRouter()
@@ -64,12 +66,16 @@ export default function NewReceiptPage() {
   const [savedCustomerName, setSavedCustomerName] = useState<string>("")
   const [savedCustomerPhone, setSavedCustomerPhone] = useState<string>("")
   const [savedAmount, setSavedAmount] = useState<number>(0)
+  const [savedCode, setSavedCode] = useState("PKR")
   const [savedDate, setSavedDate] = useState<string>("")
 
   const [customerOpeningBalance, setCustomerOpeningBalance] = useState(0)
   const [customerOpeningTotal, setCustomerOpeningTotal] = useState(0)
   const [customerOpeningPaid, setCustomerOpeningPaid] = useState(0)
   const [ownOpeningAllocation, setOwnOpeningAllocation] = useState(0)
+  const [openingPkrRemaining, setOpeningPkrRemaining] = useState(0)
+  // Multi-Currency: the receipt currency is the customer's currency (nothing changes for PKR customers)
+  const fx = useCashFx(companyId, isDonation ? null : selectedCustomer, receiptDate, editId, Number(receiptAmount || 0))
   const [attachments, setAttachments] = useState<any[]>([])
   const [attachPanelOpen, setAttachPanelOpen] = useState(false)
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
@@ -90,7 +96,7 @@ export default function NewReceiptPage() {
     try {
       const { data } = await supabase
         .from("customers")
-        .select("id, code, name, phone, balance, opening_balance, country_code")
+        .select("id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate")
         .eq("company_id", companyId)
         .order("name")
       if (data) {
@@ -125,13 +131,14 @@ export default function NewReceiptPage() {
   useEffect(() => {
     if (!editId || !companyId) return
     supabase.from("receipts")
-      .select("*, receipt_allocations(invoice_id, amount)")
+      .select("*, receipt_allocations(invoice_id, amount, amount_fc)")
       .eq("id", editId)
       .eq("company_id", companyId)
       .single()
       .then(({ data }) => {
         if (!data) return
-        setReceiptAmount(data.amount)
+        setReceiptAmount(data.currency_code && data.currency_code !== "PKR" ? data.amount_fc : data.amount)
+        fx.loadStored(data)
         setReceiptDate(data.date)
         setReference(data.reference || "")
         setNotes(data.notes || "")
@@ -142,7 +149,7 @@ export default function NewReceiptPage() {
         if (data.party_id) {
           setCustomerId(data.party_id)
           supabase.from("customers")
-            .select("id,code,name,phone,balance,opening_balance,country_code")
+            .select("id,code,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate")
             .eq("id", data.party_id)
             .single()
             .then(({ data: cust }) => {
@@ -156,7 +163,7 @@ export default function NewReceiptPage() {
 
         const allocs: Record<string, number> = {}
         data.receipt_allocations?.forEach((a: any) => {
-          allocs[String(a.invoice_id)] = a.amount
+          allocs[String(a.invoice_id)] = (data.currency_code && data.currency_code !== "PKR") ? a.amount_fc : a.amount
         })
         setAllocations(allocs)
 
@@ -179,11 +186,11 @@ export default function NewReceiptPage() {
           })
 
         supabase.from("customer_opening_allocations")
-          .select("amount")
+          .select("amount, amount_fc")
           .eq("receipt_id", editId)
           .eq("company_id", companyId)
           .then(({ data: openingAllocs }) => {
-            const amt = (openingAllocs || []).reduce((s: number, r: any) => s + (r.amount || 0), 0)
+            const amt = (openingAllocs || []).reduce((s: number, r: any) => s + ((data.currency_code && data.currency_code !== "PKR") ? (r.amount_fc || 0) : (r.amount || 0)), 0)
             if (amt > 0) {
               setOwnOpeningAllocation(amt)
               setAllocations(prev => ({ ...prev, opening: amt }))
@@ -207,7 +214,7 @@ export default function NewReceiptPage() {
     const fetchInvoicesWithPaid = async () => {
       const { data: invs } = await supabase
         .from("invoices")
-        .select("id, invoice_no, date, due_date, total, paid, status")
+        .select("id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate")
         .eq("company_id", companyId)
         .eq("party_id", customerId)
         .eq("type", "sale")
@@ -228,22 +235,33 @@ export default function NewReceiptPage() {
       const invoiceIds = invs.map(inv => inv.id)
       let allocQuery = supabase
         .from("receipt_allocations")
-        .select("invoice_id, amount, receipt_id")
+        .select("invoice_id, amount, amount_fc, receipt_id")
         .in("invoice_id", invoiceIds)
       if (editId) {
         allocQuery = allocQuery.neq("receipt_id", parseInt(editId))
       }
       const { data: allocationsData } = await allocQuery
       const paidMap: Record<number, number> = {}
+      const paidMapFc: Record<number, number> = {}
       if (allocationsData) {
         allocationsData.forEach((a: any) => {
           paidMap[a.invoice_id] = (paidMap[a.invoice_id] || 0) + (a.amount || 0)
+          paidMapFc[a.invoice_id] = (paidMapFc[a.invoice_id] || 0) + (a.amount_fc || 0)
         })
       }
-      const enriched = invs.map(inv => ({
-        ...inv,
-        paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0),
-      }))
+      const enriched = invs.map((inv: any) => {
+        if (inv.currency_code && inv.currency_code !== "PKR") {
+          // foreign-currency invoice: shown and allocated in its own currency (PKR value kept for the gain/loss preview)
+          return {
+            ...inv,
+            total: Number(inv.total_fc || 0),
+            paid: editId ? (paidMapFc[inv.id] || 0) : Math.max(Number(inv.paid_fc || 0), paidMapFc[inv.id] || 0),
+            pkr_total: inv.total,
+            pkr_paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0),
+          }
+        }
+        return { ...inv, paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0) }
+      })
       const stillDue = enriched.filter(inv => inv.total - inv.paid > 0.001)
 
       if (!editId) {
@@ -265,6 +283,24 @@ export default function NewReceiptPage() {
       setCustomerOpeningBalance(0)
       return
     }
+    if (fx.isForeign) {
+      // foreign-currency opening balance: shown in its own currency; the PKR still carried is kept for the gain/loss preview
+      Promise.all([
+        supabase.rpc("get_customer_opening_total", { p_company_id: companyId, p_customer_id: customerId }),
+        supabase.from("customer_opening_allocations").select("amount, amount_fc, receipt_id").eq("customer_id", customerId).eq("company_id", companyId),
+      ]).then(([totalRes, allocRes]) => {
+        const rows: any[] = allocRes.data || []
+        const others = rows.filter((r: any) => !(editId && String(r.receipt_id) === String(editId)))
+        const paidFc = others.reduce((s: number, r: any) => s + (r.amount_fc || 0), 0)
+        const paidPkr = others.reduce((s: number, r: any) => s + (r.amount || 0), 0)
+        const totalFc = Number(selectedCustomer?.opening_fc || 0)
+        setCustomerOpeningTotal(totalFc)
+        setCustomerOpeningPaid(round2(paidFc))
+        setCustomerOpeningBalance(Math.max(0, round2(totalFc - paidFc)))
+        setOpeningPkrRemaining(Math.max(0, round2(Number(totalRes.data || 0) - paidPkr)))
+      })
+      return
+    }
     Promise.all([
       supabase.rpc("get_customer_opening_total", { p_company_id: companyId, p_customer_id: customerId }),
       supabase.rpc("get_customer_opening_paid", { p_company_id: companyId, p_customer_id: customerId }),
@@ -276,7 +312,7 @@ export default function NewReceiptPage() {
       setCustomerOpeningPaid(paid)
       setCustomerOpeningBalance(Math.max(0, total - paid))
     })
-  }, [companyId, customerId, isDonation, editId, ownOpeningAllocation])
+  }, [companyId, customerId, isDonation, editId, ownOpeningAllocation, fx.isForeign, selectedCustomer])
 
   // Which invoices carry a withholding tax code (invoice estimate, or the saved receipt when editing)
   useEffect(() => {
@@ -411,6 +447,11 @@ export default function NewReceiptPage() {
   // Allocation can never exceed the amount received in the bank (blocked, never treated as advance)
   const overAllocatedBy = isDonation ? 0 : round2(cashAllocated - totalAmount)
   const isOverAllocated = overAllocatedBy > 0.005
+  // Multi-Currency: what each allocation settles, for the exchange gain / loss preview
+  const fxLines = fx.isForeign ? [
+    ...invoices.map((inv: any) => ({ fc: allocations[String(inv.id)] || 0, due: round2(inv.total - (inv.paid || 0)), rate: Number(inv.exchange_rate || 1), pkrRemaining: round2((inv.pkr_total || 0) - (inv.pkr_paid || 0)) })),
+    { fc: allocations["opening"] || 0, due: customerOpeningBalance, rate: Number(selectedCustomer?.opening_rate || 1), pkrRemaining: openingPkrRemaining },
+  ] : []
 
   // ── Save / Update ──
   const uploadAttachment = async (file: File) => {
@@ -460,8 +501,10 @@ export default function NewReceiptPage() {
     if (!companyId) { setError("Company not loaded"); return }
     if (!selectedBankId) { setError("Please select a bank account"); return }
     if (totalAmount <= 0) { setError("Enter a valid receipt amount"); return }
+    const fxError = fx.validate()
+    if (fxError) { setError(fxError); return }
     if (!isDonation && round2(cashAllocated - totalAmount) > 0.005) {
-      setError(`Allocated amount (PKR ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (PKR ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
+      setError(`Allocated amount (PKR ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
       return
     }
     if (!isDonation) {
@@ -502,7 +545,7 @@ export default function NewReceiptPage() {
           p_company_id: companyId,
           p_party_id: customerId,
           p_receipt_date: receiptDate,
-          p_amount: totalAmount,
+          p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,
           p_bank_account_id: selectedBankId,
           p_income_account_id: isDonation ? selectedIncomeAccountId : null,
           p_reference: reference || null,
@@ -511,6 +554,7 @@ export default function NewReceiptPage() {
           p_user_email: 'system',
           p_is_donation: isDonation,
           p_opening_allocation: openingAllocAmount,
+        ...fx.payload(totalAmount),
         })
         if (rpcError || !data?.success) {
           setError(rpcError?.message || data?.error || "Update failed")
@@ -522,6 +566,7 @@ export default function NewReceiptPage() {
         setSavedCustomerName(selectedCustomer?.name || "")
         setSavedCustomerPhone(selectedCustomer?.phone || "")
         setSavedAmount(totalAmount)
+        setSavedCode(fx.code)
         setSavedDate(receiptDate)
         const { data: savedReceiptRow } = await supabase.from("receipts").select("receipt_no").eq("id", editId).single()
         setSavedReceiptNo(savedReceiptRow?.receipt_no || "")
@@ -531,7 +576,7 @@ export default function NewReceiptPage() {
           p_company_id: companyId,
           p_party_id: customerId,
           p_receipt_date: receiptDate,
-          p_amount: totalAmount,
+          p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,
           p_bank_account_id: selectedBankId,
           p_income_account_id: isDonation ? selectedIncomeAccountId : null,
           p_reference: reference || null,
@@ -540,6 +585,7 @@ export default function NewReceiptPage() {
           p_user_email: 'system',
           p_is_donation: isDonation,
           p_opening_allocation: openingAllocAmount,
+        ...fx.payload(totalAmount),
         })
         if (rpcError || !data?.success) {
           setError(rpcError?.message || data?.error || "Failed to save")
@@ -551,6 +597,7 @@ export default function NewReceiptPage() {
         setSavedCustomerName(selectedCustomer?.name || "")
         setSavedCustomerPhone(selectedCustomer?.phone || "")
         setSavedAmount(totalAmount)
+        setSavedCode(fx.code)
         setSavedDate(receiptDate)
         if (data?.receipt_id) {
           const { data: savedReceiptRow } = await supabase.from("receipts").select("receipt_no").eq("id", data.receipt_id).single()
@@ -689,7 +736,7 @@ export default function NewReceiptPage() {
                   docType: "receipt",
                   docId: savedReceiptId,
                   build: (receiptLink) => {
-                    const msg = `Dear ${savedCustomerName}, Your receipt ${savedReceiptNo} of PKR ${fmtMoney(savedAmount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${savedDate}\nThank you for your business.\n- OneAccounts by Siqbal`
+                    const msg = `Dear ${savedCustomerName}, Your receipt ${savedReceiptNo} of ${savedCode} ${fmtMoney(savedAmount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${savedDate}\nThank you for your business.\n- OneAccounts by Siqbal`
                     return getWhatsAppLink(savedCustomerPhone, msg)
                   },
                 })}
@@ -776,14 +823,15 @@ export default function NewReceiptPage() {
 
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
-                  <label className="inv-label">Amount <span style={{ color: "#EF4444" }}>*</span></label>
-                  <input className="inv-input" type="number" min="0" step="100" value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
+                  <label className="inv-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} <span style={{ color: "#EF4444" }}>*</span></label>
+                  <input className="inv-input" type="number" min="0" step={fx.isForeign ? "0.01" : "100"} value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                 </div>
                 <div>
                   <label className="inv-label">Date</label>
                   <input className="inv-input" type="date" value={receiptDate} onChange={e => setReceiptDate(e.target.value)} />
                 </div>
               </div>
+              <FxCashBox fx={fx} kind="receipt" amount={totalAmount} lines={fxLines} rowClass="inv-row" labelClass="inv-label" inputClass="inv-input" />
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
                   <label className="inv-label">Reference</label>
@@ -800,7 +848,7 @@ export default function NewReceiptPage() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div className="inv-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.code}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Amount</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAmount)}</span>
               </div>
@@ -819,7 +867,7 @@ export default function NewReceiptPage() {
                   </div>
                   {isOverAllocated && (
                     <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginTop: 4 }}>
-                      ⚠️ Allocated is more than the amount by PKR {fmtMoney(overAllocatedBy)}. Cannot save.
+                      ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
                 </>
@@ -943,7 +991,7 @@ export default function NewReceiptPage() {
                     })}
                     <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
                       <td colSpan={5} style={{ textAlign: "right" }}>Allocated</td>
-                      <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(totalAllocated)}</td>
+                      <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalAllocated)}</td>
                     </tr>
                     {totalWht > 0 && (
                       <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
@@ -954,14 +1002,14 @@ export default function NewReceiptPage() {
                     {isOverAllocated && (
                       <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
                         <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>
-                          ⚠️ Allocated exceeds the received amount by PKR {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
+                          ⚠️ Allocated exceeds the received amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
                         </td>
                       </tr>
                     )}
                     {unallocated > 0 && (
                       <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
                         <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>
-                          Unallocated (advance): PKR {fmtMoney(unallocated)}
+                          Unallocated (advance): {fx.code} {fmtMoney(unallocated)}
                         </td>
                       </tr>
                     )}
@@ -990,7 +1038,7 @@ export default function NewReceiptPage() {
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
               <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
-                ⚠️ Allocated is more than the amount by PKR {fmtMoney(overAllocatedBy)}
+                ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}
               </div>
             )}
             <button className="inv-btn" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={loading || isOverAllocated}>

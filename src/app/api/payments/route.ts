@@ -159,7 +159,8 @@ export async function POST(request: NextRequest) {
 
   const {
     party_id, amount, payment_method, bank_account_id,
-    expense_account_id, date, reference, notes, allocations, opening_allocation
+    expense_account_id, date, reference, notes, allocations, opening_allocation,
+    currency_code, amount_fc, exchange_rate, cash_pkr   // Multi-Currency: only sent for foreign-currency vendors
   } = await request.json()
 
   if (!amount || amount <= 0) {
@@ -292,7 +293,10 @@ export async function POST(request: NextRequest) {
     p_reference: reference || null,
     p_notes: notes || null,
     p_user_email: user?.email || 'system',
-    p_opening_allocation: opening_allocation || 0
+    p_opening_allocation: opening_allocation || 0,
+    ...(currency_code && currency_code !== 'PKR'
+      ? { p_currency_code: currency_code, p_amount_fc: amount_fc, p_exchange_rate: exchange_rate ?? null, p_cash_pkr: cash_pkr ?? null }
+      : {}),
   })
 
   if (rpcError) {
