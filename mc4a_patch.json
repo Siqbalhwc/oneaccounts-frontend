@@ -1,0 +1,312 @@
+[
+ {
+  "file": "src/app/api/reports/customer-ledger/route.ts",
+  "done": "_fc",
+  "steps": [
+   {
+    "find": "  const { data, error } = await admin.rpc('customer_ledger', {\n    p_company_id: user.companyId,\n    p_customer_id: customerId,\n    p_start: startDate,\n    p_end: endDate,\n  })\n",
+    "put": "  // Multi-Currency: the foreign-currency version returns the same rows plus USD columns for a foreign\n  // customer (empty for PKR). If it is not installed yet, the proven PKR function is used.\n  const args = { p_company_id: user.companyId, p_customer_id: customerId, p_start: startDate, p_end: endDate }\n  let { data, error } = await admin.rpc('customer_ledger_fc', args)\n  if (error) {\n    const again = await admin.rpc('customer_ledger', args)\n    data = again.data\n    error = again.error\n  }\n"
+   },
+   {
+    "find": "    href: hrefFor(r.doc_kind ?? null, r.doc_id ?? null),\n  }))",
+    "put": "    href: hrefFor(r.doc_kind ?? null, r.doc_id ?? null),\n    currency: (r.currency_code ?? 'PKR') as string,\n    debitFc: r.debit_fc == null ? null : Number(r.debit_fc) || 0,\n    creditFc: r.credit_fc == null ? null : Number(r.credit_fc) || 0,\n    runningFc: r.running_balance_fc == null ? null : Number(r.running_balance_fc) || 0,\n  }))"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/reports/vendor-ledger/route.ts",
+  "done": "_fc",
+  "steps": [
+   {
+    "find": "  const { data, error } = await admin.rpc('supplier_ledger', {\n    p_company_id: user.companyId,\n    p_supplier_id: supplierId,\n    p_start: startDate,\n    p_end: endDate,\n  })\n",
+    "put": "  // Multi-Currency: the foreign-currency version returns the same rows plus USD columns for a foreign\n  // supplier (empty for PKR). If it is not installed yet, the proven PKR function is used.\n  const args = { p_company_id: user.companyId, p_supplier_id: supplierId, p_start: startDate, p_end: endDate }\n  let { data, error } = await admin.rpc('supplier_ledger_fc', args)\n  if (error) {\n    const again = await admin.rpc('supplier_ledger', args)\n    data = again.data\n    error = again.error\n  }\n"
+   },
+   {
+    "find": "    href: hrefFor(r.doc_kind ?? null, r.doc_id ?? null),\n  }))",
+    "put": "    href: hrefFor(r.doc_kind ?? null, r.doc_id ?? null),\n    currency: (r.currency_code ?? 'PKR') as string,\n    debitFc: r.debit_fc == null ? null : Number(r.debit_fc) || 0,\n    creditFc: r.credit_fc == null ? null : Number(r.credit_fc) || 0,\n    runningFc: r.running_balance_fc == null ? null : Number(r.running_balance_fc) || 0,\n  }))"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/reports/customer-ledger/page.tsx",
+  "done": "closingBalanceFc",
+  "steps": [
+   {
+    "find": ".select(\"id, code, name, balance, opening_balance\")",
+    "put": ".select(\"id, code, name, balance, opening_balance, currency_code\")"
+   },
+   {
+    "find": "  const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0\n",
+    "put": "  const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0\n  // Multi-Currency: a foreign customer is shown in its own currency first, the PKR book value underneath\n  const fc = !!customer?.currency_code && customer.currency_code !== \"PKR\"\n  const ccy: string = fc ? customer.currency_code : \"PKR\"\n  const sumFc = (k: string) => sortedLines.filter(l => !l.isOpening).reduce((s, l) => s + (l[k] || 0), 0)\n  const totalDebitFc = fc ? sumFc(\"debitFc\") : 0\n  const totalCreditFc = fc ? sumFc(\"creditFc\") : 0\n  const closingBalanceFc = fc && sortedLines.length > 0 ? (sortedLines[sortedLines.length - 1].runningFc || 0) : 0\n"
+   },
+   {
+    "find": "      closingBalance: closingBalance,\n",
+    "put": "      closingBalance: closingBalance,\n      currency:       ccy,\n      totalDebitFc:   totalDebitFc,\n      totalCreditFc:  totalCreditFc,\n      closingBalanceFc: closingBalanceFc,\n"
+   },
+   {
+    "find": "<CurrencyTag size={12} />{fmtMoney(totalDebit)}</div>",
+    "put": "{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalDebitFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(totalDebit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalDebit)}</>}</div>"
+   },
+   {
+    "find": "<CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>",
+    "put": "{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalCreditFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(totalCredit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalCredit)}</>}</div>"
+   },
+   {
+    "find": "                <CurrencyTag size={12} />{fmtMoney(closingBalance)}\n",
+    "put": "                {fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(closingBalanceFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(closingBalance)}</div></> : <><CurrencyTag size={12} />{fmtMoney(closingBalance)}</>}\n"
+   },
+   {
+    "find": ">Debit (PKR) {getSortIcon(\"debit\")}</button>",
+    "put": ">Debit ({ccy}) {getSortIcon(\"debit\")}</button>"
+   },
+   {
+    "find": ">Credit (PKR) {getSortIcon(\"credit\")}</button>",
+    "put": ">Credit ({ccy}) {getSortIcon(\"credit\")}</button>"
+   },
+   {
+    "find": ">Balance (PKR)</span>",
+    "put": ">Balance ({ccy})</span>"
+   },
+   {
+    "find": "                    {line.debit > 0 ? fmtMoney(line.debit) : \"\u2014\"}\n",
+    "put": "                    {fc\n                      ? (line.debit > 0 ? <>{line.debitFc > 0 ? fmtMoney(line.debitFc) : \"\u2014\"}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.debit)}</small></> : \"\u2014\")\n                      : (line.debit > 0 ? fmtMoney(line.debit) : \"\u2014\")}\n"
+   },
+   {
+    "find": "                    {line.credit > 0 ? fmtMoney(line.credit) : \"\u2014\"}\n",
+    "put": "                    {fc\n                      ? (line.credit > 0 ? <>{line.creditFc > 0 ? fmtMoney(line.creditFc) : \"\u2014\"}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.credit)}</small></> : \"\u2014\")\n                      : (line.credit > 0 ? fmtMoney(line.credit) : \"\u2014\")}\n"
+   },
+   {
+    "find": "                    {fmtMoney(line.running_balance)}\n",
+    "put": "                    {fc\n                      ? <>{fmtMoney(line.runningFc || 0)}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.running_balance)}</small></>\n                      : fmtMoney(line.running_balance)}\n"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/reports/vendor-ledger/page.tsx",
+  "done": "closingBalanceFc",
+  "steps": [
+   {
+    "find": ".select(\"id, code, name, balance, opening_balance\")",
+    "put": ".select(\"id, code, name, balance, opening_balance, currency_code\")"
+   },
+   {
+    "find": "  const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0\n",
+    "put": "  const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0\n  // Multi-Currency: a foreign supplier is shown in its own currency first, the PKR book value underneath\n  const fc = !!supplier?.currency_code && supplier.currency_code !== \"PKR\"\n  const ccy: string = fc ? supplier.currency_code : \"PKR\"\n  const sumFc = (k: string) => sortedLines.filter(l => !l.isOpening).reduce((s, l) => s + (l[k] || 0), 0)\n  const totalDebitFc = fc ? sumFc(\"debitFc\") : 0\n  const totalCreditFc = fc ? sumFc(\"creditFc\") : 0\n  const closingBalanceFc = fc && sortedLines.length > 0 ? (sortedLines[sortedLines.length - 1].runningFc || 0) : 0\n"
+   },
+   {
+    "find": "      closingBalance: closingBalance,\n",
+    "put": "      closingBalance: closingBalance,\n      currency:       ccy,\n      totalDebitFc:   totalDebitFc,\n      totalCreditFc:  totalCreditFc,\n      closingBalanceFc: closingBalanceFc,\n"
+   },
+   {
+    "find": "<CurrencyTag size={12} />{fmtMoney(totalDebit)}</div>",
+    "put": "{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalDebitFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(totalDebit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalDebit)}</>}</div>"
+   },
+   {
+    "find": "<CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>",
+    "put": "{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalCreditFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(totalCredit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalCredit)}</>}</div>"
+   },
+   {
+    "find": "                <CurrencyTag size={12} />{fmtMoney(closingBalance)}\n",
+    "put": "                {fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(closingBalanceFc)}<div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>PKR {fmtMoney(closingBalance)}</div></> : <><CurrencyTag size={12} />{fmtMoney(closingBalance)}</>}\n"
+   },
+   {
+    "find": ">Debit (PKR) {getSortIcon(\"debit\")}</button>",
+    "put": ">Debit ({ccy}) {getSortIcon(\"debit\")}</button>"
+   },
+   {
+    "find": ">Credit (PKR) {getSortIcon(\"credit\")}</button>",
+    "put": ">Credit ({ccy}) {getSortIcon(\"credit\")}</button>"
+   },
+   {
+    "find": ">Balance (PKR)</span>",
+    "put": ">Balance ({ccy})</span>"
+   },
+   {
+    "find": "                    {line.debit > 0 ? fmtMoney(line.debit) : \"\u2014\"}\n",
+    "put": "                    {fc\n                      ? (line.debit > 0 ? <>{line.debitFc > 0 ? fmtMoney(line.debitFc) : \"\u2014\"}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.debit)}</small></> : \"\u2014\")\n                      : (line.debit > 0 ? fmtMoney(line.debit) : \"\u2014\")}\n"
+   },
+   {
+    "find": "                    {line.credit > 0 ? fmtMoney(line.credit) : \"\u2014\"}\n",
+    "put": "                    {fc\n                      ? (line.credit > 0 ? <>{line.creditFc > 0 ? fmtMoney(line.creditFc) : \"\u2014\"}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.credit)}</small></> : \"\u2014\")\n                      : (line.credit > 0 ? fmtMoney(line.credit) : \"\u2014\")}\n"
+   },
+   {
+    "find": "                    {fmtMoney(line.running_balance)}\n",
+    "put": "                    {fc\n                      ? <>{fmtMoney(line.runningFc || 0)}<small style={{ display: \"block\", fontWeight: 400, fontSize: 11, color: \"var(--text-muted)\" }}>PKR {fmtMoney(line.running_balance)}</small></>\n                      : fmtMoney(line.running_balance)}\n"
+   }
+  ]
+ },
+ {
+  "file": "src/lib/pdf/customerLedgerPDF.ts",
+  "done": "fcm",
+  "steps": [
+   {
+    "find": "running_balance:number; isOpening?:boolean }",
+    "put": "running_balance:number; isOpening?:boolean; debitFc?:number|null; creditFc?:number|null; runningFc?:number|null }"
+   },
+   {
+    "find": "closingBalance:number; ledgerLines:LedgerLine[] }",
+    "put": "closingBalance:number; ledgerLines:LedgerLine[]; currency?:string; totalDebitFc?:number; totalCreditFc?:number; closingBalanceFc?:number }"
+   },
+   {
+    "find": "  const headers=[\"Date\",\"Entry #\",\"Description\",\"Debit (PKR)\",\"Credit (PKR)\",\"Balance (PKR)\"]\n  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?\"\":l.date,l.entry_no,l.description,l.debit>0?pkr(l.debit):\"\u2013\",l.credit>0?pkr(l.credit):\"\u2013\",pkr(l.running_balance)+(l.running_balance>=0?\" Dr\":\" Cr\")])\n  rows.push([\"\",\"\",\"Total\",pkr(data.totalDebit),pkr(data.totalCredit),pkr(data.closingBalance)])\n",
+    "put": "  // Multi-Currency: a foreign party prints its own currency first and the PKR book value underneath\n  const fcm=!!data.currency&&data.currency!==\"PKR\"\n  const cc=fcm?(data.currency as string):\"PKR\"\n  const headers=[\"Date\",\"Entry #\",\"Description\",`Debit (${cc})`,`Credit (${cc})`,`Balance (${cc})`]\n  const dc=(l:LedgerLine)=>fcm?((l.debitFc&&l.debitFc>0?pkr(l.debitFc):\"\u2013\")+(l.debit>0?\"\\nPKR \"+pkr(l.debit):\"\")):(l.debit>0?pkr(l.debit):\"\u2013\")\n  const crd=(l:LedgerLine)=>fcm?((l.creditFc&&l.creditFc>0?pkr(l.creditFc):\"\u2013\")+(l.credit>0?\"\\nPKR \"+pkr(l.credit):\"\")):(l.credit>0?pkr(l.credit):\"\u2013\")\n  const bl=(l:LedgerLine)=>fcm?(pkr(l.runningFc||0)+((l.runningFc||0)>=0?\" Dr\":\" Cr\")+\"\\nPKR \"+pkr(l.running_balance)):(pkr(l.running_balance)+(l.running_balance>=0?\" Dr\":\" Cr\"))\n  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?\"\":l.date,l.entry_no,l.description,dc(l),crd(l),bl(l)])\n  rows.push([\"\",\"\",\"Total\",fcm?pkr(data.totalDebitFc||0)+\"\\nPKR \"+pkr(data.totalDebit):pkr(data.totalDebit),fcm?pkr(data.totalCreditFc||0)+\"\\nPKR \"+pkr(data.totalCredit):pkr(data.totalCredit),fcm?pkr(data.closingBalanceFc||0)+\"\\nPKR \"+pkr(data.closingBalance):pkr(data.closingBalance)])\n"
+   }
+  ]
+ },
+ {
+  "file": "src/lib/pdf/vendorLedgerPDF.ts",
+  "done": "fcm",
+  "steps": [
+   {
+    "find": "running_balance:number; isOpening?:boolean }",
+    "put": "running_balance:number; isOpening?:boolean; debitFc?:number|null; creditFc?:number|null; runningFc?:number|null }"
+   },
+   {
+    "find": "closingBalance:number; ledgerLines:LedgerLine[] }",
+    "put": "closingBalance:number; ledgerLines:LedgerLine[]; currency?:string; totalDebitFc?:number; totalCreditFc?:number; closingBalanceFc?:number }"
+   },
+   {
+    "find": "  const headers=[\"Date\",\"Entry #\",\"Description\",\"Debit (PKR)\",\"Credit (PKR)\",\"Balance (PKR)\"]\n  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?\"\":l.date,l.entry_no,l.description,l.debit>0?pkr(l.debit):\"\u2013\",l.credit>0?pkr(l.credit):\"\u2013\",pkr(l.running_balance)+(l.running_balance>=0?\" Dr\":\" Cr\")])\n  rows.push([\"\",\"\",\"Total\",pkr(data.totalDebit),pkr(data.totalCredit),pkr(data.closingBalance)])\n",
+    "put": "  // Multi-Currency: a foreign party prints its own currency first and the PKR book value underneath\n  const fcm=!!data.currency&&data.currency!==\"PKR\"\n  const cc=fcm?(data.currency as string):\"PKR\"\n  const headers=[\"Date\",\"Entry #\",\"Description\",`Debit (${cc})`,`Credit (${cc})`,`Balance (${cc})`]\n  const dc=(l:LedgerLine)=>fcm?((l.debitFc&&l.debitFc>0?pkr(l.debitFc):\"\u2013\")+(l.debit>0?\"\\nPKR \"+pkr(l.debit):\"\")):(l.debit>0?pkr(l.debit):\"\u2013\")\n  const crd=(l:LedgerLine)=>fcm?((l.creditFc&&l.creditFc>0?pkr(l.creditFc):\"\u2013\")+(l.credit>0?\"\\nPKR \"+pkr(l.credit):\"\")):(l.credit>0?pkr(l.credit):\"\u2013\")\n  const bl=(l:LedgerLine)=>fcm?(pkr(l.runningFc||0)+((l.runningFc||0)>=0?\" Dr\":\" Cr\")+\"\\nPKR \"+pkr(l.running_balance)):(pkr(l.running_balance)+(l.running_balance>=0?\" Dr\":\" Cr\"))\n  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?\"\":l.date,l.entry_no,l.description,dc(l),crd(l),bl(l)])\n  rows.push([\"\",\"\",\"Total\",fcm?pkr(data.totalDebitFc||0)+\"\\nPKR \"+pkr(data.totalDebit):pkr(data.totalDebit),fcm?pkr(data.totalCreditFc||0)+\"\\nPKR \"+pkr(data.totalCredit):pkr(data.totalCredit),fcm?pkr(data.closingBalanceFc||0)+\"\\nPKR \"+pkr(data.closingBalance):pkr(data.closingBalance)])\n"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/reports/ar-aging/page.tsx",
+  "done": "fcBal",
+  "steps": [
+   {
+    "find": "  over90: number\n  total: number\n}\n\ninterface CustomerGroup {",
+    "put": "  over90: number\n  total: number\n  fcBal?: number\n  ccy?: string | null\n}\n\ninterface CustomerGroup {"
+   },
+   {
+    "find": "  total: number\n  invoices: InvoiceRow[]\n}",
+    "put": "  total: number\n  fcBal: number\n  ccy: string | null\n  invoices: InvoiceRow[]\n}"
+   },
+   {
+    "find": "  customer_name: string\n  customer_id: number\n}",
+    "put": "  customer_name: string\n  customer_id: number\n  currency_code?: string | null\n  total_fc?: number | null\n  paid_fc?: number | null\n}"
+   },
+   {
+    "find": "      .rpc(\"get_ar_aging\", {\n        p_company_id: companyId,\n        p_as_of_date: asOfDate,\n      })\n      .then(({ data: invoices, error }) => {\n",
+    "put": "      // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used\n      .rpc(\"get_ar_aging_fc\", { p_company_id: companyId, p_as_of_date: asOfDate })\n      .then(async (first: any) => {\n        let invoices = first.data\n        let error = first.error\n        if (error) {\n          const again: any = await supabase.rpc(\"get_ar_aging\", { p_company_id: companyId, p_as_of_date: asOfDate })\n          invoices = again.data\n          error = again.error\n        }\n"
+   },
+   {
+    "find": "          if (bal === 0) return\n",
+    "put": "          if (bal === 0) return\n          const fcCcy = inv.currency_code && inv.currency_code !== \"PKR\" ? inv.currency_code : null\n          const fcBal = fcCcy ? Number(inv.total_fc || 0) - Number(inv.paid_fc || 0) : 0\n"
+   },
+   {
+    "find": "              total: 0,\n              invoices: [],\n",
+    "put": "              total: 0,\n              fcBal: 0,\n              ccy: null,\n              invoices: [],\n"
+   },
+   {
+    "find": "          group.total += bal\n",
+    "put": "          group.total += bal\n          group.fcBal += fcBal\n          if (fcCcy) group.ccy = fcCcy\n"
+   },
+   {
+    "find": "            total: bal,\n          })",
+    "put": "            total: bal,\n            fcBal,\n            ccy: fcCcy,\n          })"
+   },
+   {
+    "find": "{isOpen ? \"\u2013\" : fmt(g.total)}</div>",
+    "put": "{isOpen ? \"\u2013\" : <>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</>}</div>"
+   },
+   {
+    "find": "<div style={{ textAlign: \"right\" }}>{fmt(inv.total)}</div>",
+    "put": "<div style={{ textAlign: \"right\" }}><>{fmt(inv.total)}{inv.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{inv.ccy} {fmtMoney(inv.fcBal || 0)}</div>}</></div>"
+   },
+   {
+    "find": "<div style={{ textAlign: \"right\" }}>{fmt(g.total)}</div>",
+    "put": "<div style={{ textAlign: \"right\" }}><>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</></div>"
+   },
+   {
+    "find": "        days61to90: g.days61to90, over90: g.over90, total: g.total,\n        rows: g.invoices.map",
+    "put": "        days61to90: g.days61to90, over90: g.over90, total: g.total,\n        fcLabel: g.ccy ? g.ccy + \" \" + fmtMoney(g.fcBal || 0) : undefined,\n        rows: g.invoices.map"
+   },
+   {
+    "find": "          days61to90: inv.days61to90, over90: inv.over90, total: inv.total,\n        })),",
+    "put": "          days61to90: inv.days61to90, over90: inv.over90, total: inv.total,\n          fcLabel: inv.ccy ? inv.ccy + \" \" + fmtMoney(inv.fcBal || 0) : undefined,\n        })),"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/reports/ap-aging/page.tsx",
+  "done": "fcBal",
+  "steps": [
+   {
+    "find": "  over90: number\n  total: number\n}\n\ninterface SupplierGroup {",
+    "put": "  over90: number\n  total: number\n  fcBal?: number\n  ccy?: string | null\n}\n\ninterface SupplierGroup {"
+   },
+   {
+    "find": "  total: number\n  invoices: InvoiceRow[]\n}",
+    "put": "  total: number\n  fcBal: number\n  ccy: string | null\n  invoices: InvoiceRow[]\n}"
+   },
+   {
+    "find": "  supplier_name: string\n  supplier_id: number\n}",
+    "put": "  supplier_name: string\n  supplier_id: number\n  currency_code?: string | null\n  total_fc?: number | null\n  paid_fc?: number | null\n}"
+   },
+   {
+    "find": "      .rpc(\"get_ap_aging\", {\n        p_company_id: companyId,\n        p_as_of_date: asOfDate,\n      })\n      .then(({ data: invoices, error }) => {\n",
+    "put": "      // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used\n      .rpc(\"get_ap_aging_fc\", { p_company_id: companyId, p_as_of_date: asOfDate })\n      .then(async (first: any) => {\n        let invoices = first.data\n        let error = first.error\n        if (error) {\n          const again: any = await supabase.rpc(\"get_ap_aging\", { p_company_id: companyId, p_as_of_date: asOfDate })\n          invoices = again.data\n          error = again.error\n        }\n"
+   },
+   {
+    "find": "          if (bal === 0) return\n",
+    "put": "          if (bal === 0) return\n          const fcCcy = inv.currency_code && inv.currency_code !== \"PKR\" ? inv.currency_code : null\n          const fcBal = fcCcy ? Number(inv.total_fc || 0) - Number(inv.paid_fc || 0) : 0\n"
+   },
+   {
+    "find": "              total: 0,\n              invoices: [],\n",
+    "put": "              total: 0,\n              fcBal: 0,\n              ccy: null,\n              invoices: [],\n"
+   },
+   {
+    "find": "          group.total += bal\n",
+    "put": "          group.total += bal\n          group.fcBal += fcBal\n          if (fcCcy) group.ccy = fcCcy\n"
+   },
+   {
+    "find": "            total: bal,\n          })",
+    "put": "            total: bal,\n            fcBal,\n            ccy: fcCcy,\n          })"
+   },
+   {
+    "find": "{isOpen ? \"\u2013\" : fmt(g.total)}</div>",
+    "put": "{isOpen ? \"\u2013\" : <>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</>}</div>"
+   },
+   {
+    "find": "<div style={{ textAlign: \"right\" }}>{fmt(inv.total)}</div>",
+    "put": "<div style={{ textAlign: \"right\" }}><>{fmt(inv.total)}{inv.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{inv.ccy} {fmtMoney(inv.fcBal || 0)}</div>}</></div>"
+   },
+   {
+    "find": "<div style={{ textAlign: \"right\" }}>{fmt(g.total)}</div>",
+    "put": "<div style={{ textAlign: \"right\" }}><>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: \"var(--text-muted)\" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</></div>"
+   },
+   {
+    "find": "        days61to90: g.days61to90, over90: g.over90, total: g.total,\n        rows: g.invoices.map",
+    "put": "        days61to90: g.days61to90, over90: g.over90, total: g.total,\n        fcLabel: g.ccy ? g.ccy + \" \" + fmtMoney(g.fcBal || 0) : undefined,\n        rows: g.invoices.map"
+   },
+   {
+    "find": "          days61to90: inv.days61to90, over90: inv.over90, total: inv.total,\n        })),",
+    "put": "          days61to90: inv.days61to90, over90: inv.over90, total: inv.total,\n          fcLabel: inv.ccy ? inv.ccy + \" \" + fmtMoney(inv.fcBal || 0) : undefined,\n        })),"
+   }
+  ]
+ },
+ {
+  "file": "src/lib/pdf/agingPDF.ts",
+  "done": "fcLabel",
+  "steps": [
+   {
+    "find": "  over90: number\n  total: number\n}\n\nexport interface AgingGroupData {",
+    "put": "  over90: number\n  total: number\n  fcLabel?: string          // foreign balance, e.g. \"USD 1,000.00\" (empty for PKR)\n}\n\nexport interface AgingGroupData {"
+   },
+   {
+    "find": "  total: number\n  rows: AgingDocRow[]\n}",
+    "put": "  total: number\n  fcLabel?: string\n  rows: AgingDocRow[]\n}"
+   },
+   {
+    "find": "f(r.over90), f(r.total)])",
+    "put": "f(r.over90), f(r.total) + (r.fcLabel ? \"\\n\" + r.fcLabel : \"\")])"
+   },
+   {
+    "find": "f(g.over90), f(g.total)])",
+    "put": "f(g.over90), f(g.total) + (g.fcLabel ? \"\\n\" + g.fcLabel : \"\")])"
+   }
+  ]
+ }
+]

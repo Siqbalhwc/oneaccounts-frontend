@@ -76,7 +76,7 @@ export default function CustomerLedgerPage() {
     }
     supabase
       .from("customers")
-      .select("id, code, name, balance, opening_balance")   // ← now includes opening_balance
+      .select("id, code, name, balance, opening_balance, currency_code")   // ← now includes opening_balance
       .eq("id", selectedCustomerId)
       .eq("company_id", companyId)
       .single()
@@ -144,6 +144,13 @@ export default function CustomerLedgerPage() {
   const totalDebit = sortedLines.filter(l => !l.isOpening).reduce((s, l) => s + l.debit, 0)
   const totalCredit = sortedLines.filter(l => !l.isOpening).reduce((s, l) => s + l.credit, 0)
   const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0
+  // Multi-Currency: a foreign customer is shown in its own currency first, the PKR book value underneath
+  const fc = !!customer?.currency_code && customer.currency_code !== "PKR"
+  const ccy: string = fc ? customer.currency_code : "PKR"
+  const sumFc = (k: string) => sortedLines.filter(l => !l.isOpening).reduce((s, l) => s + (l[k] || 0), 0)
+  const totalDebitFc = fc ? sumFc("debitFc") : 0
+  const totalCreditFc = fc ? sumFc("creditFc") : 0
+  const closingBalanceFc = fc && sortedLines.length > 0 ? (sortedLines[sortedLines.length - 1].runningFc || 0) : 0
 
   const handlePrintPDF = async () => {
     if (!customer || sortedLines.length === 0) return
@@ -161,6 +168,10 @@ export default function CustomerLedgerPage() {
       totalDebit:     totalDebit,
       totalCredit:    totalCredit,
       closingBalance: closingBalance,
+      currency:       ccy,
+      totalDebitFc:   totalDebitFc,
+      totalCreditFc:  totalCreditFc,
+      closingBalanceFc: closingBalanceFc,
       ledgerLines:    sortedLines,
     }
 
@@ -307,16 +318,16 @@ export default function CustomerLedgerPage() {
           <div className="summary-grid">
             <div className="summary-item">
               <div className="summary-label">Total Debits</div>
-              <div className="summary-value" style={{ color: "#EF4444", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalDebit)}</div>
+              <div className="summary-value" style={{ color: "#EF4444", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalDebitFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(totalDebit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalDebit)}</>}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Total Credits</div>
-              <div className="summary-value" style={{ color: "#10B981", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>
+              <div className="summary-value" style={{ color: "#10B981", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalCreditFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(totalCredit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalCredit)}</>}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Closing Balance</div>
               <div className="summary-value" style={{ color: closingBalance >= 0 ? "#10B981" : "#EF4444" }}>
-                <CurrencyTag size={12} />{fmtMoney(closingBalance)}
+                {fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(closingBalanceFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(closingBalance)}</div></> : <><CurrencyTag size={12} />{fmtMoney(closingBalance)}</>}
               </div>
             </div>
           </div>
@@ -333,9 +344,9 @@ export default function CustomerLedgerPage() {
                 <button className="sort-btn" onClick={() => handleSort("date")}>Date {getSortIcon("date")}</button>
                 <button className="sort-btn" onClick={() => handleSort("entry_no")}>Entry # {getSortIcon("entry_no")}</button>
                 <button className="sort-btn" onClick={() => handleSort("description")} style={{ justifyContent: "flex-start" }}>Description {getSortIcon("description")}</button>
-                <button className="sort-btn" onClick={() => handleSort("debit")} style={{ justifyContent: "flex-end" }}>Debit (PKR) {getSortIcon("debit")}</button>
-                <button className="sort-btn" onClick={() => handleSort("credit")} style={{ justifyContent: "flex-end" }}>Credit (PKR) {getSortIcon("credit")}</button>
-                <span className="sort-btn" style={{ justifyContent: "flex-end", cursor: "default" }}>Balance (PKR)</span>
+                <button className="sort-btn" onClick={() => handleSort("debit")} style={{ justifyContent: "flex-end" }}>Debit ({ccy}) {getSortIcon("debit")}</button>
+                <button className="sort-btn" onClick={() => handleSort("credit")} style={{ justifyContent: "flex-end" }}>Credit ({ccy}) {getSortIcon("credit")}</button>
+                <span className="sort-btn" style={{ justifyContent: "flex-end", cursor: "default" }}>Balance ({ccy})</span>
               </div>
               {sortedLines.map((line, idx) => (
                 <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
@@ -347,13 +358,19 @@ export default function CustomerLedgerPage() {
                     <DrillLink href={line.href} title="Open document">{line.description}</DrillLink>
                   </span>
                   <span style={{ textAlign: "right", color: line.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit > 0 ? 600 : 400 }}>
-                    {line.debit > 0 ? fmtMoney(line.debit) : "—"}
+                    {fc
+                      ? (line.debit > 0 ? <>{line.debitFc > 0 ? fmtMoney(line.debitFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.debit)}</small></> : "—")
+                      : (line.debit > 0 ? fmtMoney(line.debit) : "—")}
                   </span>
                   <span style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>
-                    {line.credit > 0 ? fmtMoney(line.credit) : "—"}
+                    {fc
+                      ? (line.credit > 0 ? <>{line.creditFc > 0 ? fmtMoney(line.creditFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.credit)}</small></> : "—")
+                      : (line.credit > 0 ? fmtMoney(line.credit) : "—")}
                   </span>
                   <span style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "#10B981" : "#EF4444" }}>
-                    {fmtMoney(line.running_balance)}
+                    {fc
+                      ? <>{fmtMoney(line.runningFc || 0)}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.running_balance)}</small></>
+                      : fmtMoney(line.running_balance)}
                   </span>
                 </div>
               ))}

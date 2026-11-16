@@ -16,6 +16,7 @@ export interface AgingDocRow {
   days61to90: number
   over90: number
   total: number
+  fcLabel?: string          // foreign balance, e.g. "USD 1,000.00" (empty for PKR)
 }
 
 export interface AgingGroupData {
@@ -26,6 +27,7 @@ export interface AgingGroupData {
   days61to90: number
   over90: number
   total: number
+  fcLabel?: string
   rows: AgingDocRow[]
 }
 
@@ -71,10 +73,10 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
   data.groups.forEach(g => {
     body.push([g.name, "", "", "", "", "", "", "", ""]); types.push("group")
     g.rows.forEach(r => {
-      body.push(["", r.docNo, r.docDate, f(r.current), f(r.days1to30), f(r.days31to60), f(r.days61to90), f(r.over90), f(r.total)])
+      body.push(["", r.docNo, r.docDate, f(r.current), f(r.days1to30), f(r.days31to60), f(r.days61to90), f(r.over90), f(r.total) + (r.fcLabel ? "\n" + r.fcLabel : "")])
       types.push("doc")
     })
-    body.push(["Subtotal", "", "", f(g.current), f(g.days1to30), f(g.days31to60), f(g.days61to90), f(g.over90), f(g.total)])
+    body.push(["Subtotal", "", "", f(g.current), f(g.days1to30), f(g.days31to60), f(g.days61to90), f(g.over90), f(g.total) + (g.fcLabel ? "\n" + g.fcLabel : "")])
     types.push("sub")
   })
   body.push(["Grand Total", "", "", f(data.totals.current), f(data.totals.days1to30), f(data.totals.days31to60), f(data.totals.days61to90), f(data.totals.over90), f(data.totals.total)])

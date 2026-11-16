@@ -24,6 +24,8 @@ interface InvoiceRow {
   days61to90: number
   over90: number
   total: number
+  fcBal?: number
+  ccy?: string | null
 }
 
 interface CustomerGroup {
@@ -35,6 +37,8 @@ interface CustomerGroup {
   days61to90: number
   over90: number
   total: number
+  fcBal: number
+  ccy: string | null
   invoices: InvoiceRow[]
 }
 
@@ -48,6 +52,9 @@ interface ARInvoice {
   party_id: number
   customer_name: string
   customer_id: number
+  currency_code?: string | null
+  total_fc?: number | null
+  paid_fc?: number | null
 }
 
 const fmt = (n: number) => (n ? fmtMoney(n) : "–")
@@ -163,11 +170,16 @@ export default function ARAgingPage() {
     setLoading(true)
 
     supabase
-      .rpc("get_ar_aging", {
-        p_company_id: companyId,
-        p_as_of_date: asOfDate,
-      })
-      .then(({ data: invoices, error }) => {
+      // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
+      .rpc("get_ar_aging_fc", { p_company_id: companyId, p_as_of_date: asOfDate })
+      .then(async (first: any) => {
+        let invoices = first.data
+        let error = first.error
+        if (error) {
+          const again: any = await supabase.rpc("get_ar_aging", { p_company_id: companyId, p_as_of_date: asOfDate })
+          invoices = again.data
+          error = again.error
+        }
         if (error) {
           console.error("AR Aging RPC error:", error)
           setGroups([])
@@ -194,6 +206,8 @@ export default function ARAgingPage() {
         filteredInvoices.forEach((inv: ARInvoice) => {
           const bal = (inv.total || 0) - (inv.paid || 0)
           if (bal === 0) return
+          const fcCcy = inv.currency_code && inv.currency_code !== "PKR" ? inv.currency_code : null
+          const fcBal = fcCcy ? Number(inv.total_fc || 0) - Number(inv.paid_fc || 0) : 0
 
           const due = new Date(inv.due_date)
           const days = Math.floor((refDate.getTime() - due.getTime()) / 86400000)
@@ -218,6 +232,8 @@ export default function ARAgingPage() {
               days61to90: 0,
               over90: 0,
               total: 0,
+              fcBal: 0,
+              ccy: null,
               invoices: [],
             })
           }
@@ -229,6 +245,8 @@ export default function ARAgingPage() {
           group.days61to90 += d61to90
           group.over90 += over90
           group.total += bal
+          group.fcBal += fcBal
+          if (fcCcy) group.ccy = fcCcy
           group.invoices.push({
             invoiceId: inv.invoice_id,
             invoiceNo: inv.invoice_no,
@@ -240,6 +258,8 @@ export default function ARAgingPage() {
             days61to90: d61to90,
             over90,
             total: bal,
+            fcBal,
+            ccy: fcCcy,
           })
         })
 
@@ -309,10 +329,12 @@ export default function ARAgingPage() {
         name: g.customerName,
         current: g.current, days1to30: g.days1to30, days31to60: g.days31to60,
         days61to90: g.days61to90, over90: g.over90, total: g.total,
+        fcLabel: g.ccy ? g.ccy + " " + fmtMoney(g.fcBal || 0) : undefined,
         rows: g.invoices.map((inv) => ({
           docNo: inv.invoiceNo, docDate: inv.invoiceDate,
           current: inv.current, days1to30: inv.days1to30, days31to60: inv.days31to60,
           days61to90: inv.days61to90, over90: inv.over90, total: inv.total,
+          fcLabel: inv.ccy ? inv.ccy + " " + fmtMoney(inv.fcBal || 0) : undefined,
         })),
       })),
       totals,
@@ -532,7 +554,7 @@ export default function ARAgingPage() {
                 <Cell value={isOpen ? 0 : g.days31to60} />
                 <Cell value={isOpen ? 0 : g.days61to90} danger />
                 <Cell value={isOpen ? 0 : g.over90} danger />
-                <div style={{ textAlign: "right", fontWeight: 700, color: "var(--text)" }}>{isOpen ? "–" : fmt(g.total)}</div>
+                <div style={{ textAlign: "right", fontWeight: 700, color: "var(--text)" }}>{isOpen ? "–" : <>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</>}</div>
               </div>
 
               {isOpen && (
@@ -545,7 +567,7 @@ export default function ARAgingPage() {
                       <Cell value={inv.days31to60} muted />
                       <Cell value={inv.days61to90} muted danger />
                       <Cell value={inv.over90} muted danger />
-                      <div style={{ textAlign: "right" }}>{fmt(inv.total)}</div>
+                      <div style={{ textAlign: "right" }}><>{fmt(inv.total)}{inv.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>{inv.ccy} {fmtMoney(inv.fcBal || 0)}</div>}</></div>
                     </div>
                   ))}
                   <div className="ar-subtotal-row">
@@ -555,7 +577,7 @@ export default function ARAgingPage() {
                     <Cell value={g.days31to60} />
                     <Cell value={g.days61to90} danger />
                     <Cell value={g.over90} danger />
-                    <div style={{ textAlign: "right" }}>{fmt(g.total)}</div>
+                    <div style={{ textAlign: "right" }}><>{fmt(g.total)}{g.ccy && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>{g.ccy} {fmtMoney(g.fcBal || 0)}</div>}</></div>
                   </div>
                 </div>
               )}

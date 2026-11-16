@@ -49,12 +49,15 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Enter valid dates.' }, { status: 400 })
   }
 
-  const { data, error } = await admin.rpc('customer_ledger', {
-    p_company_id: user.companyId,
-    p_customer_id: customerId,
-    p_start: startDate,
-    p_end: endDate,
-  })
+  // Multi-Currency: the foreign-currency version returns the same rows plus USD columns for a foreign
+  // customer (empty for PKR). If it is not installed yet, the proven PKR function is used.
+  const args = { p_company_id: user.companyId, p_customer_id: customerId, p_start: startDate, p_end: endDate }
+  let { data, error } = await admin.rpc('customer_ledger_fc', args)
+  if (error) {
+    const again = await admin.rpc('customer_ledger', args)
+    data = again.data
+    error = again.error
+  }
   if (error) {
     console.error('customer_ledger failed:', error.message)
     return NextResponse.json({ error: 'Could not load the ledger. Please try again.' }, { status: 500 })
@@ -72,6 +75,10 @@ export async function GET(req: NextRequest) {
     running_balance: Number(r.running_balance) || 0,
     isOpening: r.is_opening === true,
     href: hrefFor(r.doc_kind ?? null, r.doc_id ?? null),
+    currency: (r.currency_code ?? 'PKR') as string,
+    debitFc: r.debit_fc == null ? null : Number(r.debit_fc) || 0,
+    creditFc: r.credit_fc == null ? null : Number(r.credit_fc) || 0,
+    runningFc: r.running_balance_fc == null ? null : Number(r.running_balance_fc) || 0,
   }))
 
   return NextResponse.json({ lines }, { headers: { 'Cache-Control': 'no-store' } })

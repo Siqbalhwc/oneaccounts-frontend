@@ -14,8 +14,8 @@ const ROW_ALT = [248,249,252] as [number,number,number]
 const pkr = (n:number) => fmtMoney(n)
 async function loadImage(url:string):Promise<string|null>{ try{const r=await fetch(url);if(!r.ok)return null;const b=await r.blob();return new Promise(res=>{const reader=new FileReader();reader.onload=()=>res(reader.result as string);reader.onerror=()=>res("");reader.readAsDataURL(b)})}catch{return null} }
 
-export interface LedgerLine{ date:string; entry_no:string; description:string; debit:number; credit:number; running_balance:number; isOpening?:boolean }
-export interface CustomerLedgerPDFData{ companyName:string; companyAddress?:string; companyPhone?:string; companyEmail?:string; companyTagline:string; logoUrl?:string|null; customerName:string; customerCode:string; startDate:string; endDate:string; totalDebit:number; totalCredit:number; closingBalance:number; ledgerLines:LedgerLine[] }
+export interface LedgerLine{ date:string; entry_no:string; description:string; debit:number; credit:number; running_balance:number; isOpening?:boolean; debitFc?:number|null; creditFc?:number|null; runningFc?:number|null }
+export interface CustomerLedgerPDFData{ companyName:string; companyAddress?:string; companyPhone?:string; companyEmail?:string; companyTagline:string; logoUrl?:string|null; customerName:string; customerCode:string; startDate:string; endDate:string; totalDebit:number; totalCredit:number; closingBalance:number; ledgerLines:LedgerLine[]; currency?:string; totalDebitFc?:number; totalCreditFc?:number; closingBalanceFc?:number }
 
 export async function generateCustomerLedgerPDF(data:CustomerLedgerPDFData):Promise<jsPDF>{
   const doc = new jsPDF({orientation:"landscape",unit:"mm",format:"a4"})
@@ -37,9 +37,15 @@ export async function generateCustomerLedgerPDF(data:CustomerLedgerPDFData):Prom
   const HEADER_BOTTOM=Math.max(LOGO_Y+LOGO_SIZE+5,contactBottomY(LOGO_Y,data))
   doc.setDrawColor(...NAVY).setLineWidth(0.6).line(ML,HEADER_BOTTOM,PW-MR,HEADER_BOTTOM)
   let Y=HEADER_BOTTOM+6
-  const headers=["Date","Entry #","Description","Debit (PKR)","Credit (PKR)","Balance (PKR)"]
-  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?"":l.date,l.entry_no,l.description,l.debit>0?pkr(l.debit):"–",l.credit>0?pkr(l.credit):"–",pkr(l.running_balance)+(l.running_balance>=0?" Dr":" Cr")])
-  rows.push(["","","Total",pkr(data.totalDebit),pkr(data.totalCredit),pkr(data.closingBalance)])
+  // Multi-Currency: a foreign party prints its own currency first and the PKR book value underneath
+  const fcm=!!data.currency&&data.currency!=="PKR"
+  const cc=fcm?(data.currency as string):"PKR"
+  const headers=["Date","Entry #","Description",`Debit (${cc})`,`Credit (${cc})`,`Balance (${cc})`]
+  const dc=(l:LedgerLine)=>fcm?((l.debitFc&&l.debitFc>0?pkr(l.debitFc):"–")+(l.debit>0?"\nPKR "+pkr(l.debit):"")):(l.debit>0?pkr(l.debit):"–")
+  const crd=(l:LedgerLine)=>fcm?((l.creditFc&&l.creditFc>0?pkr(l.creditFc):"–")+(l.credit>0?"\nPKR "+pkr(l.credit):"")):(l.credit>0?pkr(l.credit):"–")
+  const bl=(l:LedgerLine)=>fcm?(pkr(l.runningFc||0)+((l.runningFc||0)>=0?" Dr":" Cr")+"\nPKR "+pkr(l.running_balance)):(pkr(l.running_balance)+(l.running_balance>=0?" Dr":" Cr"))
+  const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?"":l.date,l.entry_no,l.description,dc(l),crd(l),bl(l)])
+  rows.push(["","","Total",fcm?pkr(data.totalDebitFc||0)+"\nPKR "+pkr(data.totalDebit):pkr(data.totalDebit),fcm?pkr(data.totalCreditFc||0)+"\nPKR "+pkr(data.totalCredit):pkr(data.totalCredit),fcm?pkr(data.closingBalanceFc||0)+"\nPKR "+pkr(data.closingBalance):pkr(data.closingBalance)])
 
   autoTable(doc,{
     startY:Y,margin:{left:ML,right:MR,bottom:18},head:[headers],body:rows,
