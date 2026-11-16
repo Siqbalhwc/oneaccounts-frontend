@@ -1,10 +1,10 @@
-// MULTI-CURRENCY Stage 3B (receipt and payment screens) - patch for existing files (reads mc3b_patch.json).
+// MULTI-CURRENCY Stage 3C (receipt and payment documents) - patch for existing files (reads mc3c_patch.json).
 // ALL-OR-NOTHING: every anchor is checked first; if anything differs, NOTHING is changed.
 // Safe to run twice (a file that is already patched is skipped). Run from the frontend folder.
 const fs = require('fs'), path = require('path')
 const root = process.cwd()
-const manifest = path.join(__dirname, 'mc3b_patch.json')
-const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc3b_patch.json'), 'utf8'))
+const manifest = path.join(__dirname, 'mc3c_patch.json')
+const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc3c_patch.json'), 'utf8'))
 
 const plans = []
 let bad = 0

@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   const { data: receipt, error } = await supabaseAdmin
     .from('receipts')
-    .select('id, receipt_no, date, amount, reference, notes, party_id, company_id, bank_account_id')
+    .select('id, receipt_no, date, amount, reference, notes, party_id, company_id, bank_account_id, currency_code, amount_fc, exchange_rate')
     .eq('id', id)
     .single()
 

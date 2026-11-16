@@ -15,6 +15,8 @@ import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import FxCashSummary from "@/components/FxCashSummary"
+import { isForeignCash, cashAmountText, fmtFxRate } from "@/lib/fcCash"
 
 interface Receipt {
   id: number
@@ -27,6 +29,10 @@ interface Receipt {
   party_id: number | null
   reference?: string
   notes?: string
+  currency_code?: string
+  amount_fc?: number
+  exchange_rate?: number
+  fx_gain_loss?: number
 }
 
 interface Customer {
@@ -51,6 +57,7 @@ interface JournalLine {
   description?: string
   debit: number
   credit: number
+  amount_currency?: number | null
 }
 
 export default function ReceiptDetailPage() {
@@ -110,7 +117,7 @@ export default function ReceiptDetailPage() {
       // 4. Journal lines
       const { data: lines } = await supabase
         .from("journal_lines")
-        .select("account_id, debit, credit, accounts(code, name)")
+        .select("account_id, debit, credit, amount_currency, accounts(code, name)")
         .eq("source_type", "receipt")
         .eq("source_id", id)
       if (lines) {
@@ -121,6 +128,7 @@ export default function ReceiptDetailPage() {
           description: l.description || "",
           debit: l.debit || 0,
           credit: l.credit || 0,
+          amount_currency: l.amount_currency ?? null,
         }))
         setJournalLines(formatted)
       }
@@ -128,13 +136,14 @@ export default function ReceiptDetailPage() {
       // 5. Allocations
       supabase
         .from("receipt_allocations")
-        .select("amount, invoices(invoice_no)")
+        .select("amount, amount_fc, invoices(invoice_no)")
         .eq("receipt_id", rec.id)
         .then(({ data: allocs }) => {
           if (allocs) {
             const mapped = allocs.map((a: any) => ({
               invoice_no: a.invoices?.invoice_no || "—",
               amount: a.amount,
+              amount_fc: a.amount_fc,
             }))
             setAllocations(mapped)
           }
@@ -152,7 +161,7 @@ export default function ReceiptDetailPage() {
   const buildWaLink = (docLink: string) => customer?.phone
     ? getWhatsAppLink(
         customer.phone,
-        `Dear ${customer.name}, Your receipt ${receipt?.receipt_no} of PKR ${fmtMoney(receipt?.amount)} has been recorded.\nView Online: ${docLink}\nDate: ${receipt?.date}\nThank you for your business.\n— OneAccounts`
+        `Dear ${customer.name}, Your receipt ${receipt?.receipt_no} of ${cashAmountText(receipt)} has been recorded.\nView Online: ${docLink}\nDate: ${receipt?.date}\nThank you for your business.\n— OneAccounts`
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/receipt/${receipt?.id}`)
@@ -194,6 +203,10 @@ export default function ReceiptDetailPage() {
       customerEmail:   "",
       paymentMethod:   receipt.payment_method,
       amount:          receipt.amount || 0,
+      currency:        isForeignCash(receipt) ? receipt.currency_code : "PKR",
+      amountFc:        Number(receipt.amount_fc || 0),
+      exchangeRate:    Number(receipt.exchange_rate || 1),
+      fxGainLoss:      Number(receipt.fx_gain_loss || 0),
       reference:       receipt.reference || "",
       notes:           receipt.notes || "",
       status:          "Active",
@@ -276,7 +289,7 @@ export default function ReceiptDetailPage() {
           </div>
           <div>
             <div className="label">Amount</div>
-            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(receipt.amount)}</div>
+            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{isForeignCash(receipt) ? <><CurrencyTag size={12} code={receipt.currency_code} />{fmtMoney(receipt.amount_fc)}</> : <><CurrencyTag size={12} />{fmtMoney(receipt.amount)}</>}</div>
           </div>
           <div>
             <div className="label">Payment Method</div>
@@ -301,6 +314,8 @@ export default function ReceiptDetailPage() {
         </div>
       </div>
 
+      <FxCashSummary doc={receipt} kind="receipt" />
+
       {/* Allocations */}
       {allocations.length > 0 && (
         <div className="receipt-card">
@@ -309,14 +324,18 @@ export default function ReceiptDetailPage() {
             <thead>
               <tr>
                 <th>Invoice Number</th>
-                <th style={{ textAlign: "right" }}>Amount (PKR)</th>
+                {isForeignCash(receipt)
+                  ? <><th style={{ textAlign: "right" }}>Amount ({receipt.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (PKR)</th></>
+                  : <th style={{ textAlign: "right" }}>Amount (PKR)</th>}
               </tr>
             </thead>
             <tbody>
               {allocations.map((alloc, idx) => (
                 <tr key={idx}>
                   <td>{alloc.invoice_no}</td>
-                  <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td>
+                  {isForeignCash(receipt)
+                    ? <><td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount_fc)}</td><td style={{ textAlign: "right", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td></>
+                    : <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -335,6 +354,7 @@ export default function ReceiptDetailPage() {
                   <th>Account</th>
                   <th style={{ textAlign: "right" }}>Debit (PKR)</th>
                   <th style={{ textAlign: "right" }}>Credit (PKR)</th>
+                  {isForeignCash(receipt) && <th style={{ textAlign: "right" }}>{receipt.currency_code}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -347,6 +367,7 @@ export default function ReceiptDetailPage() {
                     <td style={{ textAlign: "right", color: line.credit > 0 ? "#2DD4BF" : "inherit" }}>
                       {line.credit > 0 ? fmtMoney(line.credit) : "–"}
                     </td>
+                    {isForeignCash(receipt) && <td style={{ textAlign: "right", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{line.amount_currency != null ? fmtMoney(line.amount_currency) : "–"}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -355,6 +376,7 @@ export default function ReceiptDetailPage() {
                   <td>Total</td>
                   <td style={{ textAlign: "right", color: "#F87171" }}>{fmtMoney(totalDebit)}</td>
                   <td style={{ textAlign: "right", color: "#2DD4BF" }}>{fmtMoney(totalCredit)}</td>
+                  {isForeignCash(receipt) && <td />}
                 </tr>
               </tfoot>
             </table>

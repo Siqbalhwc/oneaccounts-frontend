@@ -12,7 +12,7 @@ import CurrencyTag from "@/components/CurrencyTag"
 
 type PartyType = "customer" | "supplier"
 
-interface Party { id: number; name: string }
+interface Party { id: number; name: string; currency_code?: string | null }
 
 interface DocRow {
   key: string
@@ -88,6 +88,9 @@ function ApplyAdvanceInner() {
   const isCust = type === "customer"
   const partyLabel = isCust ? "Customer" : "Supplier"
   const docLabel = isCust ? "invoices" : "bills"
+  // Multi-Currency: advances of foreign customers / vendors are not applied from this page
+  const selParty = parties.find(p => p.id === partyId)
+  const foreignParty = !!selParty?.currency_code && selParty.currency_code !== "PKR"
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => { if (user?.email) setEmail(user.email) })
@@ -100,7 +103,7 @@ function ApplyAdvanceInner() {
     setLoadingParties(true)
     supabase
       .from(isCust ? "customers" : "suppliers")
-      .select("id, name")
+      .select("id, name, currency_code")
       .eq("company_id", companyId)
       .is("deleted_at", null)
       .order("name")
@@ -329,7 +332,7 @@ function ApplyAdvanceInner() {
         {partyId > 0 && !loadingDocs && advance <= 0 && (
           <div className="aa-note" style={{ marginTop: 10 }}>This {partyLabel.toLowerCase()} has no unapplied advance.</div>
         )}
-        {partyId > 0 && !loadingDocs && advance > 0 && (
+        {partyId > 0 && !loadingDocs && advance > 0 && !foreignParty && (
           <div style={{ marginTop: 10 }}>
             <button className="oa-btn" onClick={() => router.push(`/dashboard/advance-refunds/new?type=${type}&party=${partyId}`)}>
               Refund Advance
@@ -339,7 +342,22 @@ function ApplyAdvanceInner() {
         )}
       </div>
 
-      {partyId > 0 && (
+      {partyId > 0 && foreignParty && (
+        <div className="aa-card">
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>{selParty?.name} trades in {selParty?.currency_code}</div>
+          <div className="aa-note" style={{ lineHeight: 1.6 }}>
+            An advance in a foreign currency cannot be applied from this page, because each part must be settled at its own exchange rate.
+            To use the advance, open the original {isCust ? "receipt" : "payment"}, click Edit, and add the {isCust ? "invoice" : "bill"} to its allocations. The system will work out the exchange difference for you.
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <button className="oa-btn" onClick={() => router.push(isCust ? "/dashboard/receipts" : "/dashboard/payments")}>
+              Go to {isCust ? "Receipts" : "Payments"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {partyId > 0 && !foreignParty && (
         <div className="aa-card">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
             <div style={{ fontWeight: 700 }}>Apply to open {docLabel} <span className="aa-note">(PKR)</span></div>

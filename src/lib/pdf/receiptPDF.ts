@@ -79,6 +79,12 @@ export interface ReceiptPDFData {
     current:  number   // amount THIS receipt reduced receivable by
     total:    number   // receivable balance remaining after this receipt
   } | null
+
+  // Multi-Currency: a foreign receipt prints its own currency; the balance box is hidden for it
+  currency?:     string   // default PKR
+  amountFc?:     number
+  exchangeRate?: number
+  fxGainLoss?:   number   // gain = +, loss = -
 }
 
 export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
@@ -89,6 +95,8 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   const ML = 14
   const MR = 14
   const CW = PW - ML - MR
+  const fc = !!data.currency && data.currency !== "PKR"
+  const headline = fc ? data.currency + " " + fmtMoney(data.amountFc ?? 0) : pkr(data.amount)
 
   // ── LOGO & COMPANY INFO ─────────────────────────────────────────
   const LOGO_SIZE = 18
@@ -156,7 +164,7 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   doc.setFont("helvetica", "bold")
   doc.setFontSize(18)
   doc.setTextColor(16, 185, 129)   // green
-  doc.text(pkr(data.amount), PW - MR, Y, { align: "right" })
+  doc.text(headline, PW - MR, Y, { align: "right" })
 
   Y += 5
 
@@ -340,11 +348,32 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   doc.setFontSize(9)
   doc.setTextColor(...WHITE)
   doc.text("Total Received", totalX + 2, Y + 2 + TOTAL_H / 2 + 0.2)
-  doc.text(pkr(data.amount), PW - MR - 2, Y + 2 + TOTAL_H / 2 + 0.2, { align: "right" })
+  doc.text(headline, PW - MR - 2, Y + 2 + TOTAL_H / 2 + 0.2, { align: "right" })
   Y += TOTAL_H + 10
 
+  // ── FOREIGN-CURRENCY DETAILS (rate, PKR received, exchange gain / loss) ──
+  if (fc) {
+    const gl = Number(data.fxGainLoss || 0)
+    const lines: [string, string][] = [
+      ["Exchange rate", "1 " + data.currency + " = PKR " + Number(data.exchangeRate || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })],
+      ["Received in PKR", "PKR " + fmtMoney(data.amount)],
+    ]
+    if (Math.abs(gl) >= 0.005) lines.push([gl > 0 ? "Exchange gain" : "Exchange loss", "PKR " + fmtMoney(Math.abs(gl))])
+    const fh = lines.length * 6 + 4
+    if (Y + fh > PH - 20) { doc.addPage(); Y = 20 }
+    const fx0 = PW - MR - 80
+    filledRect(doc, fx0, Y - 4, 80, fh, ROW_ALT)
+    doc.setDrawColor(...BORDER); doc.setLineWidth(0.3); doc.rect(fx0, Y - 4, 80, fh, "S")
+    doc.setFontSize(9)
+    lines.forEach((ln, i) => {
+      doc.setFont("helvetica", "normal"); doc.setTextColor(...MUTED); doc.text(ln[0], fx0 + 3, Y + 1 + i * 6)
+      doc.setFont("helvetica", "bold"); doc.setTextColor(...DARK); doc.text(ln[1], PW - MR - 3, Y + 1 + i * 6, { align: "right" })
+    })
+    Y += fh + 4
+  }
+
   // ── ACCOUNT BALANCE SUMMARY (as at issue) - PDF / shared link only ──
-  if (data.balanceSummary) {
+  if (data.balanceSummary && !fc) {
     const bs = data.balanceSummary
     const money = (n: number) => (n < 0 ? "(" + num(Math.abs(n)) + ")" : num(n))
     const boxH = 24

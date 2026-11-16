@@ -11,6 +11,8 @@ import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import CashAmount from "@/components/CashAmount"
+import { cashAmountText } from "@/lib/fcCash"
 
 type SortField = "payment_no" | "payment_date" | "supplier" | "amount" | "payment_method"
 type SortDir = "asc" | "desc"
@@ -180,7 +182,7 @@ export default function PaymentsPage() {
       docId: pay.id,
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (paymentLink) => {
-        const msg = `Dear ${supp.name}, Your payment ${pay.payment_no} of PKR ${fmtMoney(pay.amount)} has been recorded.\nView Online: ${paymentLink}\nDate: ${pay.payment_date}\nThank you for your business.\n- OneAccounts by Siqbal`
+        const msg = `Dear ${supp.name}, Your payment ${pay.payment_no} of ${cashAmountText(pay)} has been recorded.\nView Online: ${paymentLink}\nDate: ${pay.payment_date}\nThank you for your business.\n- OneAccounts by Siqbal`
         return getWhatsAppLink(supp.phone, msg)
       },
     })
@@ -326,7 +328,7 @@ export default function PaymentsPage() {
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{pay.payment_date}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{suppName}</td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(pay.amount)}</td>
+                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={pay} /></td>
                       <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{pay.payment_method || "-"}</td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>
@@ -390,7 +392,7 @@ export default function PaymentsPage() {
                     <div className="pay-card-date">{pay.payment_date}</div>
                   </div>
                   <div className="pay-card-amt" style={{ color: isReversed ? "var(--text-muted)" : "#10B981" }}>
-                    <CurrencyTag />{fmtMoney(pay.amount)}
+                    <CashAmount doc={pay} card />
                   </div>
                 </div>
                 <div className="pay-card-name">{suppName}</div>
@@ -429,7 +431,7 @@ export default function PaymentsPage() {
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, maxWidth: 440, width: "90%", boxShadow: "0 12px 32px rgba(0,0,0,0.3)" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: "0 0 12px 0", fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Reverse Payment?</h3>
             <p style={{ fontSize: 13, color: "var(--text)", margin: "0 0 10px 0", lineHeight: 1.5 }}>
-              You are about to reverse payment <strong>{reverseTarget.payment_no}</strong> to <strong>{supplierMap[reverseTarget.party_id]?.name || "this supplier"}</strong> for <strong>PKR {fmtMoney(reverseTarget.amount || 0)}</strong>.
+              You are about to reverse payment <strong>{reverseTarget.payment_no}</strong> to <strong>{supplierMap[reverseTarget.party_id]?.name || "this supplier"}</strong> for <strong>{cashAmountText(reverseTarget)}</strong>.
             </p>
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
               A reversing journal entry will be posted, and the supplier balance and any bills paid by this payment will be restored. The original entry is kept for audit.

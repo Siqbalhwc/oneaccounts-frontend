@@ -60,6 +60,12 @@ export interface PaymentPDFData {
     current:  number   // amount THIS payment reduced payable by (net + tax)
     total:    number   // payable balance after this payment
   } | null
+
+  // Multi-Currency: a foreign payment prints its own currency; the balance box is hidden for it
+  currency?:     string   // default PKR
+  cashPkr?:      number   // PKR paid from the bank
+  exchangeRate?: number
+  fxGainLoss?:   number   // gain = +, loss = -
 }
 
 async function loadImage(url: string): Promise<string | null> {
@@ -87,6 +93,9 @@ function filledRect(doc: jsPDF, x: number, y: number, w: number, h: number, fill
 export async function generatePaymentPDF(data: PaymentPDFData): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   const PW = 210, PH = 297, ML = 14, MR = 14, CW = PW - ML - MR  // 182 mm
+  const cur = data.currency || "PKR"
+  const fc = cur !== "PKR"
+  const pkr = (n: number) => cur + " " + fmtMoney(n)   // headline amounts in the document currency
 
   // ── LOGO ──
   const LOGO_SIZE = 18, LOGO_X = ML, LOGO_Y = 6
@@ -200,8 +209,8 @@ export async function generatePaymentPDF(data: PaymentPDFData): Promise<jsPDF> {
   doc.text("#",          numCenterX, headerTextY, { align: "center" })
   doc.text("Description", descLeftX,  headerTextY, { align: "left" })
   doc.text("Qty",        qtyCenterX, headerTextY, { align: "center" })
-  doc.text("Price (PKR)", priceCenterX, headerTextY, { align: "center" })
-  doc.text("Amount (PKR)", amtCenterX, headerTextY, { align: "center" })
+  doc.text(`Price (${cur})`, priceCenterX, headerTextY, { align: "center" })
+  doc.text(`Amount (${cur})`, amtCenterX, headerTextY, { align: "center" })
 
   // ── TABLE BODY ───────────────────────────────────────────────────
   const bodyStartY = tableY + HEADER_ROW_H
@@ -307,8 +316,30 @@ export async function generatePaymentPDF(data: PaymentPDFData): Promise<jsPDF> {
   doc.text(pkr(data.total), valX - 2, SY + TOTAL_H / 2 - 0.5, { align: "right" })
   SY += TOTAL_H + 2
 
+  // ---- FOREIGN-CURRENCY DETAILS (rate, PKR paid, exchange gain / loss) ----
+  if (fc) {
+    const gl = Number(data.fxGainLoss || 0)
+    const lines: [string, string][] = [
+      ["Exchange rate", "1 " + cur + " = PKR " + Number(data.exchangeRate || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })],
+      ["Paid in PKR", "PKR " + fmtMoney(data.cashPkr ?? 0)],
+    ]
+    if (Math.abs(gl) >= 0.005) lines.push([gl > 0 ? "Exchange gain" : "Exchange loss", "PKR " + fmtMoney(Math.abs(gl))])
+    const fh = lines.length * 6 + 4
+    SY += 6
+    if (SY + fh > PH - 20) { doc.addPage(); SY = 20 }
+    const fx0 = valX - 80
+    filledRect(doc, fx0, SY - 4, 80, fh, ROW_ALT)
+    doc.setDrawColor(...BORDER).setLineWidth(0.3).rect(fx0, SY - 4, 80, fh, "S")
+    doc.setFontSize(9)
+    lines.forEach((ln, i) => {
+      doc.setFont("helvetica", "normal").setTextColor(...MUTED); doc.text(ln[0], fx0 + 3, SY + 1 + i * 6)
+      doc.setFont("helvetica", "bold").setTextColor(...DARK); doc.text(ln[1], valX - 3, SY + 1 + i * 6, { align: "right" })
+    })
+    SY += fh - 4
+  }
+
   // ---- ACCOUNT BALANCE SUMMARY (as at issue) - PDF / shared link only ----
-  if (data.balanceSummary) {
+  if (data.balanceSummary && !fc) {
     const bs = data.balanceSummary
     const money = (n: number) => (n < 0 ? "(" + num(Math.abs(n)) + ")" : num(n))
     const boxH = 24

@@ -14,6 +14,8 @@ import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import FxCashSummary from "@/components/FxCashSummary"
+import { isForeignCash, cashAmountText } from "@/lib/fcCash"
 
 interface Payment {
   id: number
@@ -37,9 +39,14 @@ interface Payment {
     invoice_id: number
     invoice_no: string
     amount: number
+    amount_fc?: number
   }[]
   created_by?: string
   updated_by?: string
+  currency_code?: string
+  amount_fc?: number
+  exchange_rate?: number
+  fx_gain_loss?: number
 }
 
 interface JournalLine {
@@ -50,6 +57,7 @@ interface JournalLine {
   credit: number
   source_type: string
   description?: string
+  amount_currency?: number | null
 }
 
 interface Attachment {
@@ -124,13 +132,14 @@ export default function PaymentDetailPage() {
 
         const { data: allocs } = await supabase
           .from("payment_allocations")
-          .select("amount, invoice_id, invoices(invoice_no)")
+          .select("allocated_amount, allocated_amount_fc, invoice_id, invoices(invoice_no)")
           .eq("payment_id", pmt.id)
 
         pmt.allocations = (allocs || []).map((a: any) => ({
           invoice_id: a.invoice_id,
           invoice_no: a.invoices?.invoice_no || "—",
-          amount: a.amount,
+          amount: a.allocated_amount ?? a.amount,
+          amount_fc: a.allocated_amount_fc,
         }))
 
         setPayment(pmt)
@@ -140,7 +149,7 @@ export default function PaymentDetailPage() {
     // Fetch ALL journal lines (payment + reversal) for this payment
     supabase
       .from("journal_lines")
-      .select("account_id, debit, credit, source_type, accounts(code, name), journal_entries(description)")
+      .select("account_id, debit, credit, amount_currency, source_type, accounts(code, name), journal_entries(description)")
       .eq("company_id", companyId)
       .in("source_type", ["payment", "payment_reversal"])
       .eq("source_id", paymentId)
@@ -153,6 +162,7 @@ export default function PaymentDetailPage() {
             account_name: l.accounts?.name || "",
             debit: l.debit || 0,
             credit: l.credit || 0,
+            amount_currency: l.amount_currency ?? null,
             source_type: l.source_type,
             description: l.journal_entries?.description || "",
           }))
@@ -177,7 +187,7 @@ export default function PaymentDetailPage() {
   const buildWaLink = (docLink: string) => payment && payment.supplier
     ? getWhatsAppLink(
         payment.supplier.phone || "",
-        `Dear ${payment.supplier.name}, Your payment ${payment.payment_no} of PKR ${fmtMoney(payment.amount)} has been recorded.\nView Online: ${docLink}\nDate: ${payment.payment_date}\nThank you for your business.\n— ${companyName || "OneAccounts"}`
+        `Dear ${payment.supplier.name}, Your payment ${payment.payment_no} of ${cashAmountText(payment)} has been recorded.\nView Online: ${docLink}\nDate: ${payment.payment_date}\nThank you for your business.\n— ${companyName || "OneAccounts"}`
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/payment/${payment?.id}`)
@@ -203,6 +213,8 @@ export default function PaymentDetailPage() {
       balanceSummary = null
     }
 
+    const fcPay = isForeignCash(payment)
+    const payFigure = fcPay ? Number(payment.amount_fc || 0) : payment.amount
     const pdfData = {
       companyName:    companyName || "OneAccounts",
       companyAddress: "",
@@ -219,12 +231,16 @@ export default function PaymentDetailPage() {
       paymentMethod:  payment.payment_method,
       notes:          payment.notes || null,
       status:         "Processed",
-      items:          [{ description: `Payment ${payment.payment_no}`, qty: 1, unit_price: payment.amount, total: payment.amount }],
-      subtotal:       payment.amount,
-      total:          payment.amount,
-      paid:           payment.amount,
+      items:          [{ description: `Payment ${payment.payment_no}`, qty: 1, unit_price: payFigure, total: payFigure }],
+      subtotal:       payFigure,
+      total:          payFigure,
+      paid:           payFigure,
       balanceDue:     0,
       balanceSummary,
+      currency:       fcPay ? payment.currency_code : "PKR",
+      cashPkr:        payment.amount,
+      exchangeRate:   Number(payment.exchange_rate || 1),
+      fxGainLoss:     Number(payment.fx_gain_loss || 0),
     }
     const doc = await generatePaymentPDF(pdfData)
     doc.save(`Payment_${payment.payment_no}.pdf`)
@@ -366,7 +382,7 @@ export default function PaymentDetailPage() {
           </div>
           <div>
             <div className="label">Amount</div>
-            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(payment.amount)}</div>
+            <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{isForeignCash(payment) ? <><CurrencyTag size={12} code={payment.currency_code} />{fmtMoney(payment.amount_fc)}</> : <><CurrencyTag size={12} />{fmtMoney(payment.amount)}</>}</div>
           </div>
           <div>
             <div className="label">Bank</div>
@@ -407,19 +423,23 @@ export default function PaymentDetailPage() {
         </div>
       </div>
 
+      <FxCashSummary doc={payment} kind="payment" />
+
       {payment.allocations && payment.allocations.length > 0 && (
         <div className="card">
           <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Applied to Bills</h3>
           <div className="table-wrapper">
             <table>
               <thead>
-                <tr><th>Bill Number</th><th style={{ textAlign: "right" }}>Amount (PKR)</th></tr>
+                <tr><th>Bill Number</th>{isForeignCash(payment) ? <><th style={{ textAlign: "right" }}>Amount ({payment.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (PKR)</th></> : <th style={{ textAlign: "right" }}>Amount (PKR)</th>}</tr>
               </thead>
               <tbody>
                 {payment.allocations.map((alloc, idx) => (
                   <tr key={idx}>
                     <td>{alloc.invoice_no}</td>
-                    <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td>
+                    {isForeignCash(payment)
+                      ? <><td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount_fc)}</td><td style={{ textAlign: "right", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td></>
+                      : <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(alloc.amount)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -434,7 +454,7 @@ export default function PaymentDetailPage() {
           <div className="table-wrapper">
             <table>
               <thead>
-                <tr><th>Account</th><th style={{ textAlign: "right" }}>Debit (PKR)</th><th style={{ textAlign: "right" }}>Credit (PKR)</th></tr>
+                <tr><th>Account</th><th style={{ textAlign: "right" }}>Debit (PKR)</th><th style={{ textAlign: "right" }}>Credit (PKR)</th>{isForeignCash(payment) && <th style={{ textAlign: "right" }}>{payment.currency_code}</th>}</tr>
               </thead>
               <tbody>
                 {journalLines.map((line, idx) => (
@@ -446,6 +466,7 @@ export default function PaymentDetailPage() {
                     </td>
                     <td style={{ textAlign: "right", color: line.debit > 0 ? "#F87171" : "var(--text-muted)" }}>{line.debit > 0 ? fmtMoney(line.debit) : "–"}</td>
                     <td style={{ textAlign: "right", color: line.credit > 0 ? "#2DD4BF" : "var(--text-muted)" }}>{line.credit > 0 ? fmtMoney(line.credit) : "–"}</td>
+                    {isForeignCash(payment) && <td style={{ textAlign: "right", color: "var(--text-muted)" }}>{line.amount_currency != null ? fmtMoney(line.amount_currency) : "–"}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -454,6 +475,7 @@ export default function PaymentDetailPage() {
                   <td>Total</td>
                   <td style={{ textAlign: "right", color: "#F87171" }}>{fmtMoney(totalDebit)}</td>
                   <td style={{ textAlign: "right", color: "#2DD4BF" }}>{fmtMoney(totalCredit)}</td>
+                  {isForeignCash(payment) && <td />}
                 </tr>
               </tfoot>
             </table>

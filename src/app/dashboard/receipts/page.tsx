@@ -11,6 +11,8 @@ import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import CashAmount from "@/components/CashAmount"
+import { cashAmountText } from "@/lib/fcCash"
 
 type SortField = "receipt_no" | "date" | "customer" | "amount" | "method"
 type SortDir = "asc" | "desc"
@@ -176,7 +178,7 @@ export default function ReceiptsPage() {
       docId: rec.id,
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (receiptLink) => {
-        const msg = `Dear ${cust.name}, Your receipt ${rec.receipt_no} of PKR ${fmtMoney(rec.amount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${rec.date}\nThank you for your business.\n- OneAccounts by Siqbal`
+        const msg = `Dear ${cust.name}, Your receipt ${rec.receipt_no} of ${cashAmountText(rec)} has been recorded.\nView Online: ${receiptLink}\nDate: ${rec.date}\nThank you for your business.\n- OneAccounts by Siqbal`
         return getWhatsAppLink(phone, msg)
       },
     })
@@ -322,7 +324,7 @@ export default function ReceiptsPage() {
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{rec.date}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(rec.amount)}</td>
+                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={rec} /></td>
                       <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{rec.payment_method || "—"}</td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>
@@ -386,7 +388,7 @@ export default function ReceiptsPage() {
                     <div className="rec-card-date">{rec.date}</div>
                   </div>
                   <div className="rec-card-amt" style={{ color: isReversed ? "var(--text-muted)" : "#10B981" }}>
-                    <CurrencyTag />{fmtMoney(rec.amount)}
+                    <CashAmount doc={rec} card />
                   </div>
                 </div>
                 <div className="rec-card-name">{custName}</div>
@@ -425,7 +427,7 @@ export default function ReceiptsPage() {
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, maxWidth: 440, width: "90%", boxShadow: "0 12px 32px rgba(0,0,0,0.3)" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: "0 0 12px 0", fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Reverse Receipt?</h3>
             <p style={{ fontSize: 13, color: "var(--text)", margin: "0 0 10px 0", lineHeight: 1.5 }}>
-              You are about to reverse receipt <strong>{reverseTarget.receipt_no}</strong> from <strong>{customerMap[reverseTarget.party_id]?.name || "this customer"}</strong> for <strong>PKR {fmtMoney(reverseTarget.amount || 0)}</strong>.
+              You are about to reverse receipt <strong>{reverseTarget.receipt_no}</strong> from <strong>{customerMap[reverseTarget.party_id]?.name || "this customer"}</strong> for <strong>{cashAmountText(reverseTarget)}</strong>.
             </p>
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
               A reversing journal entry will be posted, and the customer balance and any invoices paid by this receipt will be restored. The original entry is kept for audit.
