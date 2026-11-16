@@ -46,9 +46,7 @@ export async function GET(request: NextRequest) {
   // Account balance summary (as at issue) - null if unavailable, the page simply hides it
   let balanceSummary: any = null
   try {
-    // Multi-Currency: the account summary is in PKR only, so a foreign payment shows none (until Stage 4)
-    if (payment.currency_code && payment.currency_code !== 'PKR') throw new Error('foreign')
-    const { data: bsum } = await supabaseAdmin.rpc('get_payment_balance_summary', {
+    const { data: bsum } = await supabaseAdmin.rpc(payment.currency_code && payment.currency_code !== 'PKR' ? 'get_payment_balance_summary_fc' : 'get_payment_balance_summary', {
       p_company_id: payment.company_id,
       p_payment_id: payment.id,
     })

@@ -339,7 +339,7 @@ export async function generatePaymentPDF(data: PaymentPDFData): Promise<jsPDF> {
   }
 
   // ---- ACCOUNT BALANCE SUMMARY (as at issue) - PDF / shared link only ----
-  if (data.balanceSummary && !fc) {
+  if (data.balanceSummary) {
     const bs = data.balanceSummary
     const money = (n: number) => (n < 0 ? "(" + num(Math.abs(n)) + ")" : num(n))
     const boxH = 24

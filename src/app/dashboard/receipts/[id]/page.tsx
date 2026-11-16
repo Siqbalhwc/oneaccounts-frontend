@@ -172,7 +172,7 @@ export default function ReceiptDetailPage() {
     // Account balance summary (as at issue) - null if unavailable, PDF simply hides it
     let balanceSummary: { opening: number; current: number; total: number } | null = null
     try {
-      const { data: bsum } = await supabase.rpc("get_receipt_balance_summary", {
+      const { data: bsum } = await supabase.rpc(isForeignCash(receipt) ? "get_receipt_balance_summary_fc" : "get_receipt_balance_summary", {
         p_company_id: (receipt as any).company_id,
         p_receipt_id: Number(receipt.id),
       })

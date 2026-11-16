@@ -141,7 +141,7 @@ export default function BillViewerClient({ id }: { id: string }) {
           const bs = data.balance_summary
           const isCust = bs.party_type === "customer"
           const money = (n: number) => n < 0 ? "(" + fmtMoney(Math.abs(Number(n))) + ")" : fmtMoney(Number(n))
-          const moneyPkr = (n: number) => "PKR " + money(n)
+          const moneyPkr = (n: number) => (bs.currency_code || "PKR") + " " + money(n)
           return (
             <div style={{ background: "white", borderRadius: 16, padding: "18px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
               <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 12 }}>Account Summary</div>

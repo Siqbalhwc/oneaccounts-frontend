@@ -1,0 +1,174 @@
+[
+ {
+  "file": "src/app/dashboard/invoices/[id]/page.tsx",
+  "done": "get_document_balance_summary_fc",
+  "steps": [
+   {
+    "find": "await supabase.rpc(\"get_document_balance_summary\", {\n        p_company_id: companyId,\n        p_invoice_id: Number(invoiceId),",
+    "put": "await supabase.rpc(isForeignDoc(invoice) ? \"get_document_balance_summary_fc\" : \"get_document_balance_summary\", {\n        p_company_id: companyId,\n        p_invoice_id: Number(invoiceId),"
+   },
+   {
+    "find": "    if (isForeignDoc(invoice)) balanceSummary = null   // the balance box needs the foreign ledger (later stage)\n",
+    "put": ""
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/bills/[id]/page.tsx",
+  "done": "get_document_balance_summary_fc",
+  "steps": [
+   {
+    "find": "await supabase.rpc(\"get_document_balance_summary\", {\n        p_company_id: companyId,\n        p_invoice_id: Number(billId),",
+    "put": "await supabase.rpc(isForeignDoc(bill) ? \"get_document_balance_summary_fc\" : \"get_document_balance_summary\", {\n        p_company_id: companyId,\n        p_invoice_id: Number(billId),"
+   },
+   {
+    "find": "    if (isForeignDoc(bill)) balanceSummary = null   // the balance box needs the foreign ledger (later stage)\n",
+    "put": ""
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/invoices/new/page.tsx",
+  "done": "get_document_balance_summary_fc",
+  "steps": [
+   {
+    "find": "    if (invoiceIdForLink && !dc.isForeign) try {\n      const { data: bsum } = await supabase.rpc(\"get_document_balance_summary\", {",
+    "put": "    if (invoiceIdForLink) try {\n      const { data: bsum } = await supabase.rpc(dc.isForeign ? \"get_document_balance_summary_fc\" : \"get_document_balance_summary\", {"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/receipts/[id]/page.tsx",
+  "done": "get_receipt_balance_summary_fc",
+  "steps": [
+   {
+    "find": "await supabase.rpc(\"get_receipt_balance_summary\", {",
+    "put": "await supabase.rpc(isForeignCash(receipt) ? \"get_receipt_balance_summary_fc\" : \"get_receipt_balance_summary\", {"
+   }
+  ]
+ },
+ {
+  "file": "src/app/dashboard/payments/[id]/page.tsx",
+  "done": "get_payment_balance_summary_fc",
+  "steps": [
+   {
+    "find": "await supabase.rpc(\"get_payment_balance_summary\", {",
+    "put": "await supabase.rpc(isForeignCash(payment) ? \"get_payment_balance_summary_fc\" : \"get_payment_balance_summary\", {"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/public/invoice/route.ts",
+  "done": "get_document_balance_summary_fc",
+  "steps": [
+   {
+    "find": "supabaseAdmin.rpc('get_document_balance_summary', {",
+    "put": "supabaseAdmin.rpc(invoice.currency_code && invoice.currency_code !== 'PKR' ? 'get_document_balance_summary_fc' : 'get_document_balance_summary', {"
+   },
+   {
+    "find": "\n    balanceSummary = null\n  }\n\n  return NextResponse.json({",
+    "put": "\n  }\n\n  return NextResponse.json({"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/public/bill/route.ts",
+  "done": "get_document_balance_summary_fc",
+  "steps": [
+   {
+    "find": "supabaseAdmin.rpc('get_document_balance_summary', {",
+    "put": "supabaseAdmin.rpc(bill.currency_code && bill.currency_code !== 'PKR' ? 'get_document_balance_summary_fc' : 'get_document_balance_summary', {"
+   },
+   {
+    "find": "\n    balanceSummary = null\n  }\n\n  return NextResponse.json({",
+    "put": "\n  }\n\n  return NextResponse.json({"
+   }
+  ]
+ },
+ {
+  "file": "src/app/api/public/payment/route.ts",
+  "done": "get_payment_balance_summary_fc",
+  "steps": [
+   {
+    "find": "    // Multi-Currency: the account summary is in PKR only, so a foreign payment shows none (until Stage 4)\n    if (payment.currency_code && payment.currency_code !== 'PKR') throw new Error('foreign')\n",
+    "put": ""
+   },
+   {
+    "find": "supabaseAdmin.rpc('get_payment_balance_summary', {",
+    "put": "supabaseAdmin.rpc(payment.currency_code && payment.currency_code !== 'PKR' ? 'get_payment_balance_summary_fc' : 'get_payment_balance_summary', {"
+   }
+  ]
+ },
+ {
+  "file": "src/app/invoice/[id]/InvoiceViewerClient.tsx",
+  "done": "bs.currency_code",
+  "steps": [
+   {
+    "find": "const moneyPkr = (n: number) => \"PKR \" + money(n)",
+    "put": "const moneyPkr = (n: number) => (bs.currency_code || \"PKR\") + \" \" + money(n)"
+   }
+  ]
+ },
+ {
+  "file": "src/app/bill/[id]/BillViewerClient.tsx",
+  "done": "bs.currency_code",
+  "steps": [
+   {
+    "find": "const moneyPkr = (n: number) => \"PKR \" + money(n)",
+    "put": "const moneyPkr = (n: number) => (bs.currency_code || \"PKR\") + \" \" + money(n)"
+   }
+  ]
+ },
+ {
+  "file": "src/app/receipt/[id]/ReceiptViewerClient.tsx",
+  "done": "bs.currency_code",
+  "steps": [
+   {
+    "find": "const moneyPkr = (n: number) => \"PKR \" + money(n)",
+    "put": "const moneyPkr = (n: number) => (bs.currency_code || \"PKR\") + \" \" + money(n)"
+   },
+   {
+    "find": "{data.balance_summary && !foreign && (() => {",
+    "put": "{data.balance_summary && (() => {"
+   }
+  ]
+ },
+ {
+  "file": "src/app/payment/[id]/PaymentViewerClient.tsx",
+  "done": "bs.currency_code",
+  "steps": [
+   {
+    "find": "const moneyPkr = (n: number) => \"PKR \" + money(n)",
+    "put": "const moneyPkr = (n: number) => (bs.currency_code || \"PKR\") + \" \" + money(n)"
+   },
+   {
+    "find": "{data.balance_summary && !foreign && (() => {",
+    "put": "{data.balance_summary && (() => {"
+   }
+  ]
+ },
+ {
+  "file": "src/lib/pdf/receiptPDF.ts",
+  "done": "const tot =",
+  "steps": [
+   {
+    "find": "  if (data.balanceSummary && !fc) {\n    const bs = data.balanceSummary\n",
+    "put": "  if (data.balanceSummary) {\n    const bs = data.balanceSummary\n    const tot = (n: number) => (fc ? data.currency + \" \" + fmtMoney(Math.abs(n)) : pkr(Math.abs(n)))   // document currency\n"
+   },
+   {
+    "find": "doc.text(bs.total < 0 ? \"(\" + pkr(Math.abs(bs.total)) + \")\" : pkr(bs.total), vx, Y + 16,",
+    "put": "doc.text(bs.total < 0 ? \"(\" + tot(bs.total) + \")\" : tot(bs.total), vx, Y + 16,"
+   }
+  ]
+ },
+ {
+  "file": "src/lib/pdf/paymentPDF.ts",
+  "done": "data.balanceSummary) {\n    const bs",
+  "steps": [
+   {
+    "find": "  if (data.balanceSummary && !fc) {\n    const bs = data.balanceSummary",
+    "put": "  if (data.balanceSummary) {\n    const bs = data.balanceSummary"
+   }
+  ]
+ }
+]

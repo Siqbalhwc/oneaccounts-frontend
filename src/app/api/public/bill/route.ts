@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
   // Account balance summary (as at issue) - null if unavailable, the page simply hides it
   let balanceSummary: any = null
   try {
-    const { data: bsum } = await supabaseAdmin.rpc('get_document_balance_summary', {
+    const { data: bsum } = await supabaseAdmin.rpc(bill.currency_code && bill.currency_code !== 'PKR' ? 'get_document_balance_summary_fc' : 'get_document_balance_summary', {
       p_company_id: bill.company_id,
       p_invoice_id: bill.id,
     })
@@ -97,7 +97,6 @@ export async function GET(request: NextRequest) {
     bill.total = Number(bill.total_fc ?? bill.total)
     bill.paid = Number(bill.paid_fc ?? 0)
     itemsWithNames = itemsWithNames.map((i: any) => ({ ...i, unit_price: Number(i.unit_price_fc ?? i.unit_price), total: Number(i.total_fc ?? i.total) }))
-    balanceSummary = null
   }
 
   return NextResponse.json({

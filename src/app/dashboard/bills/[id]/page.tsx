@@ -240,7 +240,7 @@ export default function BillDetailPage() {
     // Account balance summary (as at issue) - shown on the PDF only
     let balanceSummary: { partyType: "customer" | "supplier"; opening: number; current: number; total: number } | null = null
     try {
-      const { data: bsum } = await supabase.rpc("get_document_balance_summary", {
+      const { data: bsum } = await supabase.rpc(isForeignDoc(bill) ? "get_document_balance_summary_fc" : "get_document_balance_summary", {
         p_company_id: companyId,
         p_invoice_id: Number(billId),
       })
@@ -253,7 +253,6 @@ export default function BillDetailPage() {
         }
       }
     } catch {}
-    if (isForeignDoc(bill)) balanceSummary = null   // the balance box needs the foreign ledger (later stage)
     const doc = await generateBillPDF({ ...pdfData, balanceSummary })
     doc.save(`Bill_${bill.invoice_no}.pdf`)
   }

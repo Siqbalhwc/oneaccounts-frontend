@@ -198,7 +198,7 @@ export default function PaymentDetailPage() {
     // Account balance summary (as at issue) - null if unavailable, PDF simply hides it
     let balanceSummary: { opening: number; current: number; total: number } | null = null
     try {
-      const { data: bsum } = await supabase.rpc("get_payment_balance_summary", {
+      const { data: bsum } = await supabase.rpc(isForeignCash(payment) ? "get_payment_balance_summary_fc" : "get_payment_balance_summary", {
         p_company_id: companyId,
         p_payment_id: Number(payment.id),
       })

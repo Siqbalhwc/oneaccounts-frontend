@@ -1,10 +1,10 @@
-// MULTI-CURRENCY Stage 4A-1 (foreign ledgers and aging) - patch for existing files (reads mc4a_patch.json).
+// MULTI-CURRENCY Stage 4A-2 (foreign account balance boxes) - patch for existing files (reads mc4a2_patch.json).
 // ALL-OR-NOTHING: every anchor is checked first; if anything differs, NOTHING is changed.
 // Safe to run twice (a file that is already patched is skipped). Run from the frontend folder.
 const fs = require('fs'), path = require('path')
 const root = process.cwd()
-const manifest = path.join(__dirname, 'mc4a_patch.json')
-const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc4a_patch.json'), 'utf8'))
+const manifest = path.join(__dirname, 'mc4a2_patch.json')
+const EDITS = JSON.parse(fs.readFileSync(fs.existsSync(manifest) ? manifest : path.join(root, 'mc4a2_patch.json'), 'utf8'))
 
 const plans = []
 let bad = 0

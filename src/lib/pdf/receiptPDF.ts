@@ -373,8 +373,9 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   }
 
   // ── ACCOUNT BALANCE SUMMARY (as at issue) - PDF / shared link only ──
-  if (data.balanceSummary && !fc) {
+  if (data.balanceSummary) {
     const bs = data.balanceSummary
+    const tot = (n: number) => (fc ? data.currency + " " + fmtMoney(Math.abs(n)) : pkr(Math.abs(n)))   // document currency
     const money = (n: number) => (n < 0 ? "(" + num(Math.abs(n)) + ")" : num(n))
     const boxH = 24
     if (Y + boxH > PH - 20) { doc.addPage(); Y = 20 }
@@ -401,7 +402,7 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
     doc.setFont("helvetica", "bold")
     doc.setTextColor(...NAVY)
     doc.text("Remaining Balance", tx, Y + 16)
-    doc.text(bs.total < 0 ? "(" + pkr(Math.abs(bs.total)) + ")" : pkr(bs.total), vx, Y + 16, { align: "right" })
+    doc.text(bs.total < 0 ? "(" + tot(bs.total) + ")" : tot(bs.total), vx, Y + 16, { align: "right" })
     Y += boxH + 4
   }
 
