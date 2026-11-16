@@ -24,6 +24,7 @@ interface Supplier {
 }
 
 type SortField = "code" | "name" | "phone" | "balance"
+const fmtFc = (n: number) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 type SortDir = "asc" | "desc"
 
 function SkeletonRow() {
@@ -72,6 +73,8 @@ export default function SuppliersPage() {
   const [importMessage, setImportMessage] = useState("")
   const [importing, setImporting] = useState(false)
   const [customersForLink, setCustomersForLink] = useState<any[]>([])
+  // Multi-Currency: payable to each foreign supplier in its own currency (empty when none)
+  const [fcBal, setFcBal] = useState<Record<number, { ccy: string; bal: number }>>({})
   const [showArchived, setShowArchived] = usePersistedState("showArchived", false)
   const [confirmTarget, setConfirmTarget] = useState<any>(null)
   const [checkingUsage, setCheckingUsage] = useState<number | null>(null)
@@ -96,6 +99,15 @@ export default function SuppliersPage() {
       .is("deleted_at", null)
       .then(({ data }) => setCustomersForLink(data || []))
   }, [companyId])
+
+  useEffect(() => {
+    if (!companyId) return
+    supabase.rpc("mc_party_balances_fc", { p_company_id: companyId, p_kind: "supplier" }).then(({ data, error }: any) => {
+      const m: Record<number, { ccy: string; bal: number }> = {}
+      if (!error) (data || []).forEach((r: any) => { m[r.party_id] = { ccy: r.currency_code, bal: Number(r.balance_fc) || 0 } })
+      setFcBal(m)
+    })
+  }, [companyId, suppliers])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -528,8 +540,8 @@ export default function SuppliersPage() {
                       {isArchived && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px" }}>ARCHIVED</span>}
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{s.phone || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>PKR {s.opening_balance?.toLocaleString() ?? "0"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>PKR {s.balance?.toLocaleString()}</td>
+                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc((s as any).opening_fc || 0)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.opening_balance?.toLocaleString() ?? "0"}</div></> : <>PKR {s.opening_balance?.toLocaleString() ?? "0"}</>}</td>
+                    <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       <ActionSlots
                         slot1={{
@@ -579,11 +591,11 @@ export default function SuppliersPage() {
                     <div className="sup-card-code">{s.code}</div>
                   </div>
                   <div className="sup-card-balance" style={{ color: s.balance >= 0 ? "#10B981" : "#EF4444" }}>
-                    PKR {s.balance?.toLocaleString()}
+                    {fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}
                   </div>
                 </div>
                 {s.phone && <div className="sup-card-phone">{s.phone}</div>}
-                {!!s.opening_balance && <div className="sup-card-opening">Opening balance: PKR {s.opening_balance.toLocaleString()}</div>}
+                {!!s.opening_balance && <div className="sup-card-opening">Opening balance: {fcBal[s.id] ? fcBal[s.id].ccy + " " + fmtFc((s as any).opening_fc || 0) + " (PKR " + s.opening_balance.toLocaleString() + ")" : "PKR " + s.opening_balance.toLocaleString()}</div>}
                 <div className="sup-card-actions">
                   <ActionSlots
                     slot1={{

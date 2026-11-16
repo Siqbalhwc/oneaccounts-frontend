@@ -14,6 +14,7 @@ import type { RowAction } from "@/components/RowActionsMenu"
 import ActionSlots from "@/components/ActionSlots"
 
 type SortField = "code" | "name" | "phone" | "balance"
+const fmtFc = (n: number) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 type SortDir = "asc" | "desc"
 
 const WhatsAppIcon = (
@@ -66,6 +67,8 @@ export default function CustomersPage() {
   const [confirmTarget, setConfirmTarget] = useState<any>(null)
   const [checkingUsage, setCheckingUsage] = useState<number | null>(null)
   const [suppliersForLink, setSuppliersForLink] = useState<any[]>([])
+  // Multi-Currency: balance of each foreign customer in its own currency (empty when none)
+  const [fcBal, setFcBal] = useState<Record<number, { ccy: string; bal: number }>>({})
 
   const refreshLinkData = () => {
     if (!companyId) return
@@ -120,6 +123,15 @@ export default function CustomersPage() {
       .is("deleted_at", null)
       .then(({ data }) => setSuppliersForLink(data || []))
   }, [companyId])
+
+  useEffect(() => {
+    if (!companyId) return
+    supabase.rpc("mc_party_balances_fc", { p_company_id: companyId, p_kind: "customer" }).then(({ data, error }: any) => {
+      const m: Record<number, { ccy: string; bal: number }> = {}
+      if (!error) (data || []).forEach((r: any) => { m[r.party_id] = { ccy: r.currency_code, bal: Number(r.balance_fc) || 0 } })
+      setFcBal(m)
+    })
+  }, [companyId, customers])
 
   const visibleCustomers = showArchived ? customers : customers.filter(c => !c.archived_at)
 
@@ -200,7 +212,7 @@ export default function CustomersPage() {
     const message = [
       `Dear ${cust.name},`,
       ``,
-      `Your current balance with us is PKR ${(cust.balance || 0).toLocaleString()}.`,
+      `Your current balance with us is ${fcBal[cust.id] ? fcBal[cust.id].ccy + " " + fmtFc(fcBal[cust.id].bal) : "PKR " + (cust.balance || 0).toLocaleString()}.`,
       `Thank you for your business!`,
       ``,
       ` OneAccounts`
@@ -578,7 +590,7 @@ export default function CustomersPage() {
                         </td>
                         <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{cust.phone || "-"}</td>
                         <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>
-                          PKR {balance.toLocaleString()}
+                          {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}
                         </td>
                         <td style={{ ...tdStyle, textAlign: "center" }}>
                           <ActionSlots
@@ -636,7 +648,7 @@ export default function CustomersPage() {
                       <div className="cust-card-code">{cust.code}</div>
                     </div>
                     <div className="cust-card-balance" style={{ color: balance >= 0 ? "#10B981" : "#EF4444" }}>
-                      PKR {balance.toLocaleString()}
+                      {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}
                     </div>
                   </div>
                   {cust.phone && <div className="cust-card-phone">{cust.phone}</div>}
