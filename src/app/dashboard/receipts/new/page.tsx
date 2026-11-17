@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, Fragment } from "react"
+import { useState, useEffect, useRef } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -13,6 +13,24 @@ import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
+
+// ── WHT math helpers (same rule as the Payments screen and the database: tax = gross x rate, 2 decimals) ──
+function whtFromGross(gross: number, rate: number) {
+  return round2(gross * (rate / 100))
+}
+function netFromGross(gross: number, rate: number) {
+  return round2(gross - whtFromGross(gross, rate))
+}
+function grossFromNet(net: number, rate: number) {
+  if (rate <= 0) return round2(net)
+  let gross = round2(net / (1 - rate / 100))
+  for (let i = 0; i < 6; i++) {
+    const impliedNet = netFromGross(gross, rate)
+    if (Math.abs(impliedNet - net) < 0.005) break
+    gross = round2(gross + (impliedNet < net ? 0.01 : -0.01))
+  }
+  return gross
+}
 
 export default function NewReceiptPage() {
   const router = useRouter()
@@ -53,6 +71,7 @@ export default function NewReceiptPage() {
   const [whtInfo, setWhtInfo] = useState<Record<string, { codeId: string; code: string; rate: number; accountOk: boolean }>>({})
   const [whtEdits, setWhtEdits] = useState<Record<string, number>>({})
   const [preWht, setPreWht] = useState<Record<string, { codeId: string; amount: number }>>({})
+  const [rateEdits, setRateEdits] = useState<Record<string, number>>({})   // WHT rate typed by the user for one invoice
 
   const [receiptDate, setReceiptDate] = useState(new Date().toISOString().split("T")[0])
   const [receiptAmount, setReceiptAmount] = useState<number | "">("")
@@ -393,6 +412,14 @@ export default function NewReceiptPage() {
   }
 
   // ── Allocation helpers ──
+  // Each invoice row works like the Payments screen: you work in NET cash received; gross (amount settled on the invoice)
+  // and the tax withheld are calculated from it. allocations[key] always holds the GROSS amount settled.
+  const rateFor = (key: string): number => {
+    if (rateEdits[key] !== undefined) return rateEdits[key]
+    return whtInfo[key]?.rate || 0
+  }
+  const clearWhtEdit = (key: string) => setWhtEdits(prev => { const c = { ...prev }; delete c[key]; return c })
+
   const toggleInvoice = (invId: number, due: number) => {
     const key = String(invId)
     setAllocations(prev => {
@@ -400,24 +427,39 @@ export default function NewReceiptPage() {
       const newVal = current > 0 ? 0 : round2(due)
       return { ...prev, [key]: newVal }
     })
-    setWhtEdits(prev => { const c = { ...prev }; delete c[key]; return c })
+    clearWhtEdit(key)
   }
 
-  const updateAllocation = (invId: number, value: number, due: number) => {
-    const clamped = round2(Math.min(Math.max(value, 0), due))
-    setAllocations(prev => ({ ...prev, [String(invId)]: clamped }))
-    setWhtEdits(prev => { const c = { ...prev }; delete c[String(invId)]; return c })
+  // user typed the NET cash received for this invoice -> work out the gross settled (never more than due)
+  const updateNetAllocation = (invId: number, typedNet: number, due: number) => {
+    const key = String(invId)
+    const gross = Math.min(grossFromNet(Math.max(typedNet, 0), rateFor(key)), due)
+    setAllocations(prev => ({ ...prev, [key]: round2(gross) }))
+    clearWhtEdit(key)
   }
 
-  // Tax withheld for one invoice: what the user typed, otherwise rate x amount settled (never more than the amount settled)
+  // user changed the tax rate actually withheld: keep the net cash, recalculate gross and tax
+  const updateRate = (invId: number, typedRate: number, due: number) => {
+    const key = String(invId)
+    const newRate = Math.min(Math.max(typedRate, 0), 100)
+    const curNet = round2((allocations[key] || 0) - whtFor(key))
+    setRateEdits(prev => ({ ...prev, [key]: newRate }))
+    if (curNet > 0) {
+      const gross = Math.min(grossFromNet(curNet, newRate), due)
+      setAllocations(prev => ({ ...prev, [key]: round2(gross) }))
+    }
+    clearWhtEdit(key)
+  }
+
+  // Tax withheld for one invoice: a saved/typed amount if there is one, otherwise gross x rate (never more than the gross)
   const whtFor = (key: string): number => {
     const alloc = allocations[key] || 0
     if (alloc <= 0) return 0
     const typed = whtEdits[key]
     if (typed !== undefined) return round2(Math.min(Math.max(typed, 0), alloc))
-    const info = whtInfo[key]
-    if (!info) return 0
-    return round2(Math.min(alloc * (info.rate / 100), alloc))
+    const rate = rateFor(key)
+    if (rate <= 0) return 0
+    return round2(Math.min(whtFromGross(alloc, rate), alloc))
   }
   const whtCodeFor = (key: string): string | null => whtInfo[key]?.codeId || preWht[key]?.codeId || null
 
@@ -682,6 +724,11 @@ export default function NewReceiptPage() {
         .chk-box { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
         .wht-line { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 10px; font-size: 12px; color: var(--text-muted); }
         .wht-line .wht-net { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+        .hint-text { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .derived-cell { font-size: 11px; color: var(--text-muted); }
+        .badge-full { font-size: 10px; font-weight: 700; color: #10B981; background: rgba(16,185,129,0.12); padding: 2px 6px; border-radius: 4px; }
+        .badge-partial { font-size: 10px; font-weight: 700; color: #F59E0B; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; }
+        .rate-input { width: 62px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
         .alloc-input { width: 90px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
@@ -693,10 +740,10 @@ export default function NewReceiptPage() {
 
         @media (max-width: 640px) {
           .page-wrap { padding: 12px !important; }
-          .inv-input, .inv-select, .alloc-input { font-size: 16px; }
+          .inv-input, .inv-select, .alloc-input, .rate-input { font-size: 16px; }
           .desktop-save { display: none; }
           .alloc-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-          .alloc-scroll table { min-width: 480px; }
+          .alloc-scroll table { min-width: 680px; }
           .mobile-save-bar {
             display: flex;
             position: sticky;
@@ -855,7 +902,7 @@ export default function NewReceiptPage() {
               {!isDonation && (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4 }}>
-                    <span>Allocated</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAllocated)}</span>
+                    <span>Allocated (Gross)</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAllocated)}</span>
                   </div>
                   {totalWht > 0 && (
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4, color: "var(--text-muted)" }}>
@@ -920,20 +967,25 @@ export default function NewReceiptPage() {
             {customerId && !isDonation && (
               <div className="inv-card">
                 <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 12px 0" }}>Allocate to Invoices & Opening</h3>
+                <div className="hint-text" style={{ marginBottom: 10 }}>
+                  Tick an invoice to auto-fill the net cash that fully settles it, or type the net cash you received for it. The invoice amount settled (gross) and the tax withheld by the customer are calculated automatically.
+                </div>
                 <div className="alloc-scroll">
                 <table>
                   <thead>
                     <tr>
                       <th style={{ width: 30 }}></th>
-                      <th>Description</th>
-                      <th>Total</th>
-                      <th>Paid</th>
-                      <th>Due</th>
-                      <th style={{ textAlign: "right" }}>Allocate</th>
+                      <th>Invoice</th>
+                      <th>Gross Due</th>
+                      <th>WHT Rate</th>
+                      <th style={{ textAlign: "right" }}>Net to Receive</th>
+                      <th style={{ textAlign: "right" }}>Gross / WHT Applied</th>
+                      <th style={{ textAlign: "right" }}>Balance After</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
-    {customerOpeningBalance > 0 && (
+                    {customerOpeningBalance > 0 && (
                       <tr style={{ background: "var(--bg-soft)" }}>
                         <td>
                           <input className="chk-box" type="checkbox"
@@ -941,81 +993,105 @@ export default function NewReceiptPage() {
                             onChange={toggleOpeningAllocation}
                           />
                         </td>
-                        <td>Opening Balance</td>
-                        <td>{fmtMoney(customerOpeningTotal)}</td>
-                        <td>{fmtMoney(customerOpeningPaid)}</td>
-                        <td style={{ fontWeight: 600 }}>{fmtMoney(customerOpeningBalance)}</td>
+                        <td colSpan={3}>
+                          <span style={{ fontWeight: 600 }}>Opening Balance</span>
+                          <span style={{ marginLeft: 8, fontSize: 12, color: "var(--text-muted)" }}>
+                            (no WHT applies) - Total {fmtMoney(customerOpeningTotal)} / Paid {fmtMoney(customerOpeningPaid)} / Due {fmtMoney(customerOpeningBalance)}
+                          </span>
+                        </td>
                         <td style={{ textAlign: "right" }}>
                           <input className="alloc-input" type="number" min="0" max={customerOpeningBalance} value={allocations["opening"] || 0} onChange={e => updateOpeningAllocation(parseFloat(e.target.value) || 0)} />
                         </td>
+                        <td style={{ textAlign: "right" }} className="derived-cell">—</td>
+                        <td style={{ textAlign: "right" }} className="derived-cell">
+                          {fmtMoney(round2(customerOpeningBalance - (allocations["opening"] || 0)))}
+                        </td>
+                        <td></td>
                       </tr>
                     )}
                     {invoices.map(inv => {
+                      const key = String(inv.id)
                       const due = round2(inv.total - (inv.paid || 0))
-                      const alloc = allocations[String(inv.id)] || 0
-                      const checked = alloc > 0
-                      const wInfo = whtInfo[String(inv.id)]
-                      const wAmt = whtFor(String(inv.id))
+                      const gross = allocations[key] || 0
+                      const wAmt = whtFor(key)
+                      const net = round2(gross - wAmt)
+                      const hasWht = !!whtInfo[key]
+                      const rate = rateFor(key)
+                      const remainingGross = round2(due - gross)
+                      const remainingWht = rate > 0 ? whtFromGross(remainingGross, rate) : 0
+                      const fullySettled = gross >= due && due > 0
                       return (
-                        <Fragment key={inv.id}>
-                        <tr>
-                          <td><input className="chk-box" type="checkbox" checked={checked} onChange={() => toggleInvoice(inv.id, due)} /></td>
-                          <td>{inv.invoice_no}</td>
-                          <td>{fmtMoney(inv.total)}</td>
-                          <td>{fmtMoney(inv.paid || 0)}</td>
+                        <tr key={inv.id}>
+                          <td><input className="chk-box" type="checkbox" checked={gross > 0} onChange={() => toggleInvoice(inv.id, due)} /></td>
+                          <td>
+                            {inv.invoice_no}
+                            <div className="hint-text">Total {fmtMoney(inv.total)} / Paid {fmtMoney(inv.paid || 0)}</div>
+                          </td>
                           <td style={{ fontWeight: 600 }}>{fmtMoney(due)}</td>
+                          <td>
+                            {hasWht
+                              ? <span style={{ whiteSpace: "nowrap" }}><input className="rate-input" type="number" step="0.01" min="0" max="100" value={rate} onChange={e => updateRate(inv.id, parseFloat(e.target.value) || 0, due)} /> %</span>
+                              : "—"}
+                          </td>
                           <td style={{ textAlign: "right" }}>
-                            <input className="alloc-input" type="number" min="0" max={due} value={alloc} onChange={e => updateAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
+                            <input className="alloc-input" type="number" min="0" value={net} onChange={e => updateNetAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
+                          </td>
+                          <td style={{ textAlign: "right" }} className="derived-cell">
+                            {fmtMoney(gross)} / {fmtMoney(wAmt)}
+                          </td>
+                          <td style={{ textAlign: "right" }} className="derived-cell">
+                            {fmtMoney(remainingGross)}
+                            {rate > 0 ? ` (WHT ${fmtMoney(remainingWht)})` : ""}
+                          </td>
+                          <td>
+                            {gross > 0 && (fullySettled
+                              ? <span className="badge-full">Full</span>
+                              : <span className="badge-partial">Partial</span>)}
                           </td>
                         </tr>
-                        {wInfo && alloc > 0 && (
-                          <tr>
-                            <td></td>
-                            <td colSpan={5}>
-                              <div className="wht-line">
-                                <span>Tax withheld by customer ({wInfo.code} {wInfo.rate}%)</span>
-                                <input className="alloc-input" type="number" step="0.01" min="0" max={alloc} value={wAmt}
-                                  onChange={e => setWhtEdits(prev => ({ ...prev, [String(inv.id)]: parseFloat(e.target.value) || 0 }))} />
-                                <span>Cash to receive: <span className="wht-net">{fmtMoney(round2(alloc - wAmt))}</span></span>
-                              </div>
-                              {wAmt > 0 && !wInfo.accountOk && (
-                                <div style={{ fontSize: 11, color: "#EF4444", fontWeight: 600, textAlign: "right", marginTop: 2 }}>
-                                  Set the WHT Receivable Account for {wInfo.code} in Settings → Tax first.
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        )}
-                        </Fragment>
                       )
                     })}
                     <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
-                      <td colSpan={5} style={{ textAlign: "right" }}>Allocated</td>
-                      <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalAllocated)}</td>
+                      <td colSpan={5} style={{ textAlign: "right" }}>Allocated (Gross)</td>
+                      <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalAllocated)}</td>
                     </tr>
                     {totalWht > 0 && (
-                      <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        <td colSpan={5} style={{ textAlign: "right", paddingTop: 4 }}>Less: tax withheld by customers</td>
-                        <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums", paddingTop: 4 }}>- {fmtMoney(totalWht)}</td>
+                      <tr style={{ color: "var(--text-muted)" }}>
+                        <td colSpan={5} style={{ textAlign: "right" }}>Tax withheld by customers → WHT Receivable</td>
+                        <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(totalWht)}</td>
                       </tr>
                     )}
+                    <tr style={{ fontWeight: 600 }}>
+                      <td colSpan={5} style={{ textAlign: "right" }}>Net Receipt in Bank</td>
+                      <td colSpan={3} style={{ textAlign: "right", color: "#10B981", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(cashAllocated)}</td>
+                    </tr>
+                    {(() => {
+                      const bad = Object.keys(allocations).filter(k => k !== "opening" && whtFor(k) > 0 && whtInfo[k] && !whtInfo[k].accountOk)
+                      return bad.length > 0 ? (
+                        <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
+                          <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                            ⚠️ Set the "WHT Receivable Account" for tax code {whtInfo[bad[0]].code} in Settings → Tax before saving.
+                          </td>
+                        </tr>
+                      ) : null
+                    })()}
                     {isOverAllocated && (
                       <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
-                        <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>
-                          ⚠️ Allocated exceeds the received amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
+                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                          ⚠️ Net receipt exceeds the amount received by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
                         </td>
                       </tr>
                     )}
                     {unallocated > 0 && (
                       <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>
+                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                           Unallocated (advance): {fx.code} {fmtMoney(unallocated)}
                         </td>
                       </tr>
                     )}
                     {totalAmount > 0 && unallocated === 0 && (
                       <tr style={{ fontSize: 12, color: "#10B981" }}>
-                        <td colSpan={6} style={{ textAlign: "right", paddingTop: 4 }}>
+                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                           ✅ Fully allocated
                         </td>
                       </tr>
