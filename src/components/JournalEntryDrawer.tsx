@@ -62,6 +62,10 @@ export default function JournalEntryDrawer({ entryId, onClose }: JournalEntryDra
       case "cash_sale_return":
       case "cash_sale_item_return":
         return `/dashboard/cash-sales/${id}`
+      case "cash_purchase":
+      case "cash_purchase_reversal":
+      case "cash_purchase_item_return":
+        return `/dashboard/cash-purchases/${id}`
       case "receipt":
         return `/dashboard/receipts/${id}`
       case "payment":

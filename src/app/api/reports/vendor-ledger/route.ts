@@ -30,6 +30,11 @@ function hrefFor(kind: string | null, id: number | string | null): string | unde
     case 'purchase_return':  return `/dashboard/purchase-returns/${id}`
     case 'payment':
     case 'payment_reversal': return `/dashboard/payments/${id}`
+    case 'cash_purchase':
+    case 'cash_purchase_reversal':
+    case 'cash_purchase_return':
+    case 'cash_purchase_balance':
+    case 'cash_purchase_balance_reversal': return `/dashboard/cash-purchases/${id}`
     default:                 return undefined
   }
 }

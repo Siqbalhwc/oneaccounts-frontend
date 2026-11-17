@@ -31,6 +31,7 @@ const baseNavSections: NavSection[] = [
     { label: 'Receipts',       icon: '💰', href: '/dashboard/receipts'  },
     { label: 'Suppliers',      icon: '🚚', href: '/dashboard/suppliers' },
     { label: 'Purchase Bills', icon: '📦', href: '/dashboard/bills'     },
+    { label: 'Cash Purchases', icon: '🛒', href: '/dashboard/cash-purchases' },
     { label: 'Purchase Orders',icon: '📋', href: '/dashboard/purchase-orders', feature: 'purchase_orders' },
     { label: 'Payments',       icon: '💳', href: '/dashboard/payments'  },
     { label: 'Advance Refunds', icon: '↩️', href: '/dashboard/advance-refunds' },

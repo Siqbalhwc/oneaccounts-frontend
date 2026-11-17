@@ -31,6 +31,8 @@ const RECEIPT_DOCS = ["receipt", "receipt_reversal"]
 const PAYMENT_DOCS = ["payment", "payment_reversal"]
 const CASH_SALE_DOCS = ["cash_sale", "cash_sale_reversal", "cash_sale_return", "cash_sale_item_return"]
 const CASH_BALANCE_DOCS = ["cash_sale_balance", "cash_sale_balance_reversal"]
+const CASH_PURCHASE_DOCS = ["cash_purchase", "cash_purchase_reversal", "cash_purchase_item_return"]
+const CASH_PURCHASE_BALANCE_DOCS = ["cash_purchase_balance", "cash_purchase_balance_reversal"]
 const REFUND_DOCS = ["customer_refund", "customer_refund_reversal", "supplier_refund", "supplier_refund_reversal"]
 
 export function partyKey(sourceType?: string | null, sourceId?: number | string | null): string {
@@ -125,6 +127,29 @@ export async function resolveParties(supabase: any, items: PartySource[]): Promi
         const bal = balById.get(Number(it.source_id))
         const cs = bal ? byId.get(Number(bal.cash_sale_id)) : undefined
         if (cs && cs.party_id != null) refByKey.set(partyKey(it.source_type, it.source_id), { kind: "customer", id: Number(cs.party_id) })
+      }
+    }
+
+    // Cash purchases and cash purchase balance payments (supplier may be empty = walk-in)
+    const cpItems = keysFor(CASH_PURCHASE_DOCS)
+    const cpBalanceItems = keysFor(CASH_PURCHASE_BALANCE_DOCS)
+    let cpBalanceRows: any[] = []
+    if (cpBalanceItems.length) {
+      cpBalanceRows = await fetchByIds(supabase, "cash_purchase_payments", "id, cash_purchase_id", idsFor(CASH_PURCHASE_BALANCE_DOCS))
+    }
+    if (cpItems.length || cpBalanceRows.length) {
+      const cpIds = [...idsFor(CASH_PURCHASE_DOCS), ...cpBalanceRows.map(r => Number(r.cash_purchase_id))]
+      const rows = await fetchByIds(supabase, "cash_purchases", "id, party_id", cpIds)
+      const byId = new Map(rows.map(r => [Number(r.id), r]))
+      for (const it of cpItems) {
+        const r = byId.get(Number(it.source_id))
+        if (r && r.party_id != null) refByKey.set(partyKey(it.source_type, it.source_id), { kind: "supplier", id: Number(r.party_id) })
+      }
+      const balById = new Map(cpBalanceRows.map(r => [Number(r.id), r]))
+      for (const it of cpBalanceItems) {
+        const bal = balById.get(Number(it.source_id))
+        const cp = bal ? byId.get(Number(bal.cash_purchase_id)) : undefined
+        if (cp && cp.party_id != null) refByKey.set(partyKey(it.source_type, it.source_id), { kind: "supplier", id: Number(cp.party_id) })
       }
     }
 

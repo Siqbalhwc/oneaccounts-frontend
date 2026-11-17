@@ -26,6 +26,10 @@ export function sourceHref(sourceType?: string | null, sourceId?: number | strin
     case "cash_sale_return":
     case "cash_sale_item_return":
       return `/dashboard/cash-sales/${sourceId}`
+    case "cash_purchase":
+    case "cash_purchase_reversal":
+    case "cash_purchase_item_return":
+      return `/dashboard/cash-purchases/${sourceId}`
     case "receipt":
     case "receipt_reversal":
       return `/dashboard/receipts/${sourceId}`
@@ -65,6 +69,8 @@ export function agingDocHref(kind: "ar" | "ap", id?: number | null): string | un
   if (!Number.isFinite(n)) return undefined
   if (n > 0) return kind === "ar" ? `/dashboard/invoices/${n}` : `/dashboard/bills/${n}`
   if (kind === "ar" && n <= -5000001) return `/dashboard/cash-sales/${-n - 5000000}`
+  // AP cash-purchase dues use ids at or below -6,000,001 (cash purchase id = -id - 6,000,000)
+  if (kind === "ap" && n <= -6000001) return `/dashboard/cash-purchases/${-n - 6000000}`
   return undefined
 }
 // Product ledger: every stock movement stores source_type + source_id.
@@ -88,6 +94,10 @@ export function stockMoveHref(
     case "cash_sale_item_return":
     case "cash_sale_reversal":
       return `/dashboard/cash-sales/${sourceId}`
+    case "cash_purchase":
+    case "cash_purchase_reversal":
+    case "cash_purchase_item_return":
+      return `/dashboard/cash-purchases/${sourceId}`
     default:
       return undefined
   }

@@ -22,6 +22,7 @@ export const MODULES: ModuleDef[] = [
   { name: 'Suppliers', group: 'Purchases' },
   { name: 'Purchase Orders', group: 'Purchases' },        // NEW
   { name: 'Purchase Bills', group: 'Purchases' },
+  { name: 'Cash Purchases', group: 'Purchases' },
   { name: 'Payments', group: 'Purchases' },
   { name: 'Purchase Returns', group: 'Purchases' },       // NEW
   { name: 'Bank Accounts', group: 'Banking' },
