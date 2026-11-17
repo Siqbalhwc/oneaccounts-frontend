@@ -181,7 +181,7 @@ export default function MobileDashboard({
         ))}
       </div>
 
-      {/* ── Quick actions (now 8 items) ── */}
+      {/* ── Quick actions (now 9 items) ── */}
       <div
         style={{
           display: "grid",
@@ -198,6 +198,7 @@ export default function MobileDashboard({
           { label: "Add Customer", icon: "👤", href: "/dashboard/customers/new" },
           { label: "Add Supplier", icon: "🚚", href: "/dashboard/suppliers/new" },
           { label: "Cash Sales", icon: "💵", href: "/dashboard/cash-sales/new" },
+          { label: "Cash Purchase", icon: "🛒", href: "/dashboard/cash-purchases/new" },
           { label: "Add Product", icon: "📦", href: "/dashboard/products/new" },
         ].map((action) => (
           <div
