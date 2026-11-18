@@ -135,6 +135,15 @@ export default function Breadcrumb() {
   )
 }
 
+// Folders that only hold other pages and have no page of their own. Opening one shows "404",
+// so they appear in the trail as plain text (not a link) and Back skips over them.
+const NO_PAGE_PATHS = new Set([
+  "/dashboard/banking",
+  "/dashboard/companies",
+  "/dashboard/inventory",
+  "/dashboard/payroll/settings",
+])
+
 // Used when there is no trail yet (page opened directly, refresh, bookmark):
 // builds the normal parents from the address, e.g. Reports > Customer Ledger.
 export function buildFallbackItems(pathname: string) {
@@ -155,7 +164,7 @@ export function buildFallbackItems(pathname: string) {
     }
     let label = config ? config.label : isIdLike(seg) ? "Detail" : seg.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())
     if (items.length > 0 && items[items.length - 1].label === label) continue
-    items.push({ label, href: accumulatedPath })
+    items.push({ label, href: NO_PAGE_PATHS.has(accumulatedPath) ? "#" : accumulatedPath })
   }
   return items
 }
