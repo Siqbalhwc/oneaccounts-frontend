@@ -42,3 +42,8 @@ next-env.d.ts
 
 *.bak_*
 *.backup_*
+
+# patch tools (every package brings its own copy)
+/apply_fix.js
+/mc*_patch.json
+*.backup
