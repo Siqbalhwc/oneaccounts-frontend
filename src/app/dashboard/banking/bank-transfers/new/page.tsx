@@ -17,6 +17,7 @@ export default function NewBankTransferPage() {
   const [fromAccountId, setFromAccountId] = useState<number | null>(null) // stores GL account_id
   const [toAccountId, setToAccountId] = useState<number | null>(null)
   const [amount, setAmount] = useState("")
+  const [amountFc, setAmountFc] = useState("")   // Multi-Currency: the foreign amount when a foreign bank is involved
   const [transferDate, setTransferDate] = useState(new Date().toISOString().split("T")[0])
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
@@ -24,6 +25,13 @@ export default function NewBankTransferPage() {
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
   const [totalTransfers, setTotalTransfers] = useState(0)
+  const ccyOf = (gl: number | null) => (bankAccounts.find((b: any) => b.account_id === gl)?.currency_code || "PKR") as string
+  const fromCcy = ccyOf(fromAccountId)
+  const toCcy = ccyOf(toAccountId)
+  const fcCode = fromCcy !== "PKR" ? fromCcy : (toCcy !== "PKR" ? toCcy : "")
+  const crossCcy = fcCode !== "" && fromCcy !== toCcy
+  const badPair = fromCcy !== "PKR" && toCcy !== "PKR" && fromCcy !== toCcy
+  const derivedRate = Number(amount) > 0 && Number(amountFc) > 0 ? Number(amount) / Number(amountFc) : 0
 
   useEffect(() => {
     const init = async () => {
@@ -35,7 +43,7 @@ export default function NewBankTransferPage() {
       // Fetch bank accounts (from bank_accounts table) for the current company
       const { data: banks, error: banksError } = await supabase
         .from("bank_accounts")
-        .select("id, bank_name, account_id")
+        .select("id, bank_name, account_id, currency_code")
         .eq("company_id", cid)
         .eq("is_active", true)
         .order("bank_name")
@@ -57,12 +65,16 @@ export default function NewBankTransferPage() {
 
   const handleSubmit = async () => {
     if (!companyId) { setError("Company not loaded"); return }
-    if (!fromAccountId || !toAccountId || !amount) {
+    if (!fromAccountId || !toAccountId || !(fcCode ? (Number(amountFc) > 0 && (!crossCcy || Number(amount) > 0)) : amount)) {
       setError("Please fill all required fields.")
       return
     }
     if (fromAccountId === toAccountId) {
       setError("From and To accounts must be different.")
+      return
+    }
+    if (badPair) {
+      setError(`Transfers between a ${fromCcy} account and a ${toCcy} account are not supported yet. Move the money through a PKR account.`)
       return
     }
 
@@ -74,9 +86,10 @@ export default function NewBankTransferPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          from_account_id: fromAccountId,
-          to_account_id: toAccountId,
-          amount: parseFloat(amount),
+          from_gl_account_id: fromAccountId,
+          to_gl_account_id: toAccountId,
+          amount: amount ? parseFloat(amount) : 0,
+          amount_fc: fcCode ? parseFloat(amountFc) : undefined,
           transfer_date: transferDate,
           reference,
           notes,
@@ -91,7 +104,7 @@ export default function NewBankTransferPage() {
       }
 
       setFlash("✅ Transfer recorded and balances updated!")
-      setFromAccountId(null); setToAccountId(null); setAmount(""); setReference(""); setNotes("")
+      setFromAccountId(null); setToAccountId(null); setAmount(""); setAmountFc(""); setReference(""); setNotes("")
       setTotalTransfers(prev => prev + 1)
       setLoading(false)
       setTimeout(() => router.push("/dashboard/banking/bank-transfers"), 1500)
@@ -166,7 +179,7 @@ export default function NewBankTransferPage() {
                 <select className="select" value={fromAccountId ?? ""} onChange={e => setFromAccountId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— Select Bank Account —</option>
                   {bankAccounts.map(bank => (
-                    <option key={bank.id} value={bank.account_id}>{bank.bank_name} {bank.account_number ? `(${bank.account_number})` : ""}</option>
+                    <option key={bank.id} value={bank.account_id}>{bank.bank_name}{bank.currency_code && bank.currency_code !== "PKR" ? ` [${bank.currency_code}]` : ""} {bank.account_number ? `(${bank.account_number})` : ""}</option>
                   ))}
                 </select>
               </div>
@@ -176,15 +189,40 @@ export default function NewBankTransferPage() {
                 <select className="select" value={toAccountId ?? ""} onChange={e => setToAccountId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— Select Bank Account —</option>
                   {bankAccounts.map(bank => (
-                    <option key={bank.id} value={bank.account_id}>{bank.bank_name} {bank.account_number ? `(${bank.account_number})` : ""}</option>
+                    <option key={bank.id} value={bank.account_id}>{bank.bank_name}{bank.currency_code && bank.currency_code !== "PKR" ? ` [${bank.currency_code}]` : ""} {bank.account_number ? `(${bank.account_number})` : ""}</option>
                   ))}
                 </select>
               </div>
 
-              <div style={{ marginBottom: 16 }}>
-                <label className="label">Amount *</label>
-                <input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
-              </div>
+              {fcCode === "" ? (
+                <div style={{ marginBottom: 16 }}>
+                  <label className="label">Amount *</label>
+                  <input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
+                </div>
+              ) : badPair ? (
+                <div style={{ marginBottom: 16, padding: 12, borderRadius: 8, border: "1px solid var(--border)", background: "var(--bg-soft)", fontSize: 13, color: "var(--text)" }}>
+                  Transfers between a {fromCcy} account and a {toCcy} account are not supported yet. Move the money through a PKR account.
+                </div>
+              ) : (
+                <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-soft)" }}>
+                  {crossCcy ? (
+                    <div className="inline-group" style={{ marginBottom: 8 }}>
+                      <div><label className="label">{fromCcy === "PKR" ? "Amount sent (PKR) *" : `Amount sent (${fromCcy}) *`}</label>
+                        <input className="input" type="number" min="0" step="0.01" value={fromCcy === "PKR" ? amount : amountFc} onChange={e => (fromCcy === "PKR" ? setAmount(e.target.value) : setAmountFc(e.target.value))} placeholder="0.00" /></div>
+                      <div><label className="label">{toCcy === "PKR" ? "Amount received (PKR) *" : `Amount received (${toCcy}) *`}</label>
+                        <input className="input" type="number" min="0" step="0.01" value={toCcy === "PKR" ? amount : amountFc} onChange={e => (toCcy === "PKR" ? setAmount(e.target.value) : setAmountFc(e.target.value))} placeholder="0.00" /></div>
+                    </div>
+                  ) : (
+                    <div className="inline-group" style={{ marginBottom: 8 }}>
+                      <div><label className="label">Amount ({fcCode}) *</label><input className="input" type="number" min="0" step="0.01" value={amountFc} onChange={e => setAmountFc(e.target.value)} placeholder="0.00" /></div>
+                      <div><label className="label">PKR value (optional)</label><input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="from saved rate" /></div>
+                    </div>
+                  )}
+                  <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    {derivedRate > 0 ? <>Rate: 1 {fcCode} = PKR <b style={{ color: "var(--text)" }}>{derivedRate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</b></> : crossCcy ? "The rate is worked out from the two amounts." : `Leave the PKR value empty to use the saved ${fcCode} rate of the transfer date (Settings > Currencies).`}
+                  </div>
+                </div>
+              )}
 
               <div style={{ marginBottom: 16 }}>
                 <label className="label">Transfer Date</label>

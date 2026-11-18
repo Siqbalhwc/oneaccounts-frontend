@@ -18,11 +18,13 @@ interface BankAccount {
   code?: string
   name?: string
   balance?: number
+  fc?: any   // Multi-Currency: foreign balance of a USD... bank account
   created_by?: string | null
   updated_by?: string | null
 }
 
 type SortField = "account" | "bank_name" | "account_number" | "branch" | "balance"
+const fmtFcN = (n: any) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 type SortDir = "asc" | "desc"
 
 function SkeletonRow() {
@@ -112,7 +114,13 @@ export default function BankAccountsPage() {
           balance: matchedAccount?.balance || 0,
         }
       })
-      setBankAccounts(enriched)
+      // Multi-Currency: foreign bank accounts show their own-currency balance (the PKR figure stays the book value)
+      const fcMap: Record<number, any> = {}
+      try {
+        const { data: fcRows } = await supabase.rpc("mc_bank_balances_fc", { p_company_id: companyId })
+        ;(fcRows || []).forEach((r: any) => { fcMap[r.bank_account_id] = r })
+      } catch {}
+      setBankAccounts(enriched.map((b: any) => (fcMap[b.id] ? { ...b, fc: fcMap[b.id] } : b)))
     }
     if (accountData) setCashAccounts(accountData)
     setLoading(false)
@@ -464,7 +472,7 @@ export default function BankAccountsPage() {
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.account_number || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.branch || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                      PKR {(b.balance || 0).toLocaleString()}
+                      {b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR book {(b.balance || 0).toLocaleString()}</div>{b.fc.value_at_rate != null && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>At today's rate ({fmtFcN(b.fc.rate)}): PKR {fmtFcN(b.fc.value_at_rate)} ({Number(b.fc.difference) >= 0 ? "+" : ""}{fmtFcN(b.fc.difference)})</div>}</> : <>PKR {(b.balance || 0).toLocaleString()}</>}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       {renderActions(b)}
@@ -495,7 +503,7 @@ export default function BankAccountsPage() {
             <div key={b.id} className="list-card">
               <div className="list-card-top">
                 <div className="list-card-no">{b.code} - {b.name}</div>
-                <div className="list-card-amt">PKR {(b.balance || 0).toLocaleString()}</div>
+                <div className="list-card-amt">{b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR book {(b.balance || 0).toLocaleString()}</div></> : <>PKR {(b.balance || 0).toLocaleString()}</>}</div>
               </div>
               <div className="list-card-name">{b.bank_name}</div>
               {(b.account_number || b.branch) && (

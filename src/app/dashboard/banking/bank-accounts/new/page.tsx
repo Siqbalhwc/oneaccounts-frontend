@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
+import { useCurrencies, localToday } from "@/lib/useCurrencies"
 
 export default function NewBankAccountPage() {
   const router = useRouter()
@@ -19,12 +20,18 @@ export default function NewBankAccountPage() {
   const [branch, setBranch] = useState("")
   const [accountNumber, setAccountNumber] = useState("")
   const [isActive, setIsActive] = useState(true)
+  // Multi-Currency: a bank account can hold PKR (default) or one foreign currency
+  const [bankCcy, setBankCcy] = useState("PKR")
+  const [openingFc, setOpeningFc] = useState("")
+  const [openingRate, setOpeningRate] = useState("")
+  const [openingDate, setOpeningDate] = useState(localToday())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
 
   const [totalAccounts, setTotalAccounts] = useState(0)
   const [totalBalance, setTotalBalance] = useState(0)
+  const mcc = useCurrencies(companyId)
 
   useEffect(() => {
     const init = async () => {
@@ -61,6 +68,11 @@ export default function NewBankAccountPage() {
       return
     }
 
+    if (bankCcy !== "PKR" && (Number(openingFc) > 0) !== (Number(openingRate) > 0)) {
+      setError("For an opening balance enter both the amount and the exchange rate (or leave both empty).")
+      return
+    }
+
     setLoading(true)
     setError("")
 
@@ -76,6 +88,7 @@ export default function NewBankAccountPage() {
         branch: branch.trim(),
         account_number: accountNumber.trim(),
         is_active: isActive,
+        currency_code: bankCcy,
         created_by: userEmail,
         updated_by: userEmail,
       })
@@ -88,8 +101,21 @@ export default function NewBankAccountPage() {
       return
     }
 
+    if (bankCcy !== "PKR" && Number(openingFc) > 0 && Number(openingRate) > 0) {
+      const or = await fetch("/api/banking/bank-accounts/opening", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bank_account_id: data.id, date: openingDate, amount_fc: Number(openingFc), rate: Number(openingRate) }),
+      })
+      const oj = await or.json().catch(() => ({}))
+      if (!oj.success) {
+        setError(`The bank account was created, but the opening balance was not saved: ${oj.error || "unknown error"}. Open the bank account list and try again.`)
+        setLoading(false)
+        return
+      }
+    }
     setFlash(`✅ Bank account "${data.bank_name}" created!`)
     setBankName(""); setBranch(""); setAccountNumber(""); setSelectedAccountId(null); setIsActive(true)
+    setBankCcy("PKR"); setOpeningFc(""); setOpeningRate("")
     setTotalAccounts(prev => prev + 1)
     setLoading(false)
     setTimeout(() => router.push("/dashboard/banking/bank-accounts"), 1500)
@@ -179,6 +205,21 @@ export default function NewBankAccountPage() {
                 </select>
               </div>
 
+              {mcc.enabled && mcc.currencies.length > 0 && (
+                <div style={{ marginBottom: 16 }}>
+                  <label className="label">Currency</label>
+                  <select className="select" value={bankCcy} onChange={e => setBankCcy(e.target.value)}>
+                    <option value="PKR">PKR (default)</option>
+                    {mcc.currencies.map(c => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}
+                  </select>
+                  {bankCcy !== "PKR" && (
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, lineHeight: 1.5 }}>
+                      A {bankCcy} bank account needs a ledger account of its own that has no entries yet (create a new 10xx account in the Chart of Accounts first). It accepts only {bankCcy} receipts, payments and transfers.
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div style={{ marginBottom: 16 }}>
                 <label className="label">Bank Name *</label>
                 <input className="input" value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. HBL, UBL" />
@@ -194,6 +235,22 @@ export default function NewBankAccountPage() {
                   <input className="input" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} placeholder="e.g. 123456789" />
                 </div>
               </div>
+
+              {bankCcy !== "PKR" && (
+                <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-soft)" }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>Opening balance (optional)</div>
+                  <div className="inline-group" style={{ marginBottom: 10 }}>
+                    <div><label className="label">Amount ({bankCcy})</label><input className="input" type="number" min="0" step="0.01" value={openingFc} onChange={e => setOpeningFc(e.target.value)} placeholder="0.00" /></div>
+                    <div><label className="label">Rate (PKR per {bankCcy})</label><input className="input" type="number" min="0" step="0.000001" value={openingRate} onChange={e => setOpeningRate(e.target.value)} placeholder="0.00" /></div>
+                  </div>
+                  <div className="inline-group">
+                    <div><label className="label">As of date</label><input className="input" type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} /></div>
+                    <div style={{ alignSelf: "end", fontSize: 12, color: "var(--text-muted)", paddingBottom: 10 }}>
+                      {Number(openingFc) > 0 && Number(openingRate) > 0 ? <>Booked as PKR <b style={{ color: "var(--text)" }}>{(Math.round(Number(openingFc) * Number(openingRate) * 100) / 100).toLocaleString()}</b></> : "PKR value = amount x rate"}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
                 <input type="checkbox" checked={isActive} onChange={e => setIsActive(e.target.checked)} />

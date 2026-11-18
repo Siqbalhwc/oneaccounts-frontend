@@ -21,6 +21,10 @@ interface Transfer {
   to_name?: string
   created_by?: string | null
   updated_by?: string | null
+  currency_code?: string | null   // Multi-Currency: foreign currency of the transfer (empty = PKR only)
+  amount_fc?: number | null
+  exchange_rate?: number | null
+  reversed_at?: string | null
 }
 
 type SortField = "transfer_date" | "from_code" | "to_code" | "amount" | "reference"
@@ -43,6 +47,8 @@ function SkeletonRow() {
     </tr>
   )
 }
+
+const fmtFcN = (n: any) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function BankTransfersPage() {
   const router = useRouter()
@@ -104,6 +110,18 @@ export default function BankTransfersPage() {
 
   useEffect(() => { if (companyId) fetchData() }, [companyId])
 
+  // a transfer is never edited in place: reverse it (the reversal mirrors it exactly), then enter a new one
+  const reverseTransfer = async (t: any) => {
+    if (!window.confirm("Reverse this transfer? A reversing entry is posted and both balances go back. Then you can enter the corrected transfer.")) return
+    const res = await fetch("/api/banking/bank-transfers/reverse", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transfer_id: t.id }),
+    })
+    const j = await res.json().catch(() => ({}))
+    if (!j.success) { setFlash(j.error || "Could not reverse the transfer"); return }
+    setFlash("Transfer reversed")
+    fetchData()
+  }
+
   if (!companyId || roleLoading || !role) {
     return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
   }
@@ -146,7 +164,7 @@ export default function BankTransfersPage() {
     return 0
   })
 
-  const totalAmount = sortedFiltered.reduce((sum, t) => sum + (t.amount || 0), 0)
+  const totalAmount = sortedFiltered.reduce((sum, t) => sum + (t.reversed_at ? 0 : (t.amount || 0)), 0)
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -334,10 +352,11 @@ export default function BankTransfersPage() {
                       {t.to_code} - {t.to_name}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                      PKR {t.amount.toLocaleString()}
+                      {t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {t.amount.toLocaleString()}</div></> : <>PKR {t.amount.toLocaleString()}</>}
+                      {t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{t.reference || "—"}</td>
-                    <td style={tdStyle}></td>
+                    <td style={tdStyle}>{canEdit && !t.reversed_at && <button className="oa-btn oa-btn-outline" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => reverseTransfer(t)}>Reverse</button>}</td>
                   </tr>
                 ))
               )}
@@ -367,10 +386,11 @@ export default function BankTransfersPage() {
                   <div className="list-card-no">{new Date(t.transfer_date).toLocaleDateString()}</div>
                   {t.reference && <div className="list-card-date">Ref: {t.reference}</div>}
                 </div>
-                <div className="list-card-amt">PKR {t.amount.toLocaleString()}</div>
+                <div className="list-card-amt">{t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {t.amount.toLocaleString()}</div></> : <>PKR {t.amount.toLocaleString()}</>}{t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}</div>
               </div>
               <div className="list-card-name">From: {t.from_code} - {t.from_name}</div>
               <div className="list-card-name" style={{ marginTop: 2 }}>To: {t.to_code} - {t.to_name}</div>
+              {canEdit && !t.reversed_at && <div style={{ marginTop: 8 }}><button className="oa-btn oa-btn-outline" style={{ padding: "4px 10px", fontSize: 12 }} onClick={() => reverseTransfer(t)}>Reverse</button></div>}
             </div>
           ))
         )}

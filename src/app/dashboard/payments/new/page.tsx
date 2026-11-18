@@ -113,9 +113,9 @@ export default function NewPaymentPage() {
 
   useEffect(() => {
     if (!companyId) return
-    supabase.from("bank_accounts").select("id, bank_name, accounts(code)")
+    supabase.from("bank_accounts").select("id, bank_name, currency_code, accounts(code)")
       .eq("company_id", companyId).order("bank_name")
-      .then(r => r.data && setBanks(r.data.map((b: any) => ({ id: b.id, name: b.bank_name, glCode: b.accounts?.code }))))
+      .then(r => r.data && setBanks(r.data.map((b: any) => ({ id: b.id, name: b.bank_name, glCode: b.accounts?.code, ccy: b.currency_code || "PKR" }))))
     loadSuppliers()
     supabase.from("accounts").select("id, code, name")
       .in("type", ["Expense", "Asset"]).eq("company_id", companyId).order("code")
@@ -742,7 +742,7 @@ export default function NewPaymentPage() {
                 <label className="pay-label">Bank Account *</label>
                 <select className="pay-select" value={selectedBankId ?? ""} onChange={e => setSelectedBankId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— Select Bank —</option>
-                  {banks.map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.glCode ? ` (${b.glCode})` : ""}</option>)}
+                  {banks.filter((b: any) => b.ccy === "PKR" || (fx.isForeign && b.ccy === fx.code)).map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.ccy !== "PKR" ? ` [${b.ccy}]` : ""}{b.glCode ? ` (${b.glCode})` : ""}</option>)}
                 </select>
               </div>
 
