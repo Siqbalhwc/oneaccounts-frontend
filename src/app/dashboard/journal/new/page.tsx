@@ -16,6 +16,8 @@ export default function NewJournalPage() {
   const [accounts, setAccounts] = useState<any[]>([])
   const [locations, setLocations] = useState<any[]>([])
   const [activities, setActivities] = useState<any[]>([])
+  // Multi-Currency: ledger account id -> currency, for foreign (USD...) bank accounts. Such a line needs its foreign amount.
+  const [fcBanks, setFcBanks] = useState<Record<number, string>>({})
   const [companyId, setCompanyId] = useState<string>("")
 
   const [entryDate, setEntryDate] = useState(new Date().toISOString().split("T")[0])
@@ -66,6 +68,17 @@ export default function NewJournalPage() {
         .eq("company_id", cid)
         .order("code")
         .then((r) => r.data && setAccounts(r.data))
+
+      supabase
+        .from("bank_accounts")
+        .select("account_id, currency_code")
+        .eq("company_id", cid)
+        .neq("currency_code", "PKR")
+        .then((r) => {
+          const m: Record<number, string> = {}
+          ;(r.data || []).forEach((b: any) => { if (b.account_id && b.currency_code) m[b.account_id] = b.currency_code })
+          setFcBanks(m)
+        })
 
       supabase
         .from("locations")
@@ -183,6 +196,12 @@ export default function NewJournalPage() {
       return
     }
 
+    const missingFc = lines.find((l) => l.account_id && (l.debit > 0 || l.credit > 0) && fcBanks[l.account_id] && !(Number(l.amount_fc) > 0))
+    if (missingFc) {
+      setError(`Enter the ${fcBanks[missingFc.account_id]} amount for the ${fcBanks[missingFc.account_id]} bank account line.`)
+      return
+    }
+
     setLoading(true)
     setError("")
 
@@ -202,6 +221,7 @@ export default function NewJournalPage() {
           activity_id: l.activity_id || null,
           project_id: l.project_id || null,
           donor_id: l.donor_id || null,
+          ...(fcBanks[l.account_id] && Number(l.amount_fc) > 0 ? { currency_code: fcBanks[l.account_id], amount_fc: Number(l.amount_fc) } : {}),
         })),
     })
 
@@ -428,6 +448,18 @@ export default function NewJournalPage() {
                 <div style={{ fontSize: 11, color: "var(--text-muted)", display: "flex", gap: 16, paddingLeft: 8, marginTop: 2 }}>
                   <span>Project: <strong>{l.project_name || "—"}</strong></span>
                   <span>Donor: <strong>{l.donor_name || "—"}</strong></span>
+                </div>
+              )}
+              {fcBanks[l.account_id] && (
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 8px", marginTop: 4, borderRadius: 8, border: "1px solid var(--border)", background: "var(--bg-soft)", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text)" }}>{fcBanks[l.account_id]} bank account</span>
+                  <label style={{ fontSize: 12, color: "var(--text-muted)" }}>Amount ({fcBanks[l.account_id]}) *</label>
+                  <input className="input" type="number" min="0" step="0.01" style={{ width: 130, textAlign: "right" }} value={l.amount_fc || ""} onChange={(e) => updateLine(i, "amount_fc", e.target.value)} placeholder="0.00" />
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                    {Number(l.amount_fc) > 0 && (l.debit > 0 || l.credit > 0)
+                      ? `Rate: 1 ${fcBanks[l.account_id]} = PKR ${(Math.max(l.debit || 0, l.credit || 0) / Number(l.amount_fc)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+                      : "The PKR value is the debit or credit entered above."}
+                  </span>
                 </div>
               )}
             </div>
