@@ -15,6 +15,9 @@ const ACTION_TEXT: Record<string, string> = {
   view_dashboard: "The Group portal viewed the dashboard",
   view_profit_loss: "The Group portal viewed the Profit & Loss",
   view_balance_sheet: "The Group portal viewed the Balance Sheet",
+  view_stock: "The Group portal viewed the Stock report",
+  view_customer_balances: "The Group portal viewed the Customer Balances",
+  view_vendor_balances: "The Group portal viewed the Vendor Balances",
 }
 
 export default function GroupAccessPage() {

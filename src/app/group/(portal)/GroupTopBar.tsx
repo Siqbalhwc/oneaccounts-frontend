@@ -2,13 +2,16 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, TrendingUp, Scale, Building2, LogOut, Network } from "lucide-react"
+import { LayoutDashboard, TrendingUp, Scale, Building2, LogOut, Network, Package, Users, Truck } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 
 const NAV = [
   { href: "/group", label: "Dashboard", Icon: LayoutDashboard },
   { href: "/group/profit-loss", label: "Profit & Loss", Icon: TrendingUp },
   { href: "/group/balance-sheet", label: "Balance Sheet", Icon: Scale },
+  { href: "/group/stock", label: "Stock", Icon: Package },
+  { href: "/group/customer-balances", label: "Customers", Icon: Users },
+  { href: "/group/vendor-balances", label: "Vendors", Icon: Truck },
   { href: "/group/companies", label: "Companies", Icon: Building2 },
 ]
 
