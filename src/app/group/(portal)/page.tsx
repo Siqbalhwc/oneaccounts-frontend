@@ -112,7 +112,7 @@ export default function GroupDashboardPage() {
       <div className="gp-card gp-filter" style={{ padding: 16 }}>
         <CompanyChips available={available} company={company} onChange={setCompany} />
         <PeriodChips preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
-        <div className="note">Cash, receivables and payables are current balances; revenue and expenses are for the selected period.</div>
+        <div className="note">Cash, receivables and payables are current balances (receivables and payables come from the customer and vendor ledgers); revenue and expenses are for the selected period.</div>
       </div>
 
       {error && <div className="gp-msg gp-msg-err" style={{ marginBottom: 16 }}>{error}</div>}
@@ -136,8 +136,8 @@ export default function GroupDashboardPage() {
             <Kpi cls="link" label="Cash & Bank" Icon={Landmark} sub="current balance"><CurrencyTag /><Money v={view.cashBalance} /></Kpi>
             <Kpi cls="ok" label="Receivables" Icon={ArrowDownLeft} sub="customers owe"><CurrencyTag /><Money v={view.totalReceivables} /></Kpi>
             <Kpi cls="warn" label="Payables" Icon={ArrowUpRight} sub="owed to suppliers"><CurrencyTag /><Money v={view.totalPayables} /></Kpi>
-            <Kpi cls={view.overdueInvoicesCount > 0 ? "bad" : "ok"} label="Overdue invoices" Icon={AlertTriangle} sub="unpaid, past due">{view.overdueInvoicesCount}</Kpi>
-            <Kpi cls={view.overdueBillsCount > 0 ? "bad" : "ok"} label="Overdue bills" Icon={Receipt} sub="unpaid, past due">{view.overdueBillsCount}</Kpi>
+            <Kpi cls={view.overdueInvoicesCount > 0 ? "bad" : "ok"} label="Overdue invoices" Icon={AlertTriangle} sub="unpaid or part-paid, past due">{view.overdueInvoicesCount}</Kpi>
+            <Kpi cls={view.overdueBillsCount > 0 ? "bad" : "ok"} label="Overdue bills" Icon={Receipt} sub="unpaid or part-paid, past due">{view.overdueBillsCount}</Kpi>
           </div>
 
           {multi && (

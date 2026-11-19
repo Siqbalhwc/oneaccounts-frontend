@@ -120,7 +120,8 @@ export const PORTAL_CSS = `
   .gp-pagehead h1{font-size:19px}
   .gp-kpis{gap:10px}
   .gp-kpi{padding:12px}
-  .gp-kpi .val{font-size:16px;word-break:break-word}
+  .gp-kpi .val{font-size:clamp(12.5px,4.1vw,16px);display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px}
+  .gp-kpi .val > span{white-space:nowrap}
   .gp-kpi .ico{width:28px;height:28px}
   .gp-filter .lbl{min-width:100%}
 }

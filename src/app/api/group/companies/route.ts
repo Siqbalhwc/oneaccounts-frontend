@@ -11,7 +11,7 @@ export async function GET() {
   const { data, error } = await portalAdmin.rpc('portal_allowed_companies', {
     p_owner_user_id: o.user.id,
   })
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: 'Could not load companies' }, { status: 500 })
   return NextResponse.json({ group_name: o.groupName, companies: data || [] })
 }
 
@@ -29,6 +29,6 @@ export async function DELETE(request: Request) {
     p_owner_user_id: o.user.id,
     p_company_id: companyId,
   })
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return NextResponse.json({ error: 'Could not remove the company. Please try again.' }, { status: 400 })
   return NextResponse.json({ success: true, removed: !!data })
 }

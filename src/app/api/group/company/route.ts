@@ -46,7 +46,7 @@ export async function POST() {
     p_user_id: a.user.id,
     p_ttl_minutes: CODE_MINUTES,
   })
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return NextResponse.json({ error: 'Could not create the code. Please try again.' }, { status: 400 })
 
   return NextResponse.json({
     code,
@@ -64,6 +64,6 @@ export async function DELETE() {
     p_company_id: a.companyId,
     p_user_id: a.user.id,
   })
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+  if (error) return NextResponse.json({ error: 'Could not disconnect. Please try again.' }, { status: 400 })
   return NextResponse.json({ success: true, was_connected: !!data })
 }

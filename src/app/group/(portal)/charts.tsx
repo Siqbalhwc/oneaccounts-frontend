@@ -15,6 +15,8 @@ export function ProfitChart({ data }: { data: { month: string; profit: number }[
   const slot = (W - padL - padR) / data.length
   const barW = Math.min(46, slot * 0.62)
   const showVals = data.length <= 13
+  // long periods: show only every few month names so they never overlap
+  const labelStep = Math.max(1, Math.ceil(46 / slot))
   return (
     <div className="gp-chartwrap"><svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label="Monthly profit">
       <line x1={padL} x2={W - padR} y1={zeroY} y2={zeroY} style={{ stroke: "var(--border-strong, var(--border))" }} strokeWidth={1} />
@@ -30,7 +32,9 @@ export function ProfitChart({ data }: { data: { month: string; profit: number }[
               <text x={x + barW / 2} y={d.profit >= 0 ? y - 5 : y + h + 12} textAnchor="middle" fontSize={11}
                 style={{ fill: "var(--text)" }}>{fmtCompact(d.profit)}</text>
             )}
-            <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize={11} style={{ fill: "var(--text-muted)" }}>{d.month}</text>
+            {i % labelStep === 0 && (
+              <text x={x + barW / 2} y={H - 8} textAnchor="middle" fontSize={11} style={{ fill: "var(--text-muted)" }}>{d.month}</text>
+            )}
           </g>
         )
       })}

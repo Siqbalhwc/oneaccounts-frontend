@@ -1,4 +1,5 @@
 // app/dashboard/layout.tsx
+import { redirect } from 'next/navigation'
 import { getUserCompany } from '@/lib/get-user-company'
 import DashboardLayoutClient from '@/components/dashboard/DashboardLayoutClient'
 
@@ -196,6 +197,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const tenant = await getUserCompany()
 
   if (!tenant) {
+    // A Group Portal owner has no company of their own: send them to their Group Portal instead of a dead end.
+    const { requireGroupOwner } = await import('@/lib/portalServer')
+    const owner = await requireGroupOwner()
+    if (!owner.error) redirect('/group')
     return (
       <html lang="en">
         <body style={{ margin: 0, background: '#0B1120', color: '#E2E8F0', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>

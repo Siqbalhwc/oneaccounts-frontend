@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   }
 
   const results = await Promise.all(targets.map(async c => {
-    const { data, error } = await portalAdmin.rpc('get_dashboard_metrics', {
+    const { data, error } = await portalAdmin.rpc('portal_group_metrics', {
       p_company_id: c.company_id,
       p_date_from: from,
       p_date_to: to,

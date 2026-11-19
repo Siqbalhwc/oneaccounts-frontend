@@ -31,23 +31,29 @@ export async function requireSuperAdmin() {
   return { error: null, status: 200, user }
 }
 
-// Admin of a company. Company comes from user_roles (never from JWT, never from the request).
+// Admin of a company. The company is the one the user has SELECTED (the company claim in their login),
+// and it is always re-checked against user_roles here - never taken from the request.
+// Same rule as requireCompanyUser in apiAuth.ts, so a user who is admin of several companies
+// cannot create or cancel a group code for the wrong company.
 export async function requireCompanyAdmin() {
   const user = await getSessionUser()
   if (!user) return { error: 'Unauthorized', status: 401, user: null, companyId: null as string | null }
-  const { data: role } = await portalAdmin
+  const claimed = (user.app_metadata as any)?.company_id as string | undefined
+  let query = portalAdmin
     .from('user_roles')
     .select('company_id')
     .eq('user_id', user.id)
     .eq('role', 'admin')
     .eq('is_active', true)
-    .order('company_id')
-    .limit(1)
-    .maybeSingle()
-  if (!role?.company_id) {
+  if (claimed) query = query.eq('company_id', claimed)
+  const { data: roles } = await query.order('company_id').limit(2)
+  if (!roles || roles.length === 0) {
     return { error: 'Only a company admin can do this', status: 403, user: null, companyId: null as string | null }
   }
-  return { error: null, status: 200, user, companyId: role.company_id as string }
+  if (!claimed && roles.length > 1) {
+    return { error: 'Please select your company again and retry', status: 400, user: null, companyId: null as string | null }
+  }
+  return { error: null, status: 200, user, companyId: roles[0].company_id as string }
 }
 
 // Is the Group Portal feature switched on for this company by Super Admin?
