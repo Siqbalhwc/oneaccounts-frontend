@@ -14,6 +14,7 @@ interface Product {
   code: string
   name: string
   category: string | null
+  alt_name?: string | null
   cost_price: number
   sale_price: number
   opening_qty: number
@@ -283,7 +284,9 @@ export default function StockRegisterPage() {
   // language that doesn't fit one-off unit/plot sales) and relabels
   // Opening -> "Qty" and Closing -> "Available". Column count adjusts
   // accordingly so the skeleton loader and colgroup stay in sync.
-  const colCount = isConstruction ? 8 : 10
+  // Optional "Alt Name / SKU" column: only appears when at least one product on this page has a value.
+  const hasAlt = products.some(p => !!(p.alt_name && p.alt_name.trim()))
+  const colCount = (isConstruction ? 8 : 10) + (hasAlt ? 1 : 0)
 
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -613,6 +616,7 @@ export default function StockRegisterPage() {
             <colgroup>
               <col style={{ minWidth: "150px" }} />
               <col style={{ minWidth: "250px" }} />
+              {hasAlt && <col style={{ minWidth: "140px" }} />}
               <col style={{ minWidth: "100px" }} />
               <col style={{ minWidth: "100px" }} />
               <col style={{ minWidth: "90px" }} />
@@ -626,6 +630,7 @@ export default function StockRegisterPage() {
               <tr>
                 <SortTh field="code">Code</SortTh>
                 <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>
+                {hasAlt && <th style={{ ...thStyle, textAlign: "left" }}>Alt Name / SKU</th>}
                 <SortTh field="cost_price" style={{ textAlign: "right" }}>Cost</SortTh>
                 <SortTh field="sale_price" style={{ textAlign: "right" }}>Sale</SortTh>
                 <SortTh field="opening_qty" style={{ textAlign: "right" }}>{isConstruction ? "Qty" : "Opening"}</SortTh>
@@ -657,6 +662,7 @@ export default function StockRegisterPage() {
                     <tr key={prod.id}>
                       <td style={tdStyle}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{prod.code}</span></td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{prod.name}</td>
+                      {hasAlt && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{prod.alt_name || "-"}</td>}
                       <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                         <span
                           onClick={() => toggleCostBreakdown(prod.id)}
@@ -747,6 +753,7 @@ export default function StockRegisterPage() {
                     <div>
                       <div className="prod-card-name">{prod.name}</div>
                       <div className="prod-card-code">{prod.code}</div>
+                      {prod.alt_name && prod.alt_name.trim() && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{prod.alt_name}</div>}
                     </div>
                   </div>
                   <div className="prod-card-closing">{fmtQty(closing)} {productUnit}</div>

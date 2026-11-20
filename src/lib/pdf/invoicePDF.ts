@@ -50,6 +50,7 @@ export interface InvoiceItem {
   image_path?:   string | null
   product_id?:   string | null
   product_name?: string
+  alt_name?:     string | null
   tax_rate?:     number
   tax_amount?:   number
 }
@@ -247,15 +248,21 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const HEADER_ROW_H = ROW_H
 
   const hasTax = data.totalTax && data.totalTax > 0
+  // Optional "Alt Name / SKU" column: only when at least one line has a value.
+  const hasAlt = data.items.some(i => !!(i.alt_name && String(i.alt_name).trim()))
 
   // Column widths – new proportions with Tax and Amount equal
   const COL_IMG_W  = 18
   const COL_NUM_W  = 8
   const COL_AMT_W  = 36            // wider, shared by Tax and Amount
-  const COL_TAX_W  = hasTax ? COL_AMT_W : 0
-  const COL_PRICE_W = hasTax ? 26 : 32
-  const COL_QTY_W  = 16
-  const COL_DESC_W = CW - COL_IMG_W - COL_NUM_W - COL_QTY_W - COL_PRICE_W - COL_TAX_W - COL_AMT_W
+  // With the optional Alt Name / SKU column, the number columns are made slightly narrower to make room
+  // (COL_AMT_W itself is untouched because the totals block below uses it).
+  const COL_ALT_W   = hasAlt ? 28 : 0
+  const COL_AMTC_W  = hasAlt ? 30 : COL_AMT_W   // Amount column width inside the table
+  const COL_TAX_W   = hasTax ? (hasAlt ? 24 : COL_AMT_W) : 0
+  const COL_PRICE_W = hasTax ? (hasAlt ? 22 : 26) : (hasAlt ? 26 : 32)
+  const COL_QTY_W   = hasAlt ? 14 : 16
+  const COL_DESC_W  = CW - COL_IMG_W - COL_NUM_W - COL_ALT_W - COL_QTY_W - COL_PRICE_W - COL_TAX_W - COL_AMTC_W
 
   // Navy background
   filledRect(doc, ML, tableY, CW, HEADER_ROW_H, NAVY)
@@ -268,6 +275,10 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
   sepX += COL_DESC_W
   doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
+  if (hasAlt) {
+    sepX += COL_ALT_W
+    doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
+  }
   sepX += COL_QTY_W
   doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
   sepX += COL_PRICE_W
@@ -284,16 +295,18 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const imgCenterX   = ML + COL_IMG_W / 2
   const numCenterX   = ML + COL_IMG_W + COL_NUM_W / 2
   const descLeftX    = ML + COL_IMG_W + COL_NUM_W + 2
-  const qtyCenterX   = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_QTY_W / 2
-  const priceCenterX = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_QTY_W + COL_PRICE_W / 2
-  const taxCenterX   = hasTax ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W / 2 : 0
+  const altCenterX   = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W / 2
+  const qtyCenterX   = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W / 2
+  const priceCenterX = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W / 2
+  const taxCenterX   = hasTax ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W / 2 : 0
   const amtCenterX   = hasTax
-    ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W + COL_AMT_W / 2
-    : ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_QTY_W + COL_PRICE_W + COL_AMT_W / 2
+    ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W + COL_AMTC_W / 2
+    : ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_AMTC_W / 2
 
   doc.text("Img",        imgCenterX, headerTextY, { align: "center" })
   doc.text("#",          numCenterX, headerTextY, { align: "center" })
   doc.text("Description", descLeftX,  headerTextY, { align: "left" })
+  if (hasAlt) doc.text("Alt Name / SKU", altCenterX, headerTextY, { align: "center" })
   doc.text("Qty",        qtyCenterX, headerTextY, { align: "center" })
   doc.text(`Price (${cur})`, priceCenterX, headerTextY, { align: "center" })
   if (hasTax) doc.text(`Tax (${cur})`, taxCenterX, headerTextY, { align: "center" })
@@ -336,6 +349,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
       i,               // image index (will be drawn manually)
       i + 1,
       desc,
+      ...(hasAlt ? [String(item.alt_name ?? "").trim()] : []),
       fmtQty(item.qty),
       fmtRate(item.unit_price),
     ]
@@ -351,15 +365,13 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     0: { cellWidth: COL_IMG_W, halign: "center", cellPadding: { top: 0.5, bottom: 0.5, left: 0.5, right: 0.5 } },
     1: { cellWidth: COL_NUM_W, halign: "center" },
     2: { cellWidth: COL_DESC_W, halign: "left" },
-    3: { cellWidth: COL_QTY_W, halign: "center" },
-    4: { cellWidth: COL_PRICE_W, halign: "right" },
   }
-  if (hasTax) {
-    columnStyles[5] = { cellWidth: COL_TAX_W, halign: "right" }
-    columnStyles[6] = { cellWidth: COL_AMT_W, halign: "right", fontStyle: "bold" }
-  } else {
-    columnStyles[5] = { cellWidth: COL_AMT_W, halign: "right", fontStyle: "bold" }
-  }
+  let ci = 3
+  if (hasAlt) columnStyles[ci++] = { cellWidth: COL_ALT_W, halign: "left", fontSize: 7.5 }
+  columnStyles[ci++] = { cellWidth: COL_QTY_W, halign: "center" }
+  columnStyles[ci++] = { cellWidth: COL_PRICE_W, halign: "right" }
+  if (hasTax) columnStyles[ci++] = { cellWidth: COL_TAX_W, halign: "right" }
+  columnStyles[ci++] = { cellWidth: COL_AMTC_W, halign: "right", fontStyle: "bold" }
 
   autoTable(doc, {
     startY: bodyStartY,

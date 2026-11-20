@@ -22,6 +22,7 @@ export default function ProductFormPage() {
   const [category, setCategory] = useState("")
   const [categoryList, setCategoryList] = useState<string[]>([])
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false)
+  const [altName, setAltName] = useState("")
   const [unit, setUnit] = useState("PCS")
   const [salePrice, setSalePrice] = useState("")
   const [openingCostPrice, setOpeningCostPrice] = useState("")
@@ -61,6 +62,7 @@ export default function ProductFormPage() {
           setName(product.name)
           setCategory(product.category || "")
           setUnit(product.unit || "PCS")
+          setAltName(product.alt_name || "")
           setSalePrice(String(product.sale_price || ""))
           setOpeningCostPrice(String(product.opening_cost_price ?? product.cost_price ?? ""))
           setOpeningQty(String(product.opening_qty || ""))
@@ -148,6 +150,7 @@ export default function ProductFormPage() {
       name: name.trim(),
       category: category.trim() || null,
       unit: unit,
+      alt_name: altName.trim() || null,
       sale_price: parseFloat(salePrice) || 0,
       opening_qty: parseFloat(openingQty) || 0,
       opening_cost_price: openingCostVal,
@@ -186,6 +189,7 @@ export default function ProductFormPage() {
     if (!editId) {
       setName("")
       setCategory("")
+      setAltName("")
       setSalePrice("")
       setOpeningCostPrice("")
       setOpeningQty("")
@@ -295,6 +299,11 @@ export default function ProductFormPage() {
             <div style={{ marginBottom: 16 }}>
               <label className="label">Product Name *</label>
               <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Widget A" />
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label className="label">Alt Name / SKU (optional)</label>
+              <input className="input" value={altName} onChange={e => setAltName(e.target.value)} placeholder="e.g. SKU-1234 or any other name" maxLength={100} />
             </div>
 
             <div style={{ marginBottom: 16, position: "relative" }}>

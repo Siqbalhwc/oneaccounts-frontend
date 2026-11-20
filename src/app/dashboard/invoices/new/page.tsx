@@ -137,7 +137,7 @@ function NewInvoicePageContent() {
 
       if (showProducts) {
         supabase.from("products")
-          .select("id,code,name,sale_price,cost_price,qty_on_hand,image_path,default_tax_code_id")
+          .select("id,code,name,sale_price,cost_price,qty_on_hand,image_path,default_tax_code_id,alt_name")
           .eq("company_id", cid)
           .is("deleted_at", null)
           .order("name")
@@ -234,7 +234,7 @@ function NewInvoicePageContent() {
           })
 
         supabase.from("invoice_items")
-          .select("*, products(name, image_path)")
+          .select("*, products(name, image_path, alt_name)")
           .eq("invoice_id", bill.id)
           .order("id")
           .then(({ data: itemsData }) => {
@@ -244,6 +244,7 @@ function NewInvoicePageContent() {
                 description: item.description,
                 product_name: item.products?.name || "",
                 product_image: item.products?.image_path || null,
+                product_alt_name: item.products?.alt_name || null,
                 qty: item.qty,
                 original_qty: item.qty,
                 unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,
@@ -356,6 +357,7 @@ function NewInvoicePageContent() {
       description: `${prod.code} - ${prod.name}`,
       product_name: prod.name,
       product_image: prod.image_path || null,
+      product_alt_name: prod.alt_name || null,
       qty: "",
       unit_price: prod.sale_price,
       cost_price: prod.cost_price,
@@ -781,6 +783,7 @@ function NewInvoicePageContent() {
         unit_price: i.unit_price || 0,
         total: i.total || 0,
         image_path: i.product_image || null,
+        alt_name: i.product_alt_name || null,
         product_id: i.product_id || null,
         product_name: i.product_name || "",
         tax_rate: i.tax_rate || 0,
@@ -871,6 +874,7 @@ function NewInvoicePageContent() {
         unit_price: i.unit_price || 0,
         total: i.total || 0,
         image_path: i.product_image || null,
+        alt_name: i.product_alt_name || null,
         product_id: i.product_id || null,
         product_name: i.product_name || "",
         tax_rate: i.tax_rate || 0,

@@ -29,6 +29,7 @@ interface InvoiceItem {
   product_code?: string
   product_name?: string
   product_image?: string | null
+  product_alt_name?: string | null
   tax_code_id?: string | null
   tax_code_snapshot?: string
   tax_name_snapshot?: string
@@ -136,12 +137,12 @@ export default function InvoiceDetailPage() {
           const productIds = items.map((i: any) => i.product_id).filter((id: any) => id != null)
           if (productIds.length > 0) {
             const { data: products } = await supabase.from("products")
-              .select("id, code, name, image_path").in("id", productIds)
+              .select("id, code, name, image_path, alt_name").in("id", productIds)
             const productMap: Record<number, any> = {}
             if (products) products.forEach((p: any) => { productMap[p.id] = p })
             inv.items = items.map((item: any) => {
               const prod = productMap[item.product_id]
-              return { ...item, product_code: prod?.code || "", product_name: prod?.name || "", product_image: prod?.image_path || null }
+              return { ...item, product_code: prod?.code || "", product_name: prod?.name || "", product_image: prod?.image_path || null, product_alt_name: prod?.alt_name || null }
             })
           } else {
             inv.items = items.map((item: any) => ({ ...item, product_code: "", product_name: "", product_image: null }))
@@ -216,7 +217,7 @@ export default function InvoiceDetailPage() {
       paymentTerms: customer?.payment_terms || null, createdBy: invoice.created_by || "—", status: invoice.status,
       items: (invoice.items || []).map(item => ({
         description: item.description || "", qty: item.qty || 0, unit_price: item.unit_price || 0,
-        total: item.total || 0, image_path: item.product_image || null,
+        total: item.total || 0, image_path: item.product_image || null, alt_name: item.product_alt_name || null,
         product_id: item.product_code || null, product_name: item.product_name || "",
         tax_rate: item.tax_rate || 0, tax_amount: item.tax_amount || 0
       })),
