@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -233,8 +234,12 @@ export default function NewJournalPage() {
 
     const result = data?.[0]
     setFlash(`✅ Journal Entry ${result.entry_no} posted!`)
-    setTimeout(() => router.push("/dashboard/journal"), 1500)
+    // Keep the date and the accounts for faster repeat entry; clear amounts and text
+    setDescription("")
+    setLines((prev: any[]) => prev.map((l: any) => ({ ...l, debit: 0, credit: 0, narration: "", amount_fc: "" })))
     setLoading(false)
+    focusFirstField()
+    setTimeout(() => setFlash(null), 4000)
   }
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
@@ -348,7 +353,7 @@ export default function NewJournalPage() {
             </div>
             <div>
               <label className="label">Description</label>
-              <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Office rent" />
+              <input data-first-field className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Office rent" />
             </div>
           </div>
         </div>

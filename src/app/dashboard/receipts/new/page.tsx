@@ -1,14 +1,13 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload, Send } from "lucide-react"
+import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
 import { useTheme } from "@/contexts/ThemeContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
 import { usePlan } from "@/contexts/PlanContext"
-import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useCashFx } from "@/lib/useCashFx"
@@ -80,13 +79,6 @@ export default function NewReceiptPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
-  const [savedReceiptId, setSavedReceiptId] = useState<number | null>(null)
-  const [savedReceiptNo, setSavedReceiptNo] = useState<string>("")
-  const [savedCustomerName, setSavedCustomerName] = useState<string>("")
-  const [savedCustomerPhone, setSavedCustomerPhone] = useState<string>("")
-  const [savedAmount, setSavedAmount] = useState<number>(0)
-  const [savedCode, setSavedCode] = useState("PKR")
-  const [savedDate, setSavedDate] = useState<string>("")
 
   const [customerOpeningBalance, setCustomerOpeningBalance] = useState(0)
   const [customerOpeningTotal, setCustomerOpeningTotal] = useState(0)
@@ -604,14 +596,7 @@ export default function NewReceiptPage() {
           return
         }
         setFlash("✅ Receipt updated successfully!")
-        setSavedReceiptId(parseInt(editId))
-        setSavedCustomerName(selectedCustomer?.name || "")
-        setSavedCustomerPhone(selectedCustomer?.phone || "")
-        setSavedAmount(totalAmount)
-        setSavedCode(fx.code)
-        setSavedDate(receiptDate)
-        const { data: savedReceiptRow } = await supabase.from("receipts").select("receipt_no").eq("id", editId).single()
-        setSavedReceiptNo(savedReceiptRow?.receipt_no || "")
+        setTimeout(() => router.push("/dashboard/receipts"), 1500)
       } else {
         // Create: call create RPC (existing)
         const { data, error: rpcError } = await supabase.rpc('create_receipt_transaction', {
@@ -635,16 +620,6 @@ export default function NewReceiptPage() {
           return
         }
         setFlash("✅ Receipt saved successfully!")
-        setSavedReceiptId(data?.receipt_id || null)
-        setSavedCustomerName(selectedCustomer?.name || "")
-        setSavedCustomerPhone(selectedCustomer?.phone || "")
-        setSavedAmount(totalAmount)
-        setSavedCode(fx.code)
-        setSavedDate(receiptDate)
-        if (data?.receipt_id) {
-          const { data: savedReceiptRow } = await supabase.from("receipts").select("receipt_no").eq("id", data.receipt_id).single()
-          setSavedReceiptNo(savedReceiptRow?.receipt_no || "")
-        }
         if (data?.receipt_id) {
           try {
             await supabase.rpc('link_receipt_attachments', { p_company_id: companyId, p_temp_key: tempAttachKey, p_receipt_id: data.receipt_id })
@@ -656,11 +631,11 @@ export default function NewReceiptPage() {
         setTempAttachKey(`temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
         // Reset form
         setCustomerId(null); setSelectedCustomer(null); setCustomerSearch(""); setShowCustomerList(false)
-        setSelectedBankId(null); setSelectedIncomeAccountId(null); setIsDonation(false)
         setInvoices([]); setAllocations({}); setReceiptAmount(""); setNotes(""); setReference("")
         setCustomerOpeningBalance(0)
         setLoading(false)
         setTimeout(() => loadCustomers(), 500)
+        focusFirstField()
       }
       setTimeout(() => setFlash(null), 4000)
     } catch (err: any) {
@@ -770,29 +745,6 @@ export default function NewReceiptPage() {
 
         {error && <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
         {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
-        {savedReceiptId && (
-          <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "12px 14px", marginBottom: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 13, color: "var(--text-muted)" }}>What would you like to do next?</span>
-            <button className="inv-btn" onClick={() => { if (editId) { window.location.href = "/dashboard/receipts/new" } else { setSavedReceiptId(null) } }}>+ Add Another Receipt</button>
-            <button className="inv-btn" onClick={() => router.push("/dashboard/receipts")}>Go to List</button>
-            {savedCustomerPhone && (
-              <button
-                className="inv-btn"
-                onClick={() => sendWhatsAppWithLink({
-                  secureOn: hasFeature(SHARE_FEATURE),
-                  docType: "receipt",
-                  docId: savedReceiptId,
-                  build: (receiptLink) => {
-                    const msg = `Dear ${savedCustomerName}, Your receipt ${savedReceiptNo} of ${savedCode} ${fmtMoney(savedAmount)} has been recorded.\nView Online: ${receiptLink}\nDate: ${savedDate}\nThank you for your business.\n- OneAccounts by Siqbal`
-                    return getWhatsAppLink(savedCustomerPhone, msg)
-                  },
-                })}
-              >
-                <Send size={14} /> Send WhatsApp
-              </button>
-            )}
-          </div>
-        )}
 
         <div className="header-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -826,7 +778,7 @@ export default function NewReceiptPage() {
                       <>
                         <div className="cust-input-row">
                           <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-muted)" }} />
-                          <input className="inv-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={customerSearch}
+                          <input data-first-field className="inv-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={customerSearch}
                             onChange={e => { setCustomerSearch(e.target.value); setShowCustomerList(true) }}
                             onFocus={() => setShowCustomerList(true)} autoComplete="off"
                           />

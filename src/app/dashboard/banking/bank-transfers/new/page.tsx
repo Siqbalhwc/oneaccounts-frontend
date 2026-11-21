@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, ArrowRightLeft, CheckCircle } from "lucide-react"
@@ -104,10 +105,12 @@ export default function NewBankTransferPage() {
       }
 
       setFlash("✅ Transfer recorded and balances updated!")
-      setFromAccountId(null); setToAccountId(null); setAmount(""); setAmountFc(""); setReference(""); setNotes("")
+      // Keep the date and the From / To banks for faster repeat entry
+      setAmount(""); setAmountFc(""); setReference(""); setNotes("")
       setTotalTransfers(prev => prev + 1)
       setLoading(false)
-      setTimeout(() => router.push("/dashboard/banking/bank-transfers"), 1500)
+      focusFirstField()
+      setTimeout(() => setFlash(null), 4000)
     } catch (err) {
       setError("Network error")
       setLoading(false)
@@ -197,7 +200,7 @@ export default function NewBankTransferPage() {
               {fcCode === "" ? (
                 <div style={{ marginBottom: 16 }}>
                   <label className="label">Amount *</label>
-                  <input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
+                  <input data-first-field className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" />
                 </div>
               ) : badPair ? (
                 <div style={{ marginBottom: 16, padding: 12, borderRadius: 8, border: "1px solid var(--border)", background: "var(--bg-soft)", fontSize: 13, color: "var(--text)" }}>
@@ -214,7 +217,7 @@ export default function NewBankTransferPage() {
                     </div>
                   ) : (
                     <div className="inline-group" style={{ marginBottom: 8 }}>
-                      <div><label className="label">Amount ({fcCode}) *</label><input className="input" type="number" min="0" step="0.01" value={amountFc} onChange={e => setAmountFc(e.target.value)} placeholder="0.00" /></div>
+                      <div><label className="label">Amount ({fcCode}) *</label><input data-first-field className="input" type="number" min="0" step="0.01" value={amountFc} onChange={e => setAmountFc(e.target.value)} placeholder="0.00" /></div>
                       <div><label className="label">PKR value (optional)</label><input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="from saved rate" /></div>
                     </div>
                   )}

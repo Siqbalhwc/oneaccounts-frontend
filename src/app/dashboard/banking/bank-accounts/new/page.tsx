@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
@@ -118,7 +119,8 @@ export default function NewBankAccountPage() {
     setBankCcy("PKR"); setOpeningFc(""); setOpeningRate("")
     setTotalAccounts(prev => prev + 1)
     setLoading(false)
-    setTimeout(() => router.push("/dashboard/banking/bank-accounts"), 1500)
+    focusFirstField()
+    setTimeout(() => setFlash(null), 4000)
   }
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
@@ -222,7 +224,7 @@ export default function NewBankAccountPage() {
 
               <div style={{ marginBottom: 16 }}>
                 <label className="label">Bank Name *</label>
-                <input className="input" value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. HBL, UBL" />
+                <input data-first-field className="input" value={bankName} onChange={e => setBankName(e.target.value)} placeholder="e.g. HBL, UBL" />
               </div>
 
               <div className="inline-group" style={{ marginBottom: 16 }}>

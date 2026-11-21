@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -553,11 +554,11 @@ export default function NewPaymentPage() {
         setTempAttachKey(`temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
         // Reset form
         setSupplierId(null); setSelectedSupplier(null); setSupplierSearch("")
-        setSelectedBankId(null); setSelectedExpenseAccountId(null); setIsDonation(false)
         setBills([]); setNetAllocations({}); setPaymentAmount(""); setNotes(""); setReference("")
         setSupplierOpeningBalance(0)
         setLoading(false)
         setTimeout(() => loadSuppliers(), 500)
+        focusFirstField()
         setTimeout(() => setFlash(null), 4000)
       }
     } catch {
@@ -704,7 +705,7 @@ export default function NewPaymentPage() {
                       <>
                         <div className="sup-input-row">
                           <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-muted)" }} />
-                          <input className="pay-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={supplierSearch}
+                          <input data-first-field className="pay-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={supplierSearch}
                             onChange={e => { setSupplierSearch(e.target.value); setShowSupplierList(true) }}
                             onFocus={() => setShowSupplierList(true)} autoComplete="off"
                           />
