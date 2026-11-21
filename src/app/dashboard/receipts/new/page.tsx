@@ -52,6 +52,8 @@ export default function NewReceiptPage() {
   const [customerSearch, setCustomerSearch] = useState("")
   const [showCustomerList, setShowCustomerList] = useState(false)
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
+  const selectedCustomerRef = useRef<any>(null)   // always the CURRENT selection (a timer must not use an old one)
+  selectedCustomerRef.current = selectedCustomer
   const customerRef = useRef<HTMLDivElement>(null)
   const [refreshingCustomers, setRefreshingCustomers] = useState(false)
 
@@ -112,8 +114,9 @@ export default function NewReceiptPage() {
         .order("name")
       if (data) {
         setCustomers(data)
-        if (selectedCustomer) {
-          const updated = data.find((c: any) => c.id === selectedCustomer.id)
+        const currentCustomer = selectedCustomerRef.current
+        if (currentCustomer) {
+          const updated = data.find((c: any) => c.id === currentCustomer.id)
           if (updated) {
             setSelectedCustomer(updated)
             setCustomerOpeningBalance(updated.opening_balance || 0)

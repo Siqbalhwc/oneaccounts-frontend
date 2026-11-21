@@ -46,6 +46,8 @@ export default function NewPaymentPage() {
   const [supplierSearch, setSupplierSearch] = useState("")
   const [showSupplierList, setShowSupplierList] = useState(false)
   const [selectedSupplier, setSelectedSupplier] = useState<any>(null)
+  const selectedSupplierRef = useRef<any>(null)   // always the CURRENT selection (a timer must not use an old one)
+  selectedSupplierRef.current = selectedSupplier
   const supplierRef = useRef<HTMLDivElement>(null)
   const [refreshingSuppliers, setRefreshingSuppliers] = useState(false)
 
@@ -100,8 +102,9 @@ export default function NewPaymentPage() {
         .order("name")
       if (data) {
         setSuppliers(data)
-        if (selectedSupplier) {
-          const updated = data.find((s: any) => s.id === selectedSupplier.id)
+        const currentSupplier = selectedSupplierRef.current
+        if (currentSupplier) {
+          const updated = data.find((s: any) => s.id === currentSupplier.id)
           if (updated) {
             setSelectedSupplier(updated)
             /* opening balance now comes from the supplier opening RPC effect */
