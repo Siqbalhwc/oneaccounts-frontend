@@ -248,7 +248,7 @@ function NewInvoicePageContent() {
                 qty: item.qty,
                 original_qty: item.qty,
                 unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,
-                cost_price: item.cost_price || 0,
+                cost_price: item.cost_snapshot ?? item.cost_price ?? 0,
                 total: dc.isStoredForeign(bill) ? item.total_fc : item.total,
                 location_id: item.location_id || null,
                 activity_id: item.activity_id || null,
