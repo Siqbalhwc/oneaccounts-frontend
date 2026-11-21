@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
+import AccountPicker from "@/components/AccountPicker"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"
@@ -265,10 +266,7 @@ export default function GeneralLedgerPage() {
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Transaction history for a specific account</p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <select className="account-select" value={selectedAccountId} onChange={e => setSelectedAccountId(e.target.value)}>
-            <option value="">— Select Account —</option>
-            {accounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-          </select>
+          <AccountPicker className="account-select" style={{ width: 300, maxWidth: "100%" }} accounts={accounts} value={selectedAccountId} onChange={setSelectedAccountId} placeholder="— Select Account —" />
           <input type="date" className="date-input" value={startDate} onChange={e => setStartDate(e.target.value)} />
           <span style={{ color: "var(--text-muted)", fontSize: 12 }}>to</span>
           <input type="date" className="date-input" value={endDate}   onChange={e => setEndDate(e.target.value)} />

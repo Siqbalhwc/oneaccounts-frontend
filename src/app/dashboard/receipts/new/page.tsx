@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
+import AccountPicker from "@/components/AccountPicker"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -808,10 +809,7 @@ export default function NewReceiptPage() {
               ) : (
                 <div>
                   <label className="inv-label">Income Account <span style={{ color: "#EF4444" }}>*</span></label>
-                  <select className="inv-select" value={selectedIncomeAccountId ?? ""} onChange={e => setSelectedIncomeAccountId(e.target.value ? Number(e.target.value) : null)}>
-                    <option value="">— Select Income Account —</option>
-                    {incomeAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-                  </select>
+                  <AccountPicker className="inv-select" accounts={incomeAccounts} value={selectedIncomeAccountId ?? ""} onChange={v => setSelectedIncomeAccountId(v ? Number(v) : null)} placeholder="— Select Income Account —" />
                 </div>
               )}
 

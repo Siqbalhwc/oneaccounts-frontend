@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { focusFirstField } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
+import AccountPicker from "@/components/AccountPicker"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Trash2, CheckCircle } from "lucide-react"
@@ -380,16 +381,13 @@ export default function NewJournalPage() {
               <div className="line-row">
                 <div className="lf lf-account">
                   <span className="lf-label">Account</span>
-                  <select
+                  <AccountPicker
                     className="select"
+                    accounts={accounts}
                     value={l.account_id || ""}
-                    onChange={(e) => updateLine(i, "account_id", e.target.value)}
-                  >
-                    <option value="">Select account...</option>
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>{a.code} - {a.name}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => updateLine(i, "account_id", v)}
+                    placeholder="Select account..."
+                  />
                 </div>
                 <div className="lf lf-debit">
                   <span className="lf-label">Debit</span>

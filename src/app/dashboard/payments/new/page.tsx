@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
+import AccountPicker from "@/components/AccountPicker"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -735,10 +736,7 @@ export default function NewPaymentPage() {
               ) : (
                 <div>
                   <label className="pay-label">Expense Account <span style={{ color: "#EF4444" }}>*</span></label>
-                  <select className="pay-select" value={selectedExpenseAccountId ?? ""} onChange={e => setSelectedExpenseAccountId(e.target.value ? Number(e.target.value) : null)}>
-                    <option value="">— Select Expense Account —</option>
-                    {expenseAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-                  </select>
+                  <AccountPicker className="pay-select" accounts={expenseAccounts} value={selectedExpenseAccountId ?? ""} onChange={v => setSelectedExpenseAccountId(v ? Number(v) : null)} placeholder="— Select Expense Account —" />
                 </div>
               )}
 

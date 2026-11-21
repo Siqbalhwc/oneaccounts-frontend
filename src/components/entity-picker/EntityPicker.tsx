@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback, useLayoutEffect } from
 import { createPortal } from "react-dom"
 import { createBrowserClient } from "@supabase/ssr"
 import { getEntityConfig } from "@/lib/entities/registry"
+import { searchTokens, matchesAllTokens } from "@/lib/searchMatch"
 
 interface LookupRecord {
   id: number | string
@@ -175,10 +176,11 @@ export default function EntityPicker({
       setFilteredResults(allRecords)
       return
     }
-    const q = searchQuery.toLowerCase()
+    // Every word must match somewhere (code, name, phone ...), in any order
+    const tokens = searchTokens(searchQuery)
     const fields = config?.searchFields || ["name"]
     const filtered = allRecords
-      .filter((r) => fields.some((f) => (r[f]?.toString() || "").toLowerCase().includes(q)))
+      .filter((r) => matchesAllTokens(fields.map((f: string) => r[f]?.toString() || "").join(" "), tokens))
     setFilteredResults(filtered)
   }, [searchQuery, allRecords, config])
 
