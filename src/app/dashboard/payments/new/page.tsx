@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { focusFirstField } from "@/lib/saveAndStay"
+import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -710,7 +710,7 @@ export default function NewPaymentPage() {
                           <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-muted)" }} />
                           <input data-first-field className="pay-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={supplierSearch}
                             onChange={e => { setSupplierSearch(e.target.value); setShowSupplierList(true) }}
-                            onFocus={() => setShowSupplierList(true)} autoComplete="off"
+                            onFocus={() => { if (!isProgrammaticFocus()) setShowSupplierList(true) }} autoComplete="off"
                           />
                           {supplierSearch && <button onClick={() => setSupplierSearch("")} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}><X size={13} /></button>}
                         </div>

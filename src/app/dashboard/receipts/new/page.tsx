@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { focusFirstField } from "@/lib/saveAndStay"
+import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -783,7 +783,7 @@ export default function NewReceiptPage() {
                           <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-muted)" }} />
                           <input data-first-field className="inv-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={customerSearch}
                             onChange={e => { setCustomerSearch(e.target.value); setShowCustomerList(true) }}
-                            onFocus={() => setShowCustomerList(true)} autoComplete="off"
+                            onFocus={() => { if (!isProgrammaticFocus()) setShowCustomerList(true) }} autoComplete="off"
                           />
                           {customerSearch && <button onClick={() => setCustomerSearch("")} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}><X size={13} /></button>}
                         </div>
