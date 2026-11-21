@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Plus, Trash2, Save, CheckCircle, Edit3, X } from "lucide-react"
@@ -347,10 +348,7 @@ function TaxSettingsContent() {
               </div>
               <div>
                 <label className="inv-label">GL Account</label>
-                <select className="select" value={formData.tax_account_id} onChange={e => setFormData({...formData, tax_account_id: e.target.value})}>
-                  <option value="">— Select —</option>
-                  {accounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-                </select>
+                <AccountPicker className="select" accounts={accounts} value={formData.tax_account_id} onChange={v => setFormData({...formData, tax_account_id: v})} placeholder="— Select —" />
               </div>
               {formData.tax_category_code === 'wht' && (
                 <div>
@@ -365,10 +363,7 @@ function TaxSettingsContent() {
               {formData.tax_category_code === 'wht' && (
                 <div>
                   <label className="inv-label">WHT Receivable Account (for sales invoices)</label>
-                  <select className="select" value={formData.sales_wht_account_id} onChange={e => setFormData({...formData, sales_wht_account_id: e.target.value})}>
-                    <option value="">— Not set —</option>
-                    {accounts.filter(a => String(a.type || "").toLowerCase() === "asset").map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-                  </select>
+                  <AccountPicker className="select" accounts={accounts.filter(a => String(a.type || "").toLowerCase() === "asset")} value={formData.sales_wht_account_id} onChange={v => setFormData({...formData, sales_wht_account_id: v})} placeholder="— Not set —" />
                   <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
                     An Asset account that holds tax your customers withhold from their payments to you. Needed only to record WHT on customer receipts.
                   </div>

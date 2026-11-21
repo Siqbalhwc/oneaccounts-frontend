@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, DollarSign } from "lucide-react"
@@ -230,17 +231,11 @@ export default function SellAssetPage() {
             </div>
             <div style={{ marginBottom:12 }}>
               <label className="label">Bank / Cash Account (for deposit)</label>
-              <select className="select" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)}>
-                <option value="">— Select —</option>
-                {accounts.filter(a => a.type === "Asset").map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-              </select>
+              <AccountPicker className="select" accounts={accounts.filter(a => a.type === "Asset")} value={bankAccountId} onChange={setBankAccountId} placeholder="— Select —" />
             </div>
             <div style={{ marginBottom:12 }}>
               <label className="label">Gain / Loss Account</label>
-              <select className="select" value={gainLossAccountId} onChange={e => setGainLossAccountId(e.target.value)}>
-                <option value="">— Select —</option>
-                {accounts.filter(a => a.type !== "Asset").map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-              </select>
+              <AccountPicker className="select" accounts={accounts.filter(a => a.type !== "Asset")} value={gainLossAccountId} onChange={setGainLossAccountId} placeholder="— Select —" />
             </div>
             <div style={{ marginBottom:4 }}>
               <label className="label">Notes</label>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, FileText, Undo2 } from "lucide-react"
@@ -184,12 +185,8 @@ export default function CashPurchasesListPage() {
 
   const searched = purchases.filter((p) => {
     if (!search.trim()) return true
-    const q = search.toLowerCase()
     const sup = supplierMap[p.party_id]
-    return (p.purchase_no || "").toLowerCase().includes(q) ||
-           (sup?.name || "").toLowerCase().includes(q) ||
-           (sup?.phone || "").toLowerCase().includes(q) ||
-           (!p.party_id && WALK_IN.toLowerCase().includes(q))
+    return searchMatches(search, p.purchase_no, sup?.name, sup?.phone, (sup as any)?.code, !p.party_id ? WALK_IN : "")
   })
 
   const counts = { all: searched.length, paid: 0, partial: 0, returned: 0 }

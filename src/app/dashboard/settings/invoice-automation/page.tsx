@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Plus, Trash2, Save, CheckCircle } from "lucide-react"
@@ -309,16 +310,7 @@ function InvoiceAutomationContent() {
             <div style={{ marginBottom: 12 }}>
               {expenseRules.map((rule, idx) => (
                 <div key={idx} className="rule-row">
-                  <select
-                    className="select"
-                    value={rule.account_id || ""}
-                    onChange={e => updateExpenseRule(idx, "account_id", e.target.value)}
-                  >
-                    <option value="">Select expense account</option>
-                    {accounts.filter(a => a.type === "Expense").map(a => (
-                      <option key={a.id} value={a.id}>{a.code} – {a.name}</option>
-                    ))}
-                  </select>
+                  <AccountPicker className="select" accounts={accounts.filter(a => a.type === "Expense")} value={rule.account_id || ""} onChange={v => updateExpenseRule(idx, "account_id", v)} placeholder="Select expense account" />
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     <input
                       className="input"
@@ -362,16 +354,7 @@ function InvoiceAutomationContent() {
             <div style={{ marginBottom: 12 }}>
               {partners.map((partner, idx) => (
                 <div key={idx} className="rule-row">
-                  <select
-                    className="select"
-                    value={partner.account_id || ""}
-                    onChange={e => updatePartner(idx, "account_id", e.target.value)}
-                  >
-                    <option value="">Select partner account</option>
-                    {accounts.filter(a => a.type === "Equity" || a.type === "Liability").map(a => (
-                      <option key={a.id} value={a.id}>{a.code} – {a.name}</option>
-                    ))}
-                  </select>
+                  <AccountPicker className="select" accounts={accounts.filter(a => a.type === "Equity" || a.type === "Liability")} value={partner.account_id || ""} onChange={v => updatePartner(idx, "account_id", v)} placeholder="Select partner account" />
                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                     <input
                       className="input"

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, ArrowUpDown, ArrowUp, ArrowDown, Search, Edit, Trash2, X } from "lucide-react"
@@ -143,13 +144,7 @@ export default function AccountsPage() {
     }))
 
     if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(a =>
-        a.code?.toLowerCase().includes(q) ||
-        a.name?.toLowerCase().includes(q) ||
-        a.type?.toLowerCase().includes(q) ||
-        (a.category || "").toLowerCase().includes(q)
-      )
+      list = list.filter(a => searchMatches(search, a.code, a.name, a.type, a.category))
     }
 
     list = [...list].sort((a, b) => {

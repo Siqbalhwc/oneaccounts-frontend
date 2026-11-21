@@ -52,3 +52,28 @@ export function filterAccounts<T extends AccountLike>(accounts: T[], query: stri
     })
     .map(({ a }) => a)
 }
+
+/**
+ * List-page search box: true when EVERY typed word appears somewhere in the given texts
+ * (any order, start or middle). Empty search matches everything.
+ *   searchMatches("ahmad ali", "CUST-014", "Ali Ahmad", "0301...")  -> true
+ */
+export function searchMatches(search: string, ...texts: Array<string | number | null | undefined>): boolean {
+  const tokens = searchTokens(search)
+  if (tokens.length === 0) return true
+  return matchesAllTokens(texts.map((t) => (t == null ? "" : String(t))).join(" "), tokens)
+}
+
+/**
+ * For Supabase server-side search. Returns one filter string per typed word; chain them with
+ * .or(...) one after another - Supabase combines separate .or() calls with AND, so every word
+ * must match at least one of the columns:
+ *   for (const f of ilikeOrFilters(search, ["name", "code"])) query = query.or(f)
+ * Characters that would break the filter syntax (comma, brackets, %, backslash, *) are removed.
+ */
+export function ilikeOrFilters(search: string, columns: string[]): string[] {
+  return searchTokens(search)
+    .map((t) => t.replace(/[,()%\\*]/g, ""))
+    .filter((t) => t.length > 0)
+    .map((t) => columns.map((c) => `${c}.ilike.%${t}%`).join(","))
+}

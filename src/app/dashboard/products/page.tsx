@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -149,7 +150,7 @@ export default function StockRegisterPage() {
       .is("deleted_at", null)
 
     if (search.trim()) {
-      query = query.or(`name.ilike.%${search}%,code.ilike.%${search}%`)
+      for (const f of ilikeOrFilters(search, ["name", "code"])) query = query.or(f)
     }
     if (categoryFilter) {
       query = query.eq("category", categoryFilter)

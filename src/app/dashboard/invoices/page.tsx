@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucide-react"
@@ -109,8 +110,7 @@ export default function InvoicesPage() {
     if (search.trim()) {
       const cust = customerMap[inv.party_id]
       const custName = cust?.name || ""
-      if (!inv.invoice_no?.toLowerCase().includes(search.toLowerCase()) &&
-          !custName.toLowerCase().includes(search.toLowerCase())) return false
+      if (!searchMatches(search, inv.invoice_no, custName, (cust as any)?.code, (cust as any)?.phone)) return false
     }
     if (statusFilter && inv.status !== statusFilter) return false
     if (overdueFilter) {

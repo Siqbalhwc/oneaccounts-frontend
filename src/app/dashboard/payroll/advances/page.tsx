@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
@@ -513,12 +514,7 @@ export default function SalaryAdvancesPage() {
             {!editingId ? (
               <div style={{ marginBottom: 12 }}>
                 <label className="kpi-label" style={{ display: "block", marginBottom: 4 }}>Paid From (Bank / Cash) *</label>
-                <select className="select" value={formPaidFrom ?? ""} onChange={e => setFormPaidFrom(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">Select account...</option>
-                  {payAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.code} - {a.name}</option>
-                  ))}
-                </select>
+                <AccountPicker className="select" accounts={payAccounts} value={formPaidFrom ?? ""} onChange={v => setFormPaidFrom(v ? Number(v) : null)} placeholder="Select account..." />
               </div>
             ) : (
               <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>

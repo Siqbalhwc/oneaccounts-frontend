@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucide-react"
@@ -107,10 +108,7 @@ export default function BillsPage() {
     ? bills.filter((bill) => {
         const supp = supplierMap[bill.party_id]
         const suppName = supp?.name || ""
-        return (
-          bill.invoice_no?.toLowerCase().includes(search.toLowerCase()) ||
-          suppName.toLowerCase().includes(search.toLowerCase())
-        )
+        return searchMatches(search, bill.invoice_no, suppName, (supp as any)?.code, (supp as any)?.phone)
       })
     : bills
 

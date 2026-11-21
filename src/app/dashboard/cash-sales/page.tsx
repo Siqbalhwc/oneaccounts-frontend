@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, FileText, Send, Undo2, Receipt } from "lucide-react"
@@ -173,11 +174,8 @@ export default function CashSalesListPage() {
   // Search + date are applied first; status chips then narrow the result (chip counts use the pre-status set)
   const searched = sales.filter((s) => {
     if (!search.trim()) return true
-    const q = search.toLowerCase()
     const cust = customerMap[s.party_id]
-    return (s.sale_no || "").toLowerCase().includes(q) ||
-           (cust?.name || "").toLowerCase().includes(q) ||
-           (cust?.phone || "").toLowerCase().includes(q)
+    return searchMatches(search, s.sale_no, cust?.name, cust?.phone, (cust as any)?.code)
   })
 
   const counts = { all: searched.length, paid: 0, partial: 0, returned: 0 }

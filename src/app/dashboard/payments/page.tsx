@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2, CheckCircle, AlertCircle, X } from "lucide-react"
@@ -112,9 +113,7 @@ export default function PaymentsPage() {
     if (!search.trim()) return true
     const supp = supplierMap[pay.party_id]
     const suppName = supp?.name || ""
-    return pay.payment_no?.toLowerCase().includes(search.toLowerCase()) ||
-           suppName.toLowerCase().includes(search.toLowerCase()) ||
-           (pay.reference || "").toLowerCase().includes(search.toLowerCase())
+    return searchMatches(search, pay.payment_no, suppName, pay.reference, (supp as any)?.code, (supp as any)?.phone)
   })
 
   const sortedFiltered = [...filtered].sort((a, b) => {

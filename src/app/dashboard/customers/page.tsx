@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -138,11 +139,7 @@ export default function CustomersPage() {
   // -- Filter by search --
   const filtered = visibleCustomers.filter((c) => {
     if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return c.code?.toLowerCase().includes(q) ||
-           c.name?.toLowerCase().includes(q) ||
-           c.phone?.toLowerCase().includes(q) ||
-           c.email?.toLowerCase().includes(q)
+    return searchMatches(search, c.code, c.name, c.phone, c.email)
   })
 
   // -- Sorting (already pre-sorted by DB, but we re-sort client-side for consistency) --

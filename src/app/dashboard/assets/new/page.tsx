@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Save, ChevronDown, ChevronRight, Loader2, CheckCircle } from "lucide-react"
@@ -374,18 +375,15 @@ export default function NewAssetPage() {
             {showAdvanced && (
               <>
                 <div className="row">
-                  <div><label className="label">GL Asset Account</label><select className="select" value={assetAcctId} onChange={e => setAssetAcctId(e.target.value)}><option value="">— Select —</option>{assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}</select></div>
-                  <div><label className="label">Accum. Dep. Account</label><select className="select" value={accumDepAcctId} onChange={e => setAccumDepAcctId(e.target.value)}><option value="">— Select —</option>{assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}</select></div>
+                  <div><label className="label">GL Asset Account</label><AccountPicker className="select" accounts={assetAccounts} value={assetAcctId} onChange={setAssetAcctId} placeholder="— Select —" /></div>
+                  <div><label className="label">Accum. Dep. Account</label><AccountPicker className="select" accounts={assetAccounts} value={accumDepAcctId} onChange={setAccumDepAcctId} placeholder="— Select —" /></div>
                 </div>
                 <div className="row">
-                  <div><label className="label">Dep. Expense Account</label><select className="select" value={depExpAcctId} onChange={e => setDepExpAcctId(e.target.value)}><option value="">— Select —</option>{expenseAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}</select></div>
+                  <div><label className="label">Dep. Expense Account</label><AccountPicker className="select" accounts={expenseAccounts} value={depExpAcctId} onChange={setDepExpAcctId} placeholder="— Select —" /></div>
                   {!isFromPurchase && (
                     <div>
                       <label className="label">Payment / Credit Account</label>
-                      <select className="select" value={creditAcctId} onChange={e => setCreditAcctId(e.target.value)}>
-                        <option value="">— None —</option>
-                        {creditAccounts.map(a => <option key={a.id} value={a.id}>{a.code} – {a.name}</option>)}
-                      </select>
+                      <AccountPicker className="select" accounts={creditAccounts} value={creditAcctId} onChange={setCreditAcctId} placeholder="— None —" />
                     </div>
                   )}
                 </div>

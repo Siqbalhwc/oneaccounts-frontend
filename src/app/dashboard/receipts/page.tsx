@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2, CheckCircle, AlertCircle, X } from "lucide-react"
@@ -110,7 +111,7 @@ export default function ReceiptsPage() {
   const filtered = receipts.filter((rec) => {
     if (!search.trim()) return true
     const custName = (customerMap[rec.party_id]?.name || "").toLowerCase()
-    return rec.receipt_no?.toLowerCase().includes(search.toLowerCase()) || custName.includes(search.toLowerCase())
+    return searchMatches(search, rec.receipt_no, custName, (customerMap[rec.party_id] as any)?.code, (customerMap[rec.party_id] as any)?.phone)
   })
 
   const sortedFiltered = [...filtered].sort((a, b) => {

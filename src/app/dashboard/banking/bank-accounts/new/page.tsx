@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import AccountPicker from "@/components/AccountPicker"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -195,16 +196,7 @@ export default function NewBankAccountPage() {
             <div className="form-card">
               <div style={{ marginBottom: 16 }}>
                 <label className="label">GL Account *</label>
-                <select
-                  className="select"
-                  value={selectedAccountId ?? ""}
-                  onChange={e => setSelectedAccountId(e.target.value ? Number(e.target.value) : null)}
-                >
-                  <option value="">— Select Account —</option>
-                  {cashAccounts.map(a => (
-                    <option key={a.id} value={a.id}>{a.code} – {a.name} (PKR {a.balance?.toLocaleString()})</option>
-                  ))}
-                </select>
+                <AccountPicker className="select" accounts={cashAccounts.map(a => ({ ...a, name: a.name + " (PKR " + (a.balance?.toLocaleString() ?? "0") + ")" }))} value={selectedAccountId ?? ""} onChange={v => setSelectedAccountId(v ? Number(v) : null)} placeholder="— Select Account —" />
               </div>
 
               {mcc.enabled && mcc.currencies.length > 0 && (

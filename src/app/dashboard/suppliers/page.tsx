@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -135,7 +136,7 @@ export default function SuppliersPage() {
     }
 
     if (search.trim()) {
-      query = query.or(`name.ilike.%${search}%,code.ilike.%${search}%,phone.ilike.%${search}%`)
+      for (const f of ilikeOrFilters(search, ["name", "code", "phone"])) query = query.or(f)
     }
 
     query.range(start, end).then(({ data, count }) => {

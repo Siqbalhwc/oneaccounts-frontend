@@ -4,7 +4,7 @@ export const activityMeta: EntityConfig = {
   entity: 'activity',
   displayName: 'Activity',
   apiBase: '/api/activities', // not used
-  searchFields: ['name'],
+  searchFields: ['name', 'description'],
   quickCreate: {
     enabled: true,
     fields: [
