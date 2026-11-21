@@ -8,6 +8,7 @@ import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCurrencies } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
+import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -288,7 +289,14 @@ export default function NewCustomerPage() {
     setLoading(false)
     setTotalCustomers(prev => prev + 1)
     setTotalReceivables(prev => prev + balance)
-    setTimeout(() => router.push("/dashboard/customers"), 1500)
+    setCustomerCode(nextCodeFrom(data.code, "CUST-"))
+    setCurrencyCode("PKR")
+    setOpeningRate("")
+    setDefaultLocationId(null)
+    setDefaultActivityId(null)
+    setPhoneError("")
+    focusFirstField()
+    setTimeout(() => setFlash(null), 4000)
   }
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
@@ -377,7 +385,7 @@ export default function NewCustomerPage() {
 
             <div style={{ marginBottom: 16 }}>
               <label className="label">Customer Name *</label>
-              <input className="input" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="e.g. ABC Corporation" />
+              <input data-first-field className="input" value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder="e.g. ABC Corporation" />
             </div>
 
             <div style={{ marginBottom: 16 }}>

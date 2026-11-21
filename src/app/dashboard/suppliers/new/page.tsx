@@ -9,6 +9,7 @@ import { usePlan } from "@/contexts/PlanContext"
 import RecordHistory from "@/components/RecordHistory"
 import { useCurrencies } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
+import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -291,15 +292,20 @@ export default function NewSupplierPage() {
       setDefaultProjectId(null)
       setDefaultLocationId(null)
       setDefaultActivityId(null)
+      setSupplierCode(nextCodeFrom(data.code, "SUP-"))
+      setCurrencyCode("PKR")
+      setOpeningRate("")
+      setPhoneError("")
       setTotalSuppliers(prev => prev + 1)
       setTotalPayables(prev => prev + balance)
     }
 
     setLoading(false)
-    if (!isEdit) {
+    if (isEdit) {
       setTimeout(() => router.push("/dashboard/suppliers"), 1500)
     } else {
-      setTimeout(() => router.push("/dashboard/suppliers"), 1500)
+      focusFirstField()
+      setTimeout(() => setFlash(null), 4000)
     }
   }
 
@@ -389,7 +395,7 @@ export default function NewSupplierPage() {
 
             <div style={{ marginBottom: 16 }}>
               <label className="label">Supplier Name *</label>
-              <input className="input" value={supplierName} onChange={e => setSupplierName(e.target.value)} placeholder="e.g. Tech Distributors" />
+              <input data-first-field className="input" value={supplierName} onChange={e => setSupplierName(e.target.value)} placeholder="e.g. Tech Distributors" />
             </div>
 
             <div style={{ marginBottom: 16 }}>

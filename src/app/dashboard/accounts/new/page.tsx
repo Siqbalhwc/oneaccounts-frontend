@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { focusFirstField } from "@/lib/saveAndStay"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -54,6 +55,7 @@ export default function NewAccountPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   // Summary state
   const [totalAccounts, setTotalAccounts] = useState(0)
@@ -137,7 +139,7 @@ export default function NewAccountPage() {
         setSuggestedCode(next)
         setCustomCode(next.toString())
       })
-  }, [companyId, selectedCategory, effectiveCodeStart, effectiveCodeEnd, accountType])
+  }, [companyId, selectedCategory, effectiveCodeStart, effectiveCodeEnd, accountType, refreshTick])
 
   const codeToSubmit = customCode || (suggestedCode?.toString() ?? "")
 
@@ -191,14 +193,11 @@ export default function NewAccountPage() {
 
     setFlash(`✅ Account ${insertResult.data.code} – ${accountName} created!`)
     setAccountName("")
-    setAccountType("")
-    setSelectedCategory("")
-    setCustomCategoryName("")
-    setCustomCodeStart("")
-    setCustomCodeEnd("")
     setTotalAccounts(prev => prev + 1)
+    setRefreshTick(t => t + 1)
     setLoading(false)
-    setTimeout(() => router.push("/dashboard/accounts"), 1500)
+    focusFirstField()
+    setTimeout(() => setFlash(null), 4000)
   }
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
@@ -315,7 +314,7 @@ export default function NewAccountPage() {
 
               <div style={{ marginBottom: 16 }}>
                 <label className="label">Account Name *</label>
-                <input className="input" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="e.g. Main Bank Account" />
+                <input data-first-field className="input" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="e.g. Main Bank Account" />
               </div>
             </div>
           </div>
