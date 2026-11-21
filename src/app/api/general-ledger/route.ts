@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    // 3. Sort and compute balances â€” date first, then real creation time as a
+    // 3. Sort and compute balances -- date first, then real creation time as a
     // same-day tiebreaker so entries reflect true chronological order.
     const sorted = [...allLines].sort((a: any, b: any) => {
       const dateA = a.journal_entries?.date || ''

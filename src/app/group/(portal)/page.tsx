@@ -7,7 +7,7 @@ import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { rangeFor, type PresetKey } from "@/lib/portalPeriods"
 import PageHead from "./PageHead"
-import { CompanyChips, PeriodChips, type Avail } from "./Filters"
+import { CompanyFilter, PeriodFilter, type Avail } from "./Filters"
 import { ProfitChart, CompareChart } from "./charts"
 
 interface Metrics {
@@ -110,8 +110,8 @@ export default function GroupDashboardPage() {
       />
 
       <div className="gp-card gp-filter" style={{ padding: 16 }}>
-        <CompanyChips available={available} company={company} onChange={setCompany} />
-        <PeriodChips preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
+        <CompanyFilter available={available} company={company} onChange={setCompany} />
+        <PeriodFilter preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
         <div className="note">Cash, receivables and payables are current balances (receivables and payables come from the customer and vendor ledgers); revenue and expenses are for the selected period.</div>
       </div>
 

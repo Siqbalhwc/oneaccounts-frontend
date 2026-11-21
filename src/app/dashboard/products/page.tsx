@@ -99,7 +99,7 @@ export default function StockRegisterPage() {
 
   // âœ… New: true stock value across ALL products (all pages), separate
   // from the existing per-page "Closing Stock Value" card. null = not
-  // yet loaded (card shows "â€¦" briefly instead of a misleading 0).
+  // yet loaded (card shows "..." briefly instead of a misleading 0).
   const [allProductsValue, setAllProductsValue] = useState<number | null>(null)
 
   const [sortField, setSortField] = usePersistedState<SortField>("sortField", "name")

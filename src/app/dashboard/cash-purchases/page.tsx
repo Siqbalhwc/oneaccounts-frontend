@@ -383,13 +383,8 @@ export default function CashPurchasesListPage() {
         .cp-table { min-width: 650px; }
         .cp-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
         .cp-search { position: relative; flex: 1; min-width: 200px; max-width: 320px; }
-        .cp-chips { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
-        .cp-chip {
-          flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px;
-          border: 1.5px solid var(--border); background: var(--card); color: var(--text-muted);
-          font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
-        }
-        .cp-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .cp-clear { background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px; white-space: nowrap; }
+        .cp-clear:hover { text-decoration: underline; }
 
         .cp-cards { display: none; flex-direction: column; gap: 10px; }
         .cp-card-row { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow-sm); cursor: pointer; }
@@ -464,14 +459,16 @@ export default function CashPurchasesListPage() {
             <input type="date" className="cp-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
           </>
         )}
-      </div>
-
-      <div className="cp-chips">
-        {chips.map(c => (
-          <button key={c.key} className={"cp-chip" + (statusFilter === c.key ? " active" : "")} onClick={() => setStatusFilter(c.key)}>
-            {c.label} ({counts[c.key]})
+        <select className="cp-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)} aria-label="Status">
+          {chips.map(c => (
+            <option key={c.key} value={c.key}>{c.key === "all" ? "All statuses" : c.label} ({counts[c.key]})</option>
+          ))}
+        </select>
+        {(search || datePreset !== "all" || statusFilter !== "all") && (
+          <button type="button" className="cp-clear" onClick={() => { setSearch(""); setStatusFilter("all"); setDatePreset("all"); setDateFrom(""); setDateTo("") }}>
+            Clear filters
           </button>
-        ))}
+        )}
       </div>
 
       {/* Table (desktop / tablet) */}

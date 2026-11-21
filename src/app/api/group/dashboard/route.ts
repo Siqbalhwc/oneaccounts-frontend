@@ -32,7 +32,8 @@ export async function GET(request: Request) {
 
   let targets = available
   if (company !== 'all') {
-    targets = available.filter(c => c.company_id === company)
+    const wanted = new Set(company.split(',').map(s => s.trim()).filter(Boolean))
+    targets = available.filter(c => wanted.has(c.company_id))
     if (targets.length === 0) return NextResponse.json({ error: 'Not allowed' }, { status: 403 })
   }
 

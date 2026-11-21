@@ -11,6 +11,8 @@ import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import PremiumGuard from "@/components/PremiumGuard"
+import CurrencyTag from "@/components/CurrencyTag"
+import { fmtMoney } from "@/lib/money"
 import { generateAssetRegisterPDF } from "@/lib/pdf/assetRegisterPDF"
 
 type SortField = "asset_no" | "name" | "category" | "location" | "purchase_date" | "cost_price" | "accumulated_depreciation" | "net_book_value" | "remaining_life_months" | "status"
@@ -338,9 +340,9 @@ function AssetsContent() {
       {/* Summary */}
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Assets</div><div className="summary-value">{totalAssets}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Cost</div><div className="summary-value" style={{ color:"#F59E0B" }}>PKR {totalCost.toLocaleString()}</div></div>
-        <div className="summary-item"><div className="summary-label">Accum. Dep.</div><div className="summary-value" style={{ color:"#A78BFA" }}>PKR {totalAccum.toLocaleString()}</div></div>
-        <div className="summary-item"><div className="summary-label">Net Book Value</div><div className="summary-value" style={{ color:"#10B981" }}>PKR {totalNBV.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Cost</div><div className="summary-value" style={{ color:"#F59E0B" }}><CurrencyTag size={12} />{fmtMoney(totalCost)}</div></div>
+        <div className="summary-item"><div className="summary-label">Accum. Dep.</div><div className="summary-value" style={{ color:"#A78BFA" }}><CurrencyTag size={12} />{fmtMoney(totalAccum)}</div></div>
+        <div className="summary-item"><div className="summary-label">Net Book Value</div><div className="summary-value" style={{ color:"#10B981" }}><CurrencyTag size={12} />{fmtMoney(totalNBV)}</div></div>
         <div className="summary-item"><div className="summary-label">Active</div><div className="summary-value" style={{ color:"#22c55e" }}>{activeCount}</div></div>
         <div className="summary-item"><div className="summary-label">Fully Depreciated</div><div className="summary-value" style={{ color:"#94a3b8" }}>{fullyDepCount}</div></div>
       </div>
@@ -377,9 +379,9 @@ function AssetsContent() {
                 <SortTh field="category">Category</SortTh>
                 <SortTh field="location">Location</SortTh>
                 <SortTh field="purchase_date">Purchase Date</SortTh>
-                <SortTh field="cost_price" align="right">Cost</SortTh>
-                <SortTh field="accumulated_depreciation" align="right">Accum. Dep.</SortTh>
-                <SortTh field="net_book_value" align="right">NBV</SortTh>
+                <SortTh field="cost_price" align="right">Cost (PKR)</SortTh>
+                <SortTh field="accumulated_depreciation" align="right">Accum. Dep. (PKR)</SortTh>
+                <SortTh field="net_book_value" align="right">NBV (PKR)</SortTh>
                 <SortTh field="remaining_life_months" align="right">Rem. Life</SortTh>
                 <SortTh field="status">Status</SortTh>
                 <th style={{ ...thStyle, textAlign:"center" }}>Actions</th>
@@ -404,9 +406,9 @@ function AssetsContent() {
                       <td style={tdStyle}>{asset.category || "—"}</td>
                       <td style={tdStyle}>{asset.location_name || "—"}</td>
                       <td style={tdStyle}>{formatDate(asset.purchase_date)}</td>
-                      <td style={{...tdStyle, textAlign:"right"}}>PKR {cost.toLocaleString()}</td>
-                      <td style={{...tdStyle, textAlign:"right"}}>PKR {accum.toLocaleString()}</td>
-                      <td style={{...tdStyle, textAlign:"right", fontWeight:600, color: nbv > 0 ? "#10B981" : "#EF4444"}}>PKR {nbv.toLocaleString()}</td>
+                      <td style={{...tdStyle, textAlign:"right"}}>{fmtMoney(cost)}</td>
+                      <td style={{...tdStyle, textAlign:"right"}}>{fmtMoney(accum)}</td>
+                      <td style={{...tdStyle, textAlign:"right", fontWeight:600, color: nbv > 0 ? "#10B981" : "#EF4444"}}>{fmtMoney(nbv)}</td>
                       <td style={{...tdStyle, textAlign:"right"}}>{asset.remaining_life_months} m</td>
                       <td style={tdStyle}><StatusBadge status={asset.status} /></td>
                       <td style={{...tdStyle, textAlign:"center"}} onClick={e => e.stopPropagation()}>
@@ -496,7 +498,7 @@ function AssetsContent() {
                       <tr>
                         <th style={{ width: 30 }}></th>
                         <th>Asset</th>
-                        <th style={{ textAlign: "right" }}>Monthly Dep.</th>
+                        <th style={{ textAlign: "right" }}>Monthly Dep. (PKR)</th>
                         <th style={{ textAlign: "right" }}>Rem. Life</th>
                       </tr>
                     </thead>
@@ -514,7 +516,7 @@ function AssetsContent() {
                               />
                             </td>
                             <td>{asset.asset_no} – {asset.name}</td>
-                            <td style={{ textAlign: "right" }}>PKR {Number(asset.depreciation_per_month ?? 0).toLocaleString()}</td>
+                            <td style={{ textAlign: "right" }}>{fmtMoney(asset.depreciation_per_month ?? 0)}</td>
                             <td style={{ textAlign: "right" }}>{asset.remaining_life_months} months</td>
                           </tr>
                         ))}

@@ -9,7 +9,7 @@ import { exportReportExcel, exportReportPdf } from "@/lib/portalExport"
 import { isBalanced, type Report } from "@/lib/portalReports"
 import PageHead from "../PageHead"
 import ReportTable from "../ReportTable"
-import { CompanyChips, AsOfChips, type Avail } from "../Filters"
+import { CompanyFilter, AsOfFilter, type Avail } from "../Filters"
 
 interface Payload { group_name: string; asOf: string; available: Avail[]; failed: string[]; report: Report }
 
@@ -69,8 +69,8 @@ export default function GroupBalanceSheetPage() {
       />
 
       <div className="gp-card gp-filter gp-noprint" style={{ padding: 16 }}>
-        <CompanyChips available={data?.available || []} company={company} onChange={setCompany} />
-        <AsOfChips preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
+        <CompanyFilter available={data?.available || []} company={company} onChange={setCompany} />
+        <AsOfFilter preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
         <div className="note">Balances are cumulative up to the chosen date. Accounts are matched across companies by account code.</div>
       </div>
 

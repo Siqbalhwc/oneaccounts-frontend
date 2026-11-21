@@ -179,7 +179,7 @@ body {
   color: #1740C8;
 }
 
-/* â”€â”€ Light (green) theme â€” mirrors oneaccounts overrides above â”€â”€ */
+/* -- Light (green) theme -- mirrors oneaccounts overrides above -- */
 [data-theme="light"] .mgmt .hero {
   background: linear-gradient(155deg, #021B0E 0%, #04331A 22%, #085C30 50%, #0B7C44 78%, #0F9D58 100%) !important;
   color: white !important; border-radius: 16px; border: none;
@@ -215,9 +215,9 @@ body {
   color: #0F9D58;
 }
 
-/* â”€â”€ Ledger sort-header fix: force flat/transparent buttons inside
+/* -- Ledger sort-header fix: force flat/transparent buttons inside
    ledger column headers, overriding any global button chrome that
-   was causing a rounded "pill" appearance on each column heading. â”€â”€ */
+   was causing a rounded "pill" appearance on each column heading. -- */
 .ledger-header button,
 .ledger-header .sort-btn {
   background: none !important;

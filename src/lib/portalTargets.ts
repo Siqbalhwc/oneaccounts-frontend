@@ -13,7 +13,8 @@ export async function resolveTargets(
   if (error) return { error: 'Could not load companies', status: 500, available: [], targets: [] }
   const available = ((data || []) as Target[]).map(c => ({ company_id: c.company_id, company_name: c.company_name }))
   if (company === 'all') return { error: null, status: 200, available, targets: available }
-  const targets = available.filter(c => c.company_id === company)
+  const wanted = new Set(company.split(',').map(s => s.trim()).filter(Boolean))
+  const targets = available.filter(c => wanted.has(c.company_id))
   if (targets.length === 0) return { error: 'Not allowed', status: 403, available, targets: [] }
   return { error: null, status: 200, available, targets }
 }

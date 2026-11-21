@@ -11,7 +11,7 @@ import { asOfFor, type AsOfKey } from "@/lib/portalPeriods"
 import { exportListExcel, exportListPdf, type ListExportData, type ColFmt } from "@/lib/portalListExport"
 import { filterRows, sumField, r2, type ListCompany, type ListKind, type SortKey } from "@/lib/portalLists"
 import PageHead from "./PageHead"
-import { CompanyChips, AsOfChips, type Avail } from "./Filters"
+import { CompanyFilter, AsOfFilter, type Avail } from "./Filters"
 
 interface Payload { group_name: string; asOf: string; available: Avail[]; failed: string[]; pastDate?: boolean; companies: ListCompany[] }
 
@@ -146,8 +146,8 @@ export default function ListReportView({ kind }: { kind: ListKind }) {
       />
 
       <div className="gp-card gp-filter gp-noprint" style={{ padding: 16 }}>
-        <CompanyChips available={data?.available || []} company={company} onChange={setCompany} />
-        <AsOfChips preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
+        <CompanyFilter available={data?.available || []} company={company} onChange={setCompany} />
+        <AsOfFilter preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
         <div className="note">{note}</div>
       </div>
 

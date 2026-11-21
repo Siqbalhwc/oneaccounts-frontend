@@ -9,7 +9,7 @@ import { exportReportExcel, exportReportPdf } from "@/lib/portalExport"
 import type { Report } from "@/lib/portalReports"
 import PageHead from "../PageHead"
 import ReportTable from "../ReportTable"
-import { CompanyChips, PeriodChips, type Avail } from "../Filters"
+import { CompanyFilter, PeriodFilter, type Avail } from "../Filters"
 
 interface Payload { group_name: string; from: string; to: string; available: Avail[]; failed: string[]; report: Report }
 
@@ -67,8 +67,8 @@ export default function GroupProfitLossPage() {
       />
 
       <div className="gp-card gp-filter gp-noprint" style={{ padding: 16 }}>
-        <CompanyChips available={data?.available || []} company={company} onChange={setCompany} />
-        <PeriodChips preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
+        <CompanyFilter available={data?.available || []} company={company} onChange={setCompany} />
+        <PeriodFilter preset={preset} onPreset={setPreset} custom={custom} onCustom={setCustom} />
         <div className="note">Revenue and expenses are for the selected period. Accounts are matched across companies by account code.</div>
       </div>
 

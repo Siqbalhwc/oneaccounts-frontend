@@ -68,10 +68,24 @@ export const PORTAL_CSS = `
 .gp-pagehead p{font-size:13px;color:var(--text-muted);margin:4px 0 0}
 .gp-actions{display:flex;gap:8px;flex-wrap:wrap}
 
-.gp-filter{display:flex;flex-direction:column;gap:12px}
-.gp-filter .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.gp-filter .lbl{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--text-muted);min-width:68px}
-.gp-filter .note{font-size:12px;color:var(--text-muted);padding-top:2px}
+.gp-filter{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.gp-filter .note{flex:1 1 100%;font-size:12px;color:var(--text-muted);padding-top:2px}
+.gp-select{padding:10px 12px;border:1px solid var(--border-strong,var(--border));border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;cursor:pointer;min-width:150px}
+.gp-select:focus-visible,.gp-dd-btn:focus-visible,.gp-dd-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.gp-dd{position:relative;display:inline-block}
+.gp-dd-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border-strong,var(--border));border-radius:8px;background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;font-weight:600;cursor:pointer;max-width:100%;min-width:190px}
+.gp-dd-btn:hover{background:var(--card-hover,var(--bg-soft))}
+.gp-dd-panel{position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:270px;max-width:min(380px,92vw);background:var(--card);color:var(--text);border:1px solid var(--border-strong,var(--border));border-radius:10px;box-shadow:0 10px 30px color-mix(in srgb,var(--text) 18%,transparent);padding:6px}
+.gp-dd-search{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:4px;border-bottom:1px solid var(--border);color:var(--text-muted)}
+.gp-dd-search input{flex:1;border:none;outline:none;background:transparent;color:var(--text);font-size:14px;font-family:inherit;padding:4px 0}
+.gp-dd-list{max-height:260px;overflow:auto}
+.gp-dd-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--text)}
+.gp-dd-item:hover{background:var(--card-hover,var(--bg-soft))}
+.gp-dd-item input{width:16px;height:16px;accent-color:var(--primary);flex-shrink:0}
+.gp-dd-empty{padding:12px 10px;font-size:13px;color:var(--text-muted)}
+.gp-dd-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding:8px 10px 4px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)}
+.gp-dd-link{background:none;border:none;padding:2px 0;font-size:13px;font-weight:600;font-family:inherit;color:var(--primary);cursor:pointer}
+.gp-dd-link:disabled{color:var(--text-muted);cursor:default;opacity:.7}
 
 .gp-kpi{position:relative;display:flex;flex-direction:column;gap:2px;padding:16px 16px 14px}
 .gp-kpi .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -123,7 +137,10 @@ export const PORTAL_CSS = `
   .gp-kpi .val{font-size:clamp(12.5px,4.1vw,16px);display:flex;flex-wrap:wrap;align-items:baseline;column-gap:5px}
   .gp-kpi .val > span{white-space:nowrap}
   .gp-kpi .ico{width:28px;height:28px}
-  .gp-filter .lbl{min-width:100%}
+  .gp-filter > *{flex:1 1 100%}
+  .gp-dd{width:100%}
+  .gp-dd-btn{width:100%}
+  .gp-dd-panel{min-width:0;width:100%;max-width:100%}
 }
 .gp-dash{color:var(--text-muted);opacity:.7}
 .gp-chartwrap{overflow-x:auto}
