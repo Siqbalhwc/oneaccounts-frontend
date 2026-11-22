@@ -233,6 +233,7 @@ body {
 .ledger-header .sort-btn:hover {
   background: none !important;
   box-shadow: none !important;
+  color: var(--primary) !important;
 }
 
 /* -- Dark theme: dashboard filter-pill visibility fix --

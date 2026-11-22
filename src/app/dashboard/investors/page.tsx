@@ -223,7 +223,7 @@ function InvestorsContent() {
       {loading ? <div style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>Loading...</div> :
         filtered.length === 0 ? <div className="card" style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No investors found. Add your first investor above.</div> :
         <div className="card">
-          <div className="header-row">
+          <div className="header-row ledger-header">
             <button className="sort-btn" onClick={() => handleSort("code")}>Code {getSortIcon("code")}</button>
             <button className="sort-btn" onClick={() => handleSort("name")}>Name {getSortIcon("name")}</button>
             <span>Phone</span>

@@ -796,7 +796,7 @@ export default function ProjectsPage() {
         .filter-row { margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .filter-select { height: 38px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--card); color: var(--text); cursor: pointer; }
         @media (max-width: 640px) { .page-wrap { padding: 12px !important; } }
-        .search-box { position: relative; flex: 1; min-width: 200px; }
+        .search-box { position: relative; flex: 1 1 260px; max-width: 360px; min-width: 200px; }
         .search-input { height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 12px 0 36px; font-size: 13px; width: 100%; background: var(--card); color: var(--text); outline: none; }
         .search-input:focus { border-color: var(--primary); }
         .sort-btn { background: none; border: none; cursor: pointer; font: inherit; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; padding: 0; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
@@ -871,7 +871,7 @@ export default function ProjectsPage() {
       )}
 
       <div className="pr-table">
-        <div className="pr-table-header" style={{
+        <div className="pr-table-header ledger-header" style={{
           gridTemplateColumns:
             activeTab === "activities" ? (tagMode ? "minmax(150px, 2fr) 60px 60px 60px" : "minmax(150px, 2fr) 120px 60px 60px 60px") :
             activeTab === "donors" ? "minmax(150px, 2fr) 80px 60px 60px 60px" :

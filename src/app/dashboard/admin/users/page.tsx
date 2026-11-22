@@ -680,7 +680,7 @@ export default function AdminUsersPage() {
             </div>
           ) : (
             <>
-              <div className="header-row">
+              <div className="header-row ledger-header">
                 <button className="sort-btn" onClick={() => handleSort("email")}>Email {getSortIcon("email")}</button>
                 <button className="sort-btn" onClick={() => handleSort("created_at")}>Created {getSortIcon("created_at")}</button>
                 <button className="sort-btn" onClick={() => handleSort("role")}>Role {getSortIcon("role")}</button>

@@ -395,7 +395,7 @@ export default function AccountsPage() {
         ) : (
           <div className="table-wrapper">
             <div className="table-grid">
-              <div className="ac-header">
+              <div className="ac-header ledger-header">
                 <button className="ac-sort-btn" onClick={() => handleSort("code")}>Code {getSortIcon("code")}</button>
                 <button className="ac-sort-btn" onClick={() => handleSort("name")}>Name {getSortIcon("name")}</button>
                 <button className="ac-sort-btn" onClick={() => handleSort("type")}>Type {getSortIcon("type")}</button>
