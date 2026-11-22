@@ -65,6 +65,7 @@ export default function CustomersPage() {
   const [importing, setImporting] = useState(false)
   const [importMessage, setImportMessage] = useState("")
   const [showArchived, setShowArchived] = usePersistedState("showArchived", false)
+  const [balanceFilter, setBalanceFilter] = usePersistedState<"all" | "owe" | "zero" | "advance">("balanceFilter", "all")
   const [confirmTarget, setConfirmTarget] = useState<any>(null)
   const [checkingUsage, setCheckingUsage] = useState<number | null>(null)
   const [suppliersForLink, setSuppliersForLink] = useState<any[]>([])
@@ -137,7 +138,16 @@ export default function CustomersPage() {
   const visibleCustomers = showArchived ? customers : customers.filter(c => !c.archived_at)
 
   // -- Filter by search --
+  // Balance filter: positive = customer owes us, negative = customer has paid in advance (credit)
+  const balanceOk = (b: any) => {
+    const n = Number(b) || 0
+    if (balanceFilter === "owe") return n > 0.004
+    if (balanceFilter === "advance") return n < -0.004
+    if (balanceFilter === "zero") return Math.abs(n) <= 0.004
+    return true
+  }
   const filtered = visibleCustomers.filter((c) => {
+    if (!balanceOk(c.balance)) return false
     if (!search.trim()) return true
     return searchMatches(search, c.code, c.name, c.phone, c.email)
   })
@@ -437,6 +447,15 @@ export default function CustomersPage() {
             flex-wrap: wrap;
           }
 
+          .cust-select {
+            height: 38px; border: 1.5px solid var(--border); border-radius: 8px;
+            padding: 0 10px; font-size: 13px; background: var(--card); color: var(--text);
+            outline: none; box-sizing: border-box; min-width: 150px; cursor: pointer;
+          }
+          .cust-select:focus { border-color: var(--primary); }
+          .cust-clear { background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px; white-space: nowrap; }
+          .cust-clear:hover { text-decoration: underline; }
+
           /* search bar sits naturally after summary cards */
           .search-section {
             margin-bottom: 16px;
@@ -537,6 +556,15 @@ export default function CustomersPage() {
             <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
             <input className="input" placeholder="Search by code, name, phone, email..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
+          <select className="cust-select" value={balanceFilter} onChange={(e) => setBalanceFilter(e.target.value as any)} aria-label="Balance">
+            <option value="all">All balances</option>
+            <option value="owe">Owes me</option>
+            <option value="zero">Zero balance</option>
+            <option value="advance">Advance (credit)</option>
+          </select>
+          {(search || balanceFilter !== "all") && (
+            <button type="button" className="cust-clear" onClick={() => { setSearch(""); setBalanceFilter("all") }}>Clear filters</button>
+          )}
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", cursor: "pointer", whiteSpace: "nowrap" }}>
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             Show Archived
@@ -569,7 +597,7 @@ export default function CustomersPage() {
                 ) : sortedFiltered.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
-                      No customers found. {canEdit && "Add a customer to get started."}
+                      {(search || balanceFilter !== "all") ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}
                     </td>
                   </tr>
                 ) : (
@@ -629,7 +657,7 @@ export default function CustomersPage() {
               </div>
             ))
           ) : sortedFiltered.length === 0 ? (
-            <div className="cust-card-empty">No customers found. {canEdit && "Add a customer to get started."}</div>
+            <div className="cust-card-empty">{(search || balanceFilter !== "all") ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}</div>
           ) : (
             sortedFiltered.map((cust) => {
               const balance = cust.balance || 0

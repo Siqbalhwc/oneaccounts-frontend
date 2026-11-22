@@ -77,6 +77,8 @@ export default function SuppliersPage() {
   // Multi-Currency: payable to each foreign supplier in its own currency (empty when none)
   const [fcBal, setFcBal] = useState<Record<number, { ccy: string; bal: number }>>({})
   const [showArchived, setShowArchived] = usePersistedState("showArchived", false)
+  const [balanceFilter, setBalanceFilter] = usePersistedState<"all" | "owe" | "zero" | "advance">("balanceFilter", "all")
+  const [totalPayables, setTotalPayables] = useState(0)
   const [confirmTarget, setConfirmTarget] = useState<any>(null)
   const [checkingUsage, setCheckingUsage] = useState<number | null>(null)
 
@@ -118,35 +120,46 @@ export default function SuppliersPage() {
     })
   }, [])
 
+  // Balance filter (positive = we owe the supplier, negative = advance paid to the supplier). Applied on the server.
+  const applyBalanceFilter = (q: any) => {
+    if (balanceFilter === "owe") return q.gt("balance", 0.004)
+    if (balanceFilter === "advance") return q.lt("balance", -0.004)
+    if (balanceFilter === "zero") return q.or("balance.is.null,and(balance.gte.-0.004,balance.lte.0.004)")
+    return q
+  }
+
   const fetchSuppliers = () => {
     if (!companyId) return
     setLoading(true)
     const start = (page - 1) * pageSize
     const end = start + pageSize - 1
 
-    let query = supabase
-      .from("suppliers")
-      .select("*", { count: "exact" })
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
+    // One set of filters for the list AND the total, so "Total Payables" covers every matching supplier, not just this page
+    const applyFilters = (q: any) => {
+      q = q.eq("company_id", companyId).is("deleted_at", null)
+      if (!showArchived) q = q.is("archived_at", null)
+      if (search.trim()) {
+        for (const f of ilikeOrFilters(search, ["name", "code", "phone"])) q = q.or(f)
+      }
+      return applyBalanceFilter(q)
+    }
+
+    applyFilters(supabase.from("suppliers").select("*", { count: "exact" }))
       .order(sortField, { ascending: sortDir === "asc" })
+      .range(start, end)
+      .then(({ data, count }: any) => {
+        setSuppliers(data || [])
+        setTotal(count || 0)
+        setLoading(false)
+      })
 
-    if (!showArchived) {
-      query = query.is("archived_at", null)
-    }
-
-    if (search.trim()) {
-      for (const f of ilikeOrFilters(search, ["name", "code", "phone"])) query = query.or(f)
-    }
-
-    query.range(start, end).then(({ data, count }) => {
-      setSuppliers(data || [])
-      setTotal(count || 0)
-      setLoading(false)
-    })
+    applyFilters(supabase.from("suppliers").select("balance"))
+      .then(({ data }: any) => {
+        setTotalPayables((data || []).reduce((s: number, r: any) => s + (Number(r.balance) || 0), 0))
+      })
   }
 
-  useEffect(() => { fetchSuppliers() }, [companyId, search, page, sortField, sortDir, showArchived])
+  useEffect(() => { fetchSuppliers() }, [companyId, search, page, sortField, sortDir, showArchived, balanceFilter])
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -255,8 +268,6 @@ export default function SuppliersPage() {
       if (fileInputRef.current) fileInputRef.current.value = ""
     }
   }
-
-  const totalPayables = suppliers.reduce((s, c) => s + (c.balance || 0), 0)
 
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -372,6 +383,14 @@ export default function SuppliersPage() {
           box-sizing: border-box;
         }
         .search-input:focus { border-color: var(--primary); }
+        .sup-select {
+          height: 38px; border: 1.5px solid var(--border); border-radius: 8px;
+          padding: 0 10px; font-size: 13px; background: var(--card); color: var(--text);
+          outline: none; box-sizing: border-box; min-width: 150px; cursor: pointer;
+        }
+        .sup-select:focus { border-color: var(--primary); }
+        .sup-clear { background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px; white-space: nowrap; }
+        .sup-clear:hover { text-decoration: underline; }
         .summary-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -494,6 +513,15 @@ export default function SuppliersPage() {
           <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
           <input className="search-input" placeholder="Search by code, name, or phone..." value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
         </div>
+        <select className="sup-select" value={balanceFilter} onChange={(e) => { setBalanceFilter(e.target.value as any); setPage(1) }} aria-label="Balance">
+          <option value="all">All balances</option>
+          <option value="owe">I owe</option>
+          <option value="zero">Zero balance</option>
+          <option value="advance">Advance paid</option>
+        </select>
+        {(search || balanceFilter !== "all") && (
+          <button type="button" className="sup-clear" onClick={() => { setSearch(""); setBalanceFilter("all"); setPage(1) }}>Clear filters</button>
+        )}
         <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", cursor: "pointer", whiteSpace: "nowrap" }}>
           <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1) }} />
           Show Archived
@@ -527,7 +555,7 @@ export default function SuppliersPage() {
               ) : suppliers.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
-                    {search ? "No matching suppliers found." : "No suppliers yet. Add your first supplier."}
+                    {(search || balanceFilter !== "all") ? "No matching suppliers found." : "No suppliers yet. Add your first supplier."}
                   </td>
                 </tr>
               ) : (
@@ -577,7 +605,7 @@ export default function SuppliersPage() {
             </div>
           ))
         ) : suppliers.length === 0 ? (
-          <div className="sup-card-empty">{search ? "No matching suppliers found." : "No suppliers yet. Add your first supplier."}</div>
+          <div className="sup-card-empty">{(search || balanceFilter !== "all") ? "No matching suppliers found." : "No suppliers yet. Add your first supplier."}</div>
         ) : (
           suppliers.map((s) => {
             const isArchived = !!s.archived_at
