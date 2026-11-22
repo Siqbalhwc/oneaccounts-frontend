@@ -779,7 +779,7 @@ export default function ProjectsPage() {
         .pr-table-header {
           display: grid;
           padding: 12px 16px;
-          background: var(--card-hover);
+          background: var(--bg-soft);
           border-bottom: 1px solid var(--border);
           font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); align-items: center;
         }

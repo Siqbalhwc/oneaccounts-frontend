@@ -141,10 +141,10 @@ function InvestorsContent() {
         .header-row {
           display: grid;
           grid-template-columns: 90px 1fr 120px 120px 120px 55px 55px;
-          padding: 14px 24px;
-          font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);
+          padding: 12px 24px;
+          font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
           border-bottom: 1px solid var(--border);
-          background: var(--card);
+          background: var(--bg-soft);
         }
         .data-row {
           display: grid;
@@ -159,7 +159,7 @@ function InvestorsContent() {
         .sort-btn {
           background: none; border: none; cursor: pointer; font: inherit; color: var(--text-muted);
           display: inline-flex; align-items: center; gap: 4px; padding: 0;
-          font-weight: 700; text-transform: uppercase; font-size: 10px;
+          font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em;
         }
         .sort-btn:hover { color: var(--primary); }
         .btn-icon {

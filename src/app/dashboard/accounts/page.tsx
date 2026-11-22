@@ -293,7 +293,7 @@ export default function AccountsPage() {
           padding: 12px 24px;
           font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
           border-bottom: 1px solid var(--border);
-          background: var(--card-hover);
+          background: var(--bg-soft);
         }
         @media (max-width: 640px) { .page-wrap { padding: 12px !important; } }
         .ac-row {
