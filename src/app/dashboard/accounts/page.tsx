@@ -268,7 +268,7 @@ export default function AccountsPage() {
   }
 
   return (
-    <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
+    <div className="page-wrap" style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
         .ac-card { 
           background: var(--card); 
@@ -290,11 +290,12 @@ export default function AccountsPage() {
           display: grid;
           grid-template-columns: 80px 1fr 100px 130px 110px 80px;
           gap: 8px;
-          padding: 14px 24px;
-          font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);
+          padding: 12px 24px;
+          font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);
           border-bottom: 1px solid var(--border);
-          background: var(--card);
+          background: var(--card-hover);
         }
+        @media (max-width: 640px) { .page-wrap { padding: 12px !important; } }
         .ac-row {
           display: grid;
           grid-template-columns: 80px 1fr 100px 130px 110px 80px;
@@ -309,7 +310,7 @@ export default function AccountsPage() {
         .ac-sort-btn {
           background: none; border: none; cursor: pointer; font: inherit; color: var(--text-muted);
           display: inline-flex; align-items: center; gap: 4px; padding: 0;
-          font-weight: 700; text-transform: uppercase; font-size: 10px;
+          font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 0.04em;
         }
         .ac-sort-btn:hover { color: var(--primary); }
         .ac-search {

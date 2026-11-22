@@ -763,7 +763,7 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
+    <div className="page-wrap" style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
         .pr-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
         .pr-title { font-size: 22px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 10px; }
@@ -778,9 +778,10 @@ export default function ProjectsPage() {
         .pr-table { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
         .pr-table-header {
           display: grid;
-          padding: 10px 16px;
-          border-bottom: 2px solid var(--border);
-          font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); align-items: center;
+          padding: 12px 16px;
+          background: var(--card-hover);
+          border-bottom: 1px solid var(--border);
+          font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); align-items: center;
         }
         .pr-table-row {
           display: grid;
@@ -791,13 +792,14 @@ export default function ProjectsPage() {
         .pr-icon-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 6px; color: var(--text-muted); display: inline-flex; }
         .pr-icon-btn:hover { background: var(--card-hover); color: var(--text); }
         .pr-icon-btn.danger:hover { background: #FEE2E2; color: #EF4444; }
-        .pr-empty { padding: 40px; textAlign: center; color: var(--text-muted); }
+        .pr-empty { padding: 40px; text-align: center; color: var(--text-muted); }
         .filter-row { margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .filter-select { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; background: var(--card); color: var(--text); }
+        .filter-select { height: 38px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--card); color: var(--text); cursor: pointer; }
+        @media (max-width: 640px) { .page-wrap { padding: 12px !important; } }
         .search-box { position: relative; flex: 1; min-width: 200px; }
         .search-input { height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 12px 0 36px; font-size: 13px; width: 100%; background: var(--card); color: var(--text); outline: none; }
         .search-input:focus { border-color: var(--primary); }
-        .sort-btn { background: none; border: none; cursor: pointer; font: inherit; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; padding: 0; font-weight: 700; text-transform: uppercase; font-size: 10px; }
+        .sort-btn { background: none; border: none; cursor: pointer; font: inherit; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; padding: 0; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
         .sort-btn:hover { color: var(--primary); }
         .pr-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
         .pr-modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; color: var(--text); }
@@ -811,14 +813,22 @@ export default function ProjectsPage() {
         .pr-flash { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
       `}</style>
 
-      <div className="pr-header">
+      <div className="oa-list-header">
         <div>
-          <div className="pr-title"><FolderKanban size={22} /> {tagMode ? labels.location_plural : labels.project_plural} &amp; {labels.activity_plural}</div>
-          <div className="pr-subtitle">
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0, display: "flex", alignItems: "center", gap: 10 }}><FolderKanban size={22} /> {tagMode ? labels.location_plural : labels.project_plural} &amp; {labels.activity_plural}</h1>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
             {tagMode
               ? `Manage your ${labels.location_plural.toLowerCase()} and ${labels.activity_plural.toLowerCase()}. They are optional tags: use them on invoices, bills and cash sales to report income and expenses by them.`
               : `Manage ${labels.project_plural.toLowerCase()}, ${labels.location_plural.toLowerCase()}, ${labels.activity_plural.toLowerCase()}, and ${labels.donor_plural.toLowerCase()} for budgeting and tracking`}
-          </div>
+          </p>
+        </div>
+        <div className="oa-list-actions">
+          {canEdit && (
+            <>
+              {!tagMode && <button className="oa-btn" onClick={() => { setImportType(activeTab === "projects" ? "project" : activeTab === "locations" ? "location" : activeTab === "activities" ? "activity" : "donor"); setImportErrors([]); setImportFile(null); setShowImportModal(true) }}><Upload size={16} /> Import</button>}
+              <button className="oa-btn oa-btn-primary" onClick={openNew}><Plus size={16} /> Add {getEntityLabelSingular()}</button>
+            </>
+          )}
         </div>
       </div>
 
@@ -846,14 +856,6 @@ export default function ProjectsPage() {
         <div className="search-box">
           <Search size={14} style={{ position: "absolute", left: 12, top: 10, color: "var(--text-muted)" }} />
           <input className="search-input" placeholder={`Search ${getEntityLabelPlural()?.toLowerCase()}...`} value={search} onChange={e => setSearch(e.target.value)} />
-        </div>
-        <div style={{ display: "flex", gap: 10, marginLeft: "auto" }}>
-          {canEdit && (
-            <>
-              <button className="pr-btn" onClick={openNew}><Plus size={16} /> Add {getEntityLabelSingular()}</button>
-              {!tagMode && <button className="pr-btn" onClick={() => { setImportType(activeTab === "projects" ? "project" : activeTab === "locations" ? "location" : activeTab === "activities" ? "activity" : "donor"); setImportErrors([]); setImportFile(null); setShowImportModal(true) }}><Upload size={16} /> Import</button>}
-            </>
-          )}
         </div>
       </div>
 
