@@ -18,6 +18,8 @@ import DocAmount from "@/components/DocAmount"
 
 type SortField = "invoice_no" | "date" | "supplier" | "total" | "status"
 type SortDir = "asc" | "desc"
+type DatePreset = "all" | "today" | "this_month" | "last_month" | "this_year" | "custom"
+const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
 function SkeletonRow() {
   return (
@@ -55,6 +57,11 @@ export default function BillsPage() {
   const [sortDir, setSortDir] = useState<SortDir>("desc")
   const [companyId, setCompanyId] = useState("")
   const [returnBill, setReturnBill] = useState<any | null>(null)
+  const [statusSel, setStatusSel] = useState<string>("all")
+  const [datePreset, setDatePreset] = useState<DatePreset>("all")
+  const [dateFrom, setDateFrom] = useState("")
+  const [dateTo, setDateTo] = useState("")
+  const todayISO = isoDate(new Date()) // local date
 
   const [supplierMap, setSupplierMap] = useState<Record<number, { name: string; phone: string }>>({})
 
@@ -104,13 +111,50 @@ export default function BillsPage() {
       })
   }, [role, canView, companyId, sortField, sortDir])
 
-  const filtered = search.trim()
-    ? bills.filter((bill) => {
-        const supp = supplierMap[bill.party_id]
-        const suppName = supp?.name || ""
-        return searchMatches(search, bill.invoice_no, suppName, (supp as any)?.code, (supp as any)?.phone)
-      })
-    : bills
+  // ---- Date range (all rows are already loaded, so this is done here) ----
+  const nowD = new Date()
+  const rangeFrom = datePreset === "today" ? todayISO
+    : datePreset === "this_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth(), 1))
+    : datePreset === "last_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth() - 1, 1))
+    : datePreset === "this_year" ? isoDate(new Date(nowD.getFullYear(), 0, 1))
+    : datePreset === "custom" ? dateFrom : ""
+  const rangeTo = datePreset === "today" ? todayISO
+    : datePreset === "this_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0))
+    : datePreset === "last_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth(), 0))
+    : datePreset === "this_year" ? isoDate(new Date(nowD.getFullYear(), 11, 31))
+    : datePreset === "custom" ? dateTo : ""
+  // Overdue = not fully paid, not returned, has a due date and the due date is before today
+  const isOverdue = (r: any) => !!r.due_date && String(r.due_date).slice(0, 10) < todayISO && r.status !== "Paid" && r.status !== "Returned"
+
+  // Search + date range first; the status counts are taken from this set
+  const searchDateFiltered = bills.filter((r: any) => {
+    if (search.trim()) {
+      const supp = supplierMap[r.party_id]
+      const suppName = supp?.name || ""
+      if (!searchMatches(search, r.invoice_no, suppName, (supp as any)?.code, (supp as any)?.phone)) return false
+    }
+    const d = String(r.date || "").slice(0, 10)
+    if (rangeFrom && d < rangeFrom) return false
+    if (rangeTo && d > rangeTo) return false
+    return true
+  })
+  const statusCounts: Record<string, number> = {}
+  searchDateFiltered.forEach((r: any) => { const s = r.status || "-"; statusCounts[s] = (statusCounts[s] || 0) + 1 })
+  const overdueCount = searchDateFiltered.filter(isOverdue).length
+  const STATUS_ORDER = ["Unpaid", "Partial", "Partially Paid", "Paid", "Returned"]
+  const statusOptions: string[] = Array.from(new Set<string>([
+    ...bills.map((r: any) => r.status).filter(Boolean),
+    ...(statusSel !== "all" && statusSel !== "__overdue" ? [statusSel] : []),
+  ])).filter(s => s !== "Overdue").sort((a, b) => {
+    const ia = STATUS_ORDER.indexOf(a), ib = STATUS_ORDER.indexOf(b)
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b)
+  })
+
+  const filtered = searchDateFiltered.filter((r: any) => {
+    if (statusSel === "__overdue") return isOverdue(r)
+    if (statusSel !== "all" && r.status !== statusSel) return false
+    return true
+  })
 
   const sortedFiltered = [...filtered].sort((a, b) => {
     let valA: any, valB: any
@@ -281,6 +325,13 @@ export default function BillsPage() {
           box-sizing: border-box;
         }
         .search-input:focus { border-color: var(--primary); }
+        .bill-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 16px; }
+        .bill-select, .bill-date { height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 13px; background: var(--card); color: var(--text); outline: none; box-sizing: border-box; }
+        .bill-select { min-width: 150px; cursor: pointer; }
+        .bill-select:focus, .bill-date:focus { border-color: var(--primary); }
+        .bill-clear { background: none; border: none; color: var(--primary); font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 4px; white-space: nowrap; }
+        .bill-clear:hover { text-decoration: underline; }
+        @media (max-width: 640px) { .bill-select, .bill-date { flex: 1 1 140px; } }
         .summary-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -355,9 +406,37 @@ export default function BillsPage() {
         <div className="summary-item"><div className="summary-label">Unpaid Amount</div><div className="summary-value" style={{ color: "#EF4444", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(unpaidAmount)}</div></div>
       </div>
 
-      <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
-        <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-        <input className="search-input" placeholder="Search by bill # or supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="bill-filters">
+        <div style={{ position: "relative", flex: "1 1 260px", maxWidth: 320 }}>
+          <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+          <input className="search-input" placeholder="Search by bill # or supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <select className="bill-select" value={datePreset} onChange={(e) => setDatePreset(e.target.value as DatePreset)} aria-label="Date range">
+          <option value="all">All time</option>
+          <option value="today">Today</option>
+          <option value="this_month">This month</option>
+          <option value="last_month">Last month</option>
+          <option value="this_year">This year</option>
+          <option value="custom">Custom range</option>
+        </select>
+        {datePreset === "custom" && (
+          <>
+            <input type="date" className="bill-date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
+            <input type="date" className="bill-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+          </>
+        )}
+        <select className="bill-select" value={statusSel} onChange={(e) => setStatusSel(e.target.value)} aria-label="Status">
+          <option value="all">All statuses ({searchDateFiltered.length})</option>
+          {statusOptions.map(s => (
+            <option key={s} value={s}>{s} ({statusCounts[s] || 0})</option>
+          ))}
+          <option value="__overdue">Overdue ({overdueCount})</option>
+        </select>
+        {(search || datePreset !== "all" || statusSel !== "all") && (
+          <button type="button" className="bill-clear" onClick={() => { setSearch(""); setStatusSel("all"); setDatePreset("all"); setDateFrom(""); setDateTo("") }}>
+            Clear filters
+          </button>
+        )}
       </div>
 
       <div className="card desktop-table">
@@ -387,7 +466,7 @@ export default function BillsPage() {
               ) : sortedFiltered.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
-                    No bills found.
+                    {(search || datePreset !== "all" || statusSel !== "all") ? "No bills match your filters." : "No bills found."}
                   </td>
                 </tr>
               ) : (
@@ -431,7 +510,7 @@ export default function BillsPage() {
             </div>
           ))
         ) : sortedFiltered.length === 0 ? (
-          <div className="list-card-empty">No bills found.</div>
+          <div className="list-card-empty">{(search || datePreset !== "all" || statusSel !== "all") ? "No bills match your filters." : "No bills found."}</div>
         ) : (
           sortedFiltered.map((bill: any) => {
             const party = supplierMap[bill.party_id]
