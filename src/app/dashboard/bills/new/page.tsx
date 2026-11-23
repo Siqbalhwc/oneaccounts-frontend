@@ -86,6 +86,8 @@ export default function NewBillPage() {
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
   const [saving, setSaving] = useState(false)
+  const postingRef = useRef(false)   // double-post guard: a post is in progress
+  const postedRef = useRef(false)    // double-post guard: this bill was already posted
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
   const [savedBillId, setSavedBillId] = useState<number | null>(null)
@@ -768,7 +770,14 @@ export default function NewBillPage() {
     supabase.rpc('get_bill_attachments', { p_company_id: companyId, p_bill_id: Number(editId) }).then(({ data }) => { if (data) setAttachments(data) })
   }, [editId, companyId])
 
+  // Double-post guard: ignores a second click while posting, and after a successful post until "Add Another Bill" is pressed.
   const handleSubmit = async () => {
+    if (postingRef.current || postedRef.current) return
+    postingRef.current = true
+    try { await submitBill() } finally { postingRef.current = false }
+  }
+
+  const submitBill = async () => {
     const dcError = dc.validate(items.some((i: any) => i.product_id))
     if (dcError) { setError(dcError); return }
     if (!supplierId) { setError("Please select a supplier"); return }
@@ -924,7 +933,9 @@ export default function NewBillPage() {
       setFlash(`✅ Bill saved successfully!`)
       loadSuppliers()
       setSaving(false)
+      postedRef.current = true
       setSavedBillId(newBillId)
+      setTimeout(() => { try { document.getElementById("bill-flash-bar")?.scrollIntoView({ behavior: "smooth", block: "start" }) } catch {} }, 150)
       const { data: savedRow } = await supabase.from("invoices").select("invoice_no").eq("id", newBillId).single()
       setSavedBillNo(savedRow?.invoice_no || "")
 
@@ -1185,7 +1196,7 @@ export default function NewBillPage() {
           <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>
         )}
         {flash && (
-          <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+          <div id="bill-flash-bar" style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <CheckCircle size={16} /> {flash}
           </div>
         )}
@@ -1413,9 +1424,9 @@ export default function NewBillPage() {
                   className="inv-btn inv-btn-primary"
                   style={{ justifyContent: "center", padding: 10, width: "100%" }}
                   onClick={handleSubmit}
-                  disabled={saving || budgetError !== ""}
+                  disabled={saving || budgetError !== "" || (!!savedBillId && !editId)}
                 >
-                  {saving ? "Posting..." : editId ? "💾 UPDATE Bill" : "💾 POST Bill"}
+                  {saving ? "Posting..." : (savedBillId && !editId) ? "✔ Saved" : editId ? "💾 UPDATE Bill" : "💾 POST Bill"}
                 </button>
                 <button
                   className="inv-btn"
@@ -1685,9 +1696,9 @@ export default function NewBillPage() {
             <button
               className="inv-btn post-btn"
               onClick={handleSubmit}
-              disabled={saving || budgetError !== ""}
+              disabled={saving || budgetError !== "" || (!!savedBillId && !editId)}
             >
-              {saving ? "Posting..." : "POST"}
+              {saving ? "Posting..." : (savedBillId && !editId) ? "✔ Saved" : "POST"}
             </button>
           </div>
         </div>

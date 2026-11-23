@@ -80,6 +80,8 @@ function NewInvoicePageContent() {
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
   const [saving, setSaving] = useState(false)
+  const postingRef = useRef(false)   // double-post guard: a post is in progress
+  const postedRef = useRef(false)    // double-post guard: this invoice was already posted
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
   const [productSearch, setProductSearch] = useState("")
@@ -556,7 +558,14 @@ function NewInvoicePageContent() {
     supabase.rpc('get_invoice_attachments', { p_company_id: companyId, p_invoice_id: Number(editId) }).then(({ data }) => { if (data) setAttachments(data) })
   }, [editId, companyId])
 
+  // Double-post guard: ignores a second click while posting, and after a successful post until "New Invoice" is pressed.
   const handleSubmit = async () => {
+    if (postingRef.current || postedRef.current) return
+    postingRef.current = true
+    try { await submitInvoice() } finally { postingRef.current = false }
+  }
+
+  const submitInvoice = async () => {
     if (!customerId) { setError("Please select a customer"); return }
     if (items.length === 0) { setError("Add at least one item"); return }
     if (items.some((i: any) => i.qty === "" || !Number(i.qty) || i.unit_price === "")) { setError("Enter Qty and Rate for every item"); return }
@@ -707,8 +716,10 @@ function NewInvoicePageContent() {
         const whtErr = await saveWht(Number(newInvoiceId))
         if (whtErr) whtWarn = " BUT the withholding tax was not saved (" + whtErr + "). Open this invoice with Edit to add it."
       }
+      postedRef.current = true
       setSavedInvoiceId(newInvoiceId || null)
       setFlash("Invoice saved successfully." + whtWarn)
+      setTimeout(() => { try { document.getElementById("inv-flash-bar")?.scrollIntoView({ behavior: "smooth", block: "start" }) } catch {} }, 150)
       setSaving(false)
     } catch (err: any) {
       setError(err.message || "Network error")
@@ -1041,9 +1052,10 @@ function NewInvoicePageContent() {
 
         {error && <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
         {flash && (
-          <div style={{ background: isDark ? "var(--card)" : "#ECFDF5", border: isDark ? "1px solid #065F46" : "1px solid #10B981", color: isDark ? "#6EE7B7" : "#065F46", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+          <div id="inv-flash-bar" style={{ background: isDark ? "var(--card)" : "#ECFDF5", border: isDark ? "1px solid #065F46" : "1px solid #10B981", color: isDark ? "#6EE7B7" : "#065F46", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <CheckCircle size={16} /> {flash}
             {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8, borderColor: isDark ? "#ECFDF5" : "#065F46", color: isDark ? "#ECFDF5" : "#065F46" }} onClick={() => router.push(`/dashboard/invoices/${savedInvoiceId}`)}><ExternalLink size={14} /> View Invoice</button>}
+            {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8 }} onClick={() => window.location.assign("/dashboard/invoices/new")}>+ New Invoice</button>}
           </div>
         )}
 
@@ -1178,8 +1190,8 @@ function NewInvoicePageContent() {
                 )}
               </div>
               <div className="inv-card">
-                <button className="inv-btn inv-btn-primary" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={saving || hasStockErrors}>
-                  {saving ? "Posting..." : editId ? "💾 UPDATE Invoice" : "💾 POST Invoice"}
+                <button className="inv-btn inv-btn-primary" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={saving || hasStockErrors || (!!savedInvoiceId && !editId)}>
+                  {saving ? "Posting..." : (savedInvoiceId && !editId) ? "✔ Saved" : editId ? "💾 UPDATE Invoice" : "💾 POST Invoice"}
                 </button>
                 <button className="inv-btn" style={{ justifyContent: "center", padding: 9, marginTop: 8, width: "100%" }} onClick={handleBeforeSavePdf}><Download size={14} /> PDF Preview</button>
                 {selectedCustomer && hasFeature("whatsapp_invoice") && <button className="inv-btn inv-btn-success" style={{ justifyContent: "center", padding: 9, marginTop: 8, width: "100%" }} onClick={handleWhatsAppWithPDF}><Send size={14} /> WhatsApp (PDF)</button>}
@@ -1372,8 +1384,8 @@ function NewInvoicePageContent() {
               {whtEst > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>WHT est. {fmtMoney(whtEst)}</div>}
               {hasStockErrors && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Stock issues</div>}
             </div>
-            <button className="inv-btn post-btn" onClick={handleSubmit} disabled={saving || hasStockErrors}>
-              {saving ? "Posting..." : "POST"}
+            <button className="inv-btn post-btn" onClick={handleSubmit} disabled={saving || hasStockErrors || (!!savedInvoiceId && !editId)}>
+              {saving ? "Posting..." : (savedInvoiceId && !editId) ? "✔ Saved" : "POST"}
             </button>
           </div>
         </div>
