@@ -26,6 +26,9 @@ const FEATURE_CODES = [
   "role_access",
   "multi_currency",
   "portal",
+  "hide_invoice_logo",
+  "show_ntn_strn",
+  "manual_invoice_no",
 ]
 
 interface PlanContextType {

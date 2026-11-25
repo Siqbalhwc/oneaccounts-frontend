@@ -58,6 +58,8 @@ export default function NewSupplierPage() {
   const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
   const [address, setAddress] = useState("")
+  const [ntn, setNtn] = useState("")
+  const [strn, setStrn] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
   // Multi-Currency (only visible when the feature is switched on)
@@ -123,6 +125,8 @@ export default function NewSupplierPage() {
           setPhoneNumber(ph)
           setEmail(supData.email || "")
           setAddress(supData.address || "")
+          setNtn(supData.ntn || "")
+          setStrn(supData.strn || "")
           setOpeningBalance(String(supData.opening_balance || 0))
           setPaymentTerms(supData.payment_terms || "Net 15")
           setCurrencyCode(supData.currency_code || "PKR")
@@ -236,6 +240,7 @@ export default function NewSupplierPage() {
       phone: fullPhone || null,
       email: email.trim() || null,
       address: address.trim() || null,
+      ...(hasFeature("show_ntn_strn") ? { ntn: ntn.trim() || null, strn: strn.trim() || null } : {}),
       opening_balance: isNaN(balance) ? 0 : balance,
       balance: isNaN(balance) ? 0 : balance,
       ...(isForeign && !isEdit ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
@@ -286,7 +291,7 @@ export default function NewSupplierPage() {
       setSupplierName("")
       setPhoneNumber("")
       setEmail("")
-      setAddress("")
+      setAddress(""); setNtn(""); setStrn("")
       setOpeningBalance("0")
       setPaymentTerms("Net 15")
       setDefaultProjectId(null)
@@ -426,6 +431,19 @@ export default function NewSupplierPage() {
               <label className="label">Address</label>
               <input className="input" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
+
+            {hasFeature("show_ntn_strn") && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 16 }}>
+                <div>
+                  <label className="label">NTN</label>
+                  <input className="input" value={ntn} maxLength={30} onChange={e => setNtn(e.target.value)} placeholder="NTN (optional)" />
+                </div>
+                <div>
+                  <label className="label">STRN</label>
+                  <input className="input" value={strn} maxLength={30} onChange={e => setStrn(e.target.value)} placeholder="STRN (optional)" />
+                </div>
+              </div>
+            )}
 
             <PartyCurrencyFields mc={mc} isEdit={Boolean(editId)} currencyCode={currencyCode} onCurrency={setCurrencyCode} rate={openingRate} onRate={setOpeningRate} amountFc={openingBalance} partyLabel="vendor" />
             <div className="inline-group" style={{ marginBottom: 16 }}>

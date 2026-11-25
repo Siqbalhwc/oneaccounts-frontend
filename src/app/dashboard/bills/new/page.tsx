@@ -9,6 +9,7 @@ import {
   RefreshCw, Paperclip, ChevronDown, FileText, Upload, Send,
 } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
@@ -83,6 +84,8 @@ export default function NewBillPage() {
   const [billDate, setBillDate] = useState(new Date().toISOString().split("T")[0])
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0])
   const [reference, setReference] = useState("")
+  const [manualNo, setManualNo] = useState("")
+  const invOpts = useInvoiceOptions()
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
   const [saving, setSaving] = useState(false)
@@ -240,7 +243,7 @@ export default function NewBillPage() {
     const targetId = cid || companyId
     if (!targetId) return
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code")
+      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
       .eq("company_id", targetId)
       .order("name")
       .then(r => { if (r.data) setSuppliers(r.data) })
@@ -421,7 +424,7 @@ export default function NewBillPage() {
     if (!companyId) return
     setRefreshingSuppliers(true)
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code")
+      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
       .eq("companyId", companyId)
       .order("name")
       .then(r => {
@@ -899,7 +902,7 @@ export default function NewBillPage() {
     }))
 
     try {
-      const { data, error: rpcError } = await supabase.rpc('create_bill_transaction', {
+      const { data, error: rpcError } = await supabase.rpc(invOpts.manualNo && manualNo.trim() ? 'create_bill_with_number' : 'create_bill_transaction', {
         p_company_id: companyId,
         p_party_id: supplierId,
         p_bill_date: billDate,
@@ -914,6 +917,7 @@ export default function NewBillPage() {
         p_business_type: businessType,
         p_tax_enabled: taxEnabled,
         ...dc.billPayload(),
+        ...(invOpts.manualNo && manualNo.trim() ? { p_bill_no: manualNo.trim() } : {}),
       })
 
       if (rpcError) {
@@ -963,6 +967,9 @@ export default function NewBillPage() {
       customerAddress: "",
       customerPhone: "",
       customerEmail: "",
+      showNtnStrn: invOpts.showNtnStrn,
+      customerNtn: selectedSupplier.ntn || null,
+      customerStrn: selectedSupplier.strn || null,
       items: items.map(i => ({
         description: i.description || "",
         qty: i.qty || 0,
@@ -1288,6 +1295,14 @@ export default function NewBillPage() {
                     <input className="inv-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Additional notes" />
                   </div>
                 </div>
+                {invOpts.manualNo && !editId && (
+                  <div className="inv-row" style={{ marginTop: 10 }}>
+                    <div>
+                      <label className="inv-label">Bill No (optional)</label>
+                      <input className="inv-input" value={manualNo} onChange={e => setManualNo(e.target.value)} placeholder="Leave blank for automatic number" maxLength={40} />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="inv-card">

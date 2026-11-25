@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   const companyId = (user?.app_metadata as any)?.company_id || '00000000-0000-0000-0000-000000000001'
 
   const {
-    code, name, phone, email, address, country_code, payment_terms, opening_balance,
+    code, name, phone, email, address, country_code, payment_terms, opening_balance, ntn, strn,
     default_project_id, default_location_id, default_activity_id,
     currency_code, opening_fc, opening_rate,
   } = await request.json()
@@ -85,6 +85,8 @@ export async function POST(request: NextRequest) {
       email,
       address,
       payment_terms,
+      ...(ntn !== undefined ? { ntn: ntn || null } : {}),
+      ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: balanceValue,
       balance: balanceValue,
       ...(isForeignSupplier ? { currency_code, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateValue : null } : {}),
@@ -186,7 +188,7 @@ export async function PUT(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const {
-    id, code, name, phone, email, address, country_code, payment_terms, opening_balance,
+    id, code, name, phone, email, address, country_code, payment_terms, opening_balance, ntn, strn,
     default_project_id, default_location_id, default_activity_id,
   } = await request.json()
 
@@ -218,6 +220,8 @@ export async function PUT(request: NextRequest) {
     .from('suppliers')
     .update({
       code, name, phone, email, address, payment_terms,
+      ...(ntn !== undefined ? { ntn: ntn || null } : {}),
+      ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: newOpeningBalance,
       default_project_id: default_project_id || null,
       default_location_id: default_location_id || null,

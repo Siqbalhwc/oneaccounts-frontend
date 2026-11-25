@@ -47,6 +47,21 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  // Optional NTN / STRN (never breaks the normal answer if the columns are missing)
+  let ntn = ''
+  let strn = ''
+  try {
+    const { data: t } = await adminSupabase.from('company_settings').select('ntn, strn').eq('company_id', companyId).maybeSingle()
+    ntn = (t as any)?.ntn || ''
+    strn = (t as any)?.strn || ''
+  } catch {}
+  if (!ntn) {
+    try {
+      const { data: tx } = await adminSupabase.from('company_tax_settings').select('tax_registration_no').eq('company_id', companyId).maybeSingle()
+      ntn = (tx as any)?.tax_registration_no || ''
+    } catch {}
+  }
+
   return NextResponse.json({
     name:          data?.business_name || '',
     address:       data?.address       || '',
@@ -55,5 +70,7 @@ export async function GET() {
     tagline:       data?.tagline       || '',
     logo_url:      data?.logo_url      || null,
     business_type: data?.business_type || '',
+    ntn,
+    strn,
   })
 }

@@ -64,6 +64,13 @@ export interface InvoicePDFData {
   companyTagline: string
   logoUrl?:       string | null
   businessType?:  string
+  // Optional invoice options (all off unless the company has them switched on)
+  hideLogo?:      boolean          // true = our logo, company name and address are not printed; top space is left for the company letterhead
+  showNtnStrn?:   boolean          // true = NTN / STRN lines are printed
+  companyNtn?:    string | null
+  companyStrn?:   string | null
+  customerNtn?:   string | null
+  customerStrn?:  string | null
 
   invoiceNo:  string
   date:       string
@@ -107,6 +114,14 @@ export interface InvoicePDFData {
   hideTerms?: boolean   // ← new: set true to suppress payment terms section
 }
 
+// "NTN: 1234567   STRN: 1234567890123" (empty text when both are blank)
+function taxText(ntn?: string | null, strn?: string | null): string {
+  const parts: string[] = []
+  if (ntn && String(ntn).trim()) parts.push("NTN: " + String(ntn).trim())
+  if (strn && String(strn).trim()) parts.push("STRN: " + String(strn).trim())
+  return parts.join("   ")
+}
+
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const cur = data.currency || "PKR"
   const pkr = (n: number) => cur + " " + fmtMoney(n)
@@ -121,26 +136,30 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   // ── LOGO & COMPANY INFO ─────────────────────────────────────────
   const LOGO_SIZE = 18
   const LOGO_X = ML
-  const LOGO_Y = 6
+  // When our logo is hidden, everything in the header moves down 30 mm so the company letterhead has room.
+  const LOGO_Y = data.hideLogo ? 6 + 30 : 6
   let logoData: string | null = null
-  if (data.logoUrl) logoData = await loadImage(data.logoUrl)
+  if (data.logoUrl && !data.hideLogo) logoData = await loadImage(data.logoUrl)
   if (logoData) doc.addImage(logoData, "PNG", LOGO_X, LOGO_Y, LOGO_SIZE, LOGO_SIZE)
 
   const textX = logoData ? LOGO_X + LOGO_SIZE + 4 : ML
   doc.setTextColor(...NAVY)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(13)
-  doc.text(data.companyName || "Your Company", textX, LOGO_Y + 7)
+  if (!data.hideLogo) doc.text(data.companyName || "Your Company", textX, LOGO_Y + 7)
 
   doc.setFont("helvetica", "normal")
   doc.setFontSize(8.5)
   doc.setTextColor(...MUTED)
-  doc.text(data.companyTagline || "", textX, LOGO_Y + 13)
+  if (!data.hideLogo) doc.text(data.companyTagline || "", textX, LOGO_Y + 13)
 
-  let infoY = LOGO_Y + 18
-  if (data.companyAddress) { doc.text(data.companyAddress, textX, infoY); infoY += 4 }
-  if (data.companyPhone)   { doc.text("Phone: " + data.companyPhone, textX, infoY); infoY += 4 }
-  if (data.companyEmail)   { doc.text("Email: " + data.companyEmail, textX, infoY) }
+  // When our logo is hidden the company text (name, tagline, address, phone, email) is hidden too: the letterhead carries it.
+  let infoY = data.hideLogo ? LOGO_Y + 7 : LOGO_Y + 18
+  if (data.companyAddress && !data.hideLogo) { doc.text(data.companyAddress, textX, infoY); infoY += 4 }
+  if (data.companyPhone && !data.hideLogo)   { doc.text("Phone: " + data.companyPhone, textX, infoY); infoY += 4 }
+  if (data.companyEmail && !data.hideLogo)   { doc.text("Email: " + data.companyEmail, textX, infoY); infoY += 4 }
+  const coTaxLine = data.showNtnStrn ? taxText(data.companyNtn, data.companyStrn) : ""
+  if (coTaxLine) { doc.text(coTaxLine, textX, infoY); infoY += 4 }
 
   // ── REPORT TITLE ─────────────────────────────────────────────────
   doc.setFont("helvetica", "bold")
@@ -159,7 +178,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.text(data.invoiceNo, PW - MR, metaY,     { align: "right" })
   doc.text(data.date,      PW - MR, metaY + 5, { align: "right" })
 
-  const HEADER_H = LOGO_Y + LOGO_SIZE + 4
+  const HEADER_H = Math.max(LOGO_Y + LOGO_SIZE + 4, coTaxLine ? infoY - 2 : 0)
   doc.setDrawColor(...BORDER)
   doc.setLineWidth(0.4)
   doc.line(ML, HEADER_H, PW - MR, HEADER_H)
@@ -212,6 +231,15 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setFontSize(9)
     doc.setTextColor(...MUTED)
     doc.text("- " + email, ML, Y)
+    Y += 4.5
+  }
+
+  const partyTaxLine = data.showNtnStrn ? taxText(data.customerNtn, data.customerStrn) : ""
+  if (partyTaxLine) {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(...MUTED)
+    doc.text("- " + partyTaxLine, ML, Y)
     Y += 4.5
   }
 

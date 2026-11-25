@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
   const companyId = user.app_metadata?.company_id || '00000000-0000-0000-0000-000000000001'
 
-  const { code, name, phone, email, address, country_code, payment_terms, opening_balance } = await request.json()
+  const { code, name, phone, email, address, country_code, payment_terms, opening_balance, ntn, strn } = await request.json()
 
   const phoneError = validatePhone(phone)
   if (phoneError) {
@@ -71,6 +71,8 @@ export async function POST(request: NextRequest) {
       address,
       country_code,
       payment_terms,
+      ...(ntn !== undefined ? { ntn: ntn || null } : {}),
+      ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: balanceValue,
       balance: balanceValue,
     })
@@ -207,7 +209,7 @@ export async function PUT(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id } = await request.json()
+  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id, ntn, strn } = await request.json()
 
   const phoneError = validatePhone(phone)
   if (phoneError) {
@@ -238,6 +240,8 @@ export async function PUT(request: NextRequest) {
     .update({
       code, name, phone, email, address, country_code,
       payment_terms,
+      ...(ntn !== undefined ? { ntn: ntn || null } : {}),
+      ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: newOpeningBalance,
       ...(default_location_id !== undefined ? { default_location_id } : {}),
       ...(default_activity_id !== undefined ? { default_activity_id } : {}),

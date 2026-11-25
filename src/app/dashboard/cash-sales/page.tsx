@@ -9,6 +9,7 @@ import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/cashSaleSlipPDF"
 import { useCompany } from "@/contexts/CompanyContext"
 import ActionSlots from "@/components/ActionSlots"
@@ -89,6 +90,7 @@ export default function CashSalesListPage() {
   const [customerMap, setCustomerMap] = useState<Record<number, { name: string; phone: string }>>({})
 
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
 
   // Company: use the one provided by the dashboard; fall back to the login token.
   useEffect(() => {
@@ -279,6 +281,10 @@ export default function CashSalesListPage() {
         companyEmail: "",
         companyTagline: companyTagline || "",
         logoUrl,
+        hideLogo: invOpts.hideLogo,
+        showNtnStrn: invOpts.showNtnStrn,
+        companyNtn: invOpts.companyNtn,
+        companyStrn: invOpts.companyStrn,
         businessType: "",
         invoiceNo: sale.sale_no,
         date: sale.date,

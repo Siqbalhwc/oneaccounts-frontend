@@ -10,6 +10,7 @@ import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Printer, Send, Pencil, Undo2, Wallet, Receipt } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/cashSaleSlipPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
@@ -68,6 +69,7 @@ export default function CashSaleDetailPage() {
 
   const { hasFeature } = usePlan()
   const { companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
 
   const [sale, setSale] = useState<CashSale | null>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
@@ -124,7 +126,7 @@ export default function CashSaleDetailPage() {
         if (cs.party_id) {
           const { data: cust } = await supabase
             .from("customers")
-            .select("name, code, phone, country_code, address, email")
+            .select("name, code, phone, country_code, address, email, ntn, strn")
             .eq("id", cs.party_id)
             .single()
           cs.customer = cust || undefined
@@ -238,6 +240,10 @@ export default function CashSaleDetailPage() {
       companyEmail: "",
       companyTagline: companyTagline || "",
       logoUrl,
+      hideLogo: invOpts.hideLogo,
+      showNtnStrn: invOpts.showNtnStrn,
+      companyNtn: invOpts.companyNtn,
+      companyStrn: invOpts.companyStrn,
       businessType: "",
 
       invoiceNo: sale.sale_no,
@@ -247,7 +253,7 @@ export default function CashSaleDetailPage() {
       customerName: customer?.name || "Walk‑in Customer",
       customerAddress: customer?.address || "",
       customerPhone: customer?.phone || "",
-      customerEmail: customer?.email || "",
+      customerEmail: customer?.email || "", customerNtn: (customer as any)?.ntn || null, customerStrn: (customer as any)?.strn || null,
 
       paymentTerms: null,
       notes: sale.notes || null,

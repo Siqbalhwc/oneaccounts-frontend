@@ -10,6 +10,7 @@ import {
   Image as ImageIcon, RefreshCw, ExternalLink, Paperclip, ChevronDown, FileText, Upload,
 } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { SHARE_FEATURE, getShareUrl } from "@/lib/shareLinkClient"
@@ -77,6 +78,8 @@ function NewInvoicePageContent() {
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0])
   const [dueDate, setDueDate] = useState("")
   const [reference, setReference] = useState("")
+  const [manualNo, setManualNo] = useState("")
+  const invOpts = useInvoiceOptions()
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
   const [saving, setSaving] = useState(false)
@@ -132,7 +135,7 @@ function NewInvoicePageContent() {
         .then(r => r.data && setActivities(r.data))
 
       supabase.from("customers")
-        .select("id,code,name,phone,balance,country_code,payment_terms,currency_code")
+        .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn")
         .eq("company_id", cid)
         .order("name")
         .then(r => { if (r.data) setCustomers(r.data) })
@@ -284,7 +287,7 @@ function NewInvoicePageContent() {
     if (!companyId) return
     setRefreshingCustomers(true)
     supabase.from("customers")
-      .select("id,code,name,phone,balance,country_code,payment_terms,currency_code")
+      .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn")
       .eq("company_id", companyId)
       .order("name")
       .then(r => {
@@ -678,7 +681,7 @@ function NewInvoicePageContent() {
         tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
         tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
       }))
-      const { data, error: rpcError } = await supabase.rpc('create_invoice_transaction', {
+      const { data, error: rpcError } = await supabase.rpc(invOpts.manualNo && manualNo.trim() ? 'create_invoice_with_number' : 'create_invoice_transaction', {
         p_company_id: companyId,
         p_party_id: customerId,
         p_invoice_date: invoiceDate,
@@ -692,6 +695,7 @@ function NewInvoicePageContent() {
         p_automation_allowed: automationAllowed,
         p_business_type: businessType,
         ...dc.payload(),
+        ...(invOpts.manualNo && manualNo.trim() ? { p_invoice_no: manualNo.trim() } : {}),
       })
       if (rpcError) {
         setError(rpcError.message || "Failed to save invoice")
@@ -778,7 +782,7 @@ function NewInvoicePageContent() {
       companyPhone: company?.phone || "",
       companyEmail: company?.email || "",
       companyTagline: company?.tagline || "",
-      logoUrl: company?.logo_url || null,
+      logoUrl: company?.logo_url || null, hideLogo: invOpts.hideLogo, showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
       businessType: company?.business_type || "",
       invoiceNo: "PREVIEW",
       date: invoiceDate,
@@ -786,7 +790,7 @@ function NewInvoicePageContent() {
       customerName: customerDisplayName,
       customerPhone: selectedCustomer.phone || "",
       customerAddress: selectedCustomer.address || "",
-      customerEmail: selectedCustomer.email || "",
+      customerEmail: selectedCustomer.email || "", customerNtn: selectedCustomer.ntn || null, customerStrn: selectedCustomer.strn || null,
       paymentTerms: selectedCustomer.payment_terms || null,
       items: items.map(i => ({
         description: i.description || "",
@@ -869,7 +873,7 @@ function NewInvoicePageContent() {
       companyPhone: company?.phone || "",
       companyEmail: company?.email || "",
       companyTagline: company?.tagline || "",
-      logoUrl: company?.logo_url || null,
+      logoUrl: company?.logo_url || null, hideLogo: invOpts.hideLogo, showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
       businessType: company?.business_type || "",
       invoiceNo: "PREVIEW",
       date: invoiceDate,
@@ -877,7 +881,7 @@ function NewInvoicePageContent() {
       customerName: selectedCustomer.name || "Customer",
       customerPhone: selectedCustomer.phone || "",
       customerAddress: selectedCustomer.address || "",
-      customerEmail: selectedCustomer.email || "",
+      customerEmail: selectedCustomer.email || "", customerNtn: selectedCustomer.ntn || null, customerStrn: selectedCustomer.strn || null,
       paymentTerms: selectedCustomer.payment_terms || null,
       items: items.map(i => ({
         description: i.description || "",
@@ -1091,6 +1095,11 @@ function NewInvoicePageContent() {
                   <div><label className="inv-label">Reference</label><input className="inv-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Customer PO #" /></div>
                   <div><label className="inv-label">Notes</label><input className="inv-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Additional notes" /></div>
                 </div>
+                {invOpts.manualNo && !editId && (
+                  <div className="inv-row" style={{ marginTop: 10 }}>
+                    <div><label className="inv-label">Invoice No (optional)</label><input className="inv-input" value={manualNo} onChange={e => setManualNo(e.target.value)} placeholder="Leave blank for automatic number" maxLength={40} /></div>
+                  </div>
+                )}
               </div>
 
               <div className="inv-card">

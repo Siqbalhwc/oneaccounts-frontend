@@ -8,6 +8,7 @@ import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Printer, Send, Paperclip, FileText, Pencil, Undo2, Wallet, Link2Off } from "lucide-react"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -83,6 +84,7 @@ export default function InvoiceDetailPage() {
   const { hasFeature } = usePlan()
   const taxEnabled = hasFeature("tax_management")
   const { companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
 
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
@@ -122,7 +124,7 @@ export default function InvoiceDetailPage() {
         if (inv.party_id) {
           const { data: cust } = await supabase
             .from("customers")
-            .select("name, code, phone, country_code, address, email, payment_terms")
+            .select("name, code, phone, country_code, address, email, payment_terms, ntn, strn")
             .eq("id", inv.party_id)
             .single()
           inv.customer = cust || undefined
@@ -210,10 +212,10 @@ export default function InvoiceDetailPage() {
     const subTotal = invoice.items?.reduce((s, i) => s + i.total, 0) || 0
     const pdfData = {
       companyName: companyName || "", companyAddress: "", companyPhone: "", companyEmail: "",
-      companyTagline: companyTagline || "", logoUrl, businessType: "",
+      companyTagline: companyTagline || "", logoUrl, businessType: "", hideLogo: invOpts.hideLogo, showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
       invoiceNo: invoice.invoice_no, date: invoice.date, dueDate: invoice.due_date,
       customerName: customer?.name || "Unknown", customerAddress: customer?.address || "",
-      customerPhone: customer?.phone || "", customerEmail: customer?.email || "",
+      customerPhone: customer?.phone || "", customerEmail: customer?.email || "", customerNtn: (customer as any)?.ntn || null, customerStrn: (customer as any)?.strn || null,
       paymentTerms: customer?.payment_terms || null, createdBy: invoice.created_by || "—", status: invoice.status,
       items: (invoice.items || []).map(item => ({
         description: item.description || "", qty: item.qty || 0, unit_price: item.unit_price || 0,

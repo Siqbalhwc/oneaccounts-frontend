@@ -37,6 +37,8 @@ export default function CompanySettingsPage() {
     logo_url: "",
   })
   const [companyId, setCompanyId] = useState("")
+  const [coNtn, setCoNtn] = useState("")
+  const [coStrn, setCoStrn] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState("")
@@ -74,6 +76,8 @@ export default function CompanySettingsPage() {
           logo_url: data.logo_url || "",
         })
         if (data.logo_url) setLogoPreview(data.logo_url)
+        setCoNtn((data as any).ntn || "")
+        setCoStrn((data as any).strn || "")
 
         // ✅ Load fiscal year start month
         if (data.fiscal_year_start_month) {
@@ -174,6 +178,7 @@ export default function CompanySettingsPage() {
           phone: settings.phone,
           email: settings.email,
           logo_url: newLogoUrl,
+          ...(hasFeature("show_ntn_strn") ? { ntn: coNtn.trim() || null, strn: coStrn.trim() || null } : {}),
           fiscal_year_start_month: fiscalStartMonth,   // ✅ NEW
           updated_at: new Date().toISOString(),
         },
@@ -273,6 +278,18 @@ export default function CompanySettingsPage() {
               style={{ resize: "vertical" }}
             />
           </div>
+          {hasFeature("show_ntn_strn") && (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 20 }}>
+              <div>
+                <label className="inv-label">NTN</label>
+                <input className="inv-input" value={coNtn} maxLength={30} placeholder="National Tax Number" onChange={e => setCoNtn(e.target.value)} />
+              </div>
+              <div>
+                <label className="inv-label">STRN</label>
+                <input className="inv-input" value={coStrn} maxLength={30} placeholder="Sales Tax Registration No" onChange={e => setCoStrn(e.target.value)} />
+              </div>
+            </div>
+          )}
 
           {showTagNames && (
             <div style={{ marginBottom: 20, padding: 14, border: "1px solid var(--border)", borderRadius: 10 }}>
