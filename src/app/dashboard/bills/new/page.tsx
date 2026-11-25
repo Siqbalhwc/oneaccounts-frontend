@@ -85,6 +85,7 @@ export default function NewBillPage() {
   const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0])
   const [reference, setReference] = useState("")
   const [manualNo, setManualNo] = useState("")
+  const [origNo, setOrigNo] = useState("")   // the number the document has now (edit mode)
   const invOpts = useInvoiceOptions()
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
@@ -319,6 +320,8 @@ export default function NewBillPage() {
         setDueDate(bill.due_date)
         setReference(bill.reference || "")
         setNotes(bill.notes || "")
+        setOrigNo(bill.invoice_no || "")
+        setManualNo(bill.invoice_no || "")
         setPoId(bill.po_id || null)
         dc.loadStored(bill)
 
@@ -847,6 +850,10 @@ export default function NewBillPage() {
         })
         if (rpcError) { setError(rpcError.message || "Failed to update bill"); setSaving(false); return }
         if (!data || !data.success) { setError(data?.error || "Failed to update bill"); setSaving(false); return }
+        if (invOpts.manualNo && manualNo.trim() && manualNo.trim() !== origNo) {
+          const { error: renErr } = await supabase.rpc('rename_document_no', { p_company_id: companyId, p_invoice_id: Number(editId), p_new_no: manualNo.trim() })
+          if (renErr) { setError("Bill was updated, but the number could not be changed: " + renErr.message); setSaving(false); return }
+        }
         setFlash("Bill updated successfully.")
         loadSuppliers()
         setSaving(false)
@@ -1295,11 +1302,11 @@ export default function NewBillPage() {
                     <input className="inv-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Additional notes" />
                   </div>
                 </div>
-                {invOpts.manualNo && !editId && (
+                {invOpts.manualNo && (
                   <div className="inv-row" style={{ marginTop: 10 }}>
                     <div>
-                      <label className="inv-label">Bill No (optional)</label>
-                      <input className="inv-input" value={manualNo} onChange={e => setManualNo(e.target.value)} placeholder="Leave blank for automatic number" maxLength={40} />
+                      <label className="inv-label">{editId ? "Bill No" : "Bill No (optional)"}</label>
+                      <input className="inv-input" value={manualNo} onChange={e => setManualNo(e.target.value)} placeholder={editId ? "Bill number" : "Leave blank for automatic number"} maxLength={40} />
                     </div>
                   </div>
                 )}
