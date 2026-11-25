@@ -207,6 +207,13 @@ function GroupTable({ data, groupBy }: { data: any; groupBy: string }) {
         </tr>
         {!data.filtered && (
           <>
+            {Number(data.unallocatedDiscounts || 0) !== 0 && (
+              <tr>
+                <td style={tdLabel}>Less: Cash Sale Discounts</td>
+                <td style={tdVal}></td><td style={tdVal}></td>
+                <td style={tdVal}>{fmt(data.unallocatedDiscounts)}</td>
+              </tr>
+            )}
             <tr>
               <td style={tdLabel}>Less: Administrative &amp; Selling Expenses (Unallocated)</td>
               <td style={tdVal}></td><td style={tdVal}></td>

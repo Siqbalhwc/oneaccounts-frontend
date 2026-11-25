@@ -166,24 +166,15 @@ export default function StockRegisterPage() {
       }
 
       const productIds = data.map((p: any) => p.id)
-      const { data: moves } = await supabase
-        .from("stock_moves")
-        .select("product_id, qty")
-        .in("product_id", productIds)
-        .eq("company_id", companyId)
+      // Totals are summed inside the database (no 1000-row limit, no big downloads)
+      const { data: stockRows } = await supabase.rpc("get_product_stock_summary", { p_product_ids: productIds })
 
       const inflowMap: Record<number, number> = {}
       const outflowMap: Record<number, number> = {}
-      if (moves) {
-        moves.forEach((m: any) => {
-          const qty = m.qty || 0
-          if (qty > 0) {
-            inflowMap[m.product_id] = (inflowMap[m.product_id] || 0) + qty
-          } else {
-            outflowMap[m.product_id] = (outflowMap[m.product_id] || 0) + Math.abs(qty)
-          }
-        })
-      }
+      ;((stockRows as any[]) || []).forEach((m: any) => {
+        inflowMap[m.product_id] = Number(m.inflow) || 0
+        outflowMap[m.product_id] = Number(m.outflow) || 0
+      })
 
       const enriched = data.map((p: any) => {
         const inflow = inflowMap[p.id] || 0
@@ -211,45 +202,9 @@ export default function StockRegisterPage() {
   // search/category/page filters so it always reflects the true company total.
   const fetchAllProductsValue = () => {
     if (!companyId) return
-    supabase
-      .from("products")
-      .select("id, opening_qty, cost_price")
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
-      .then(async ({ data: allProducts }) => {
-        if (!allProducts || allProducts.length === 0) {
-          setAllProductsValue(0)
-          return
-        }
-        const allIds = allProducts.map((p: any) => p.id)
-        // Supabase returns at most 1000 rows per request, so read in pages.
-        const allMoves: any[] = []
-        for (let from = 0; ; from += 1000) {
-          const { data: page, error: pageErr } = await supabase
-            .from("stock_moves")
-            .select("product_id, qty")
-            .in("product_id", allIds)
-            .eq("company_id", companyId)
-            .order("id", { ascending: true })
-            .range(from, from + 999)
-          if (pageErr || !page || page.length === 0) break
-          allMoves.push(...page)
-          if (page.length < 1000) break
-        }
-
-        const moveSums: Record<number, number> = {}
-        if (allMoves) {
-          allMoves.forEach((m: any) => {
-            moveSums[m.product_id] = (moveSums[m.product_id] || 0) + Number(m.qty || 0)
-          })
-        }
-
-        const value = allProducts.reduce((sum: number, p: any) => {
-          const qtyOnHand = Number(p.opening_qty || 0) + (moveSums[p.id] || 0)
-          return sum + qtyOnHand * Number(p.cost_price || 0)
-        }, 0)
-        setAllProductsValue(value)
-      })
+    supabase.rpc("get_stock_value").then(({ data, error }) => {
+      if (!error) setAllProductsValue(Number(data) || 0)
+    })
   }
 
   useEffect(() => { fetchAllProductsValue() }, [companyId])

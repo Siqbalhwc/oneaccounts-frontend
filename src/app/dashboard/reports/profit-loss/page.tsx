@@ -217,10 +217,7 @@ export default function ProfitLossPage() {
         return
       }
 
-      const { data: lines, error } = await supabase
-        .from("journal_lines")
-        .select("account_id, debit, credit, project_id, journal_entries!inner(date)")
-        .in("account_id", allRelIds)
+      const { data: lines, error } = await supabase.rpc("get_pl_compare_by_project", { p_start: startDate, p_end: endDate })
 
       if (error) { setCompareRows([]); setCompareLoading(false); return }
 
@@ -228,13 +225,8 @@ export default function ProfitLossPage() {
       const accountProject: Record<number, Record<string, number>> = {}
 
       if (lines) {
-        const filtered = lines.filter((l: any) => {
-          const d = l.journal_entries?.date
-          return d && d >= startDate && d <= endDate
-        })
-
-        filtered.forEach((l: any) => {
-          const net = (l.credit || 0) - (l.debit || 0)
+        ;(lines as any[]).forEach((l: any) => {
+          const net = Number(l.net) || 0
           accountTotals[l.account_id] = (accountTotals[l.account_id] || 0) + net
           if (!accountProject[l.account_id]) accountProject[l.account_id] = {}
           const pid = l.project_id || "unallocated"
