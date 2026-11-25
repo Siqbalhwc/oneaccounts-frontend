@@ -1,6 +1,6 @@
 ﻿"use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -15,6 +15,8 @@ import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { docAmountText } from "@/lib/fcView"
 import DocAmount from "@/components/DocAmount"
+import ListPager from "@/components/ListPager"
+import { useDocList } from "@/hooks/useDocList"
 
 type SortField = "invoice_no" | "date" | "supplier" | "total" | "status"
 type SortDir = "asc" | "desc"
@@ -50,68 +52,16 @@ export default function BillsPage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
-  const [bills, setBills] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [returnBill, setReturnBill] = useState<any | null>(null)
   const [search, setSearch] = useState("")
   const [sortField, setSortField] = useState<SortField>("date")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
-  const [companyId, setCompanyId] = useState("")
-  const [returnBill, setReturnBill] = useState<any | null>(null)
   const [statusSel, setStatusSel] = useState<string>("all")
   const [datePreset, setDatePreset] = useState<DatePreset>("all")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
-  const todayISO = isoDate(new Date()) // local date
 
-  const [supplierMap, setSupplierMap] = useState<Record<number, { name: string; phone: string }>>({})
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      const cid = (user?.app_metadata as any)?.company_id
-      if (cid) setCompanyId(cid)
-    })
-  }, [])
-
-  useEffect(() => {
-    if (!companyId) return
-    supabase
-      .from("suppliers")
-      .select("id, name, phone")
-      .eq("company_id", companyId)
-      .then(({ data }) => {
-        if (data) {
-          const map: Record<number, { name: string; phone: string }> = {}
-          data.forEach((s: any) => {
-            map[s.id] = { name: s.name || "", phone: s.phone || "" }
-          })
-          setSupplierMap(map)
-        }
-      })
-  }, [companyId])
-
-  useEffect(() => {
-    if (!role) return
-    if (!canView) {
-      setLoading(false)
-      return
-    }
-    if (!companyId) return
-
-    setLoading(true)
-    supabase
-      .from("invoices")
-      .select("*")
-      .eq("company_id", companyId)
-      .eq("type", "purchase")
-      .is("deleted_at", null)
-      .order(sortField === "supplier" ? "party_id" : sortField, { ascending: sortDir === "asc" })
-      .then(({ data }) => {
-        setBills(data || [])
-        setLoading(false)
-      })
-  }, [role, canView, companyId, sortField, sortDir])
-
-  // ---- Date range (all rows are already loaded, so this is done here) ----
+  const todayISO = isoDate(new Date()) // local date (UTC would be a day behind early morning in Pakistan)
   const nowD = new Date()
   const rangeFrom = datePreset === "today" ? todayISO
     : datePreset === "this_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth(), 1))
@@ -123,63 +73,41 @@ export default function BillsPage() {
     : datePreset === "last_month" ? isoDate(new Date(nowD.getFullYear(), nowD.getMonth(), 0))
     : datePreset === "this_year" ? isoDate(new Date(nowD.getFullYear(), 11, 31))
     : datePreset === "custom" ? dateTo : ""
-  // Overdue = not fully paid, not returned, has a due date and the due date is before today
-  const isOverdue = (r: any) => !!r.due_date && String(r.due_date).slice(0, 10) < todayISO && r.status !== "Paid" && r.status !== "Returned"
 
-  // Search + date range first; the status counts are taken from this set
-  const searchDateFiltered = bills.filter((r: any) => {
-    if (search.trim()) {
-      const supp = supplierMap[r.party_id]
-      const suppName = supp?.name || ""
-      if (!searchMatches(search, r.invoice_no, suppName, (supp as any)?.code, (supp as any)?.phone)) return false
-    }
-    const d = String(r.date || "").slice(0, 10)
-    if (rangeFrom && d < rangeFrom) return false
-    if (rangeTo && d > rangeTo) return false
-    return true
+  // One page at a time - search, dates, status, sorting and paging all run in the database
+  const list = useDocList({
+    supabase, docType: "purchase", enabled: !!role && canView,
+    search, from: rangeFrom, to: rangeTo, status: statusSel, today: todayISO,
+    sort: sortField === "supplier" ? "party" : sortField, dir: sortDir,
   })
-  const statusCounts: Record<string, number> = {}
-  searchDateFiltered.forEach((r: any) => { const s = r.status || "-"; statusCounts[s] = (statusCounts[s] || 0) + 1 })
-  const overdueCount = searchDateFiltered.filter(isOverdue).length
+  const bills = list.rows
+  const loading = list.loading
+  // Name / phone of the parties on the current page (used by the rows and the WhatsApp buttons)
+  const supplierMap = useMemo(() => {
+    const m: Record<number, { name: string; phone: string; code?: string }> = {}
+    bills.forEach((r: any) => { m[r.party_id] = { name: r.party_name || "", phone: r.party_phone || "", code: r.party_code || "" } })
+    return m
+  }, [bills])
+
+  const summary = list.summary
+  const statusCounts: Record<string, number> = summary?.status_counts || {}
+  const overdueCount = summary?.overdue_count ?? 0
+  const baseCount = summary?.base_count ?? 0
   const STATUS_ORDER = ["Unpaid", "Partial", "Partially Paid", "Paid", "Returned"]
   const statusOptions: string[] = Array.from(new Set<string>([
-    ...bills.map((r: any) => r.status).filter(Boolean),
+    ...Object.keys(statusCounts).filter(s => s !== "-"),
     ...(statusSel !== "all" && statusSel !== "__overdue" ? [statusSel] : []),
   ])).filter(s => s !== "Overdue").sort((a, b) => {
     const ia = STATUS_ORDER.indexOf(a), ib = STATUS_ORDER.indexOf(b)
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b)
   })
 
-  const filtered = searchDateFiltered.filter((r: any) => {
-    if (statusSel === "__overdue") return isOverdue(r)
-    if (statusSel !== "all" && r.status !== statusSel) return false
-    return true
-  })
+  const sortedFiltered = bills
+  const totalBills = list.total
+  const totalAmount = summary?.sum_total ?? 0
+  const unpaidCount = summary?.unpaid_count ?? 0
+  const unpaidAmount = summary?.unpaid_amount ?? 0
 
-  const sortedFiltered = [...filtered].sort((a, b) => {
-    let valA: any, valB: any
-    if (sortField === "supplier") {
-      valA = (supplierMap[a.party_id]?.name || "").toLowerCase()
-      valB = (supplierMap[b.party_id]?.name || "").toLowerCase()
-    } else if (sortField === "total") {
-      valA = Number(a.total) || 0
-      valB = Number(b.total) || 0
-    } else if (sortField === "status") {
-      valA = (a.status || "").toLowerCase()
-      valB = (b.status || "").toLowerCase()
-    } else {
-      valA = (a[sortField] || "").toString().toLowerCase()
-      valB = (b[sortField] || "").toString().toLowerCase()
-    }
-    if (valA < valB) return sortDir === "asc" ? -1 : 1
-    if (valA > valB) return sortDir === "asc" ? 1 : -1
-    return 0
-  })
-
-  const totalBills = sortedFiltered.length
-  const totalAmount = sortedFiltered.reduce((s, b) => s + (b.total || 0), 0)
-  const unpaidCount = sortedFiltered.filter(b => b.status === "Unpaid").length
-  const unpaidAmount = sortedFiltered.filter(b => b.status === "Unpaid").reduce((s, b) => s + (b.total || 0), 0)
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -426,7 +354,7 @@ export default function BillsPage() {
           </>
         )}
         <select className="bill-select" value={statusSel} onChange={(e) => setStatusSel(e.target.value)} aria-label="Status">
-          <option value="all">All statuses ({searchDateFiltered.length})</option>
+          <option value="all">All statuses ({baseCount})</option>
           {statusOptions.map(s => (
             <option key={s} value={s}>{s} ({statusCounts[s] || 0})</option>
           ))}
@@ -536,6 +464,9 @@ export default function BillsPage() {
           })
         )}
       </div>
+      <ListPager page={list.page} pageSize={list.pageSize} total={list.total} fetching={list.fetching}
+        onPage={list.setPage} onPageSize={list.setPageSize} />
+      {list.error && <div style={{ marginTop: 10, color: "#EF4444", fontSize: 13 }}>{list.error}</div>}
       {returnBill && (
         <PurchaseReturnModal
           bill={{ id: returnBill.id, invoice_no: returnBill.invoice_no, date: returnBill.date, total: returnBill.total, company_id: returnBill.company_id }}
