@@ -1,6 +1,6 @@
 ﻿"use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -16,6 +16,8 @@ import ActionSlots from "@/components/ActionSlots"
 import CashSaleReturnModal from "@/components/CashSaleReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import ListPager from "@/components/ListPager"
+import { useServerList } from "@/hooks/useServerList"
 
 type SortField = "sale_no" | "date" | "customer" | "total"
 type SortDir = "asc" | "desc"
@@ -73,9 +75,7 @@ export default function CashSalesListPage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
-  const [sales, setSales] = useState<any[]>([])
   const [returnSale, setReturnSale] = useState<any | null>(null)
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [sortField, setSortField] = useState<SortField>("date")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
@@ -84,10 +84,8 @@ export default function CashSalesListPage() {
   const [datePreset, setDatePreset] = useState<DatePreset>("all")
   const [dateFrom, setDateFrom] = useState("")
   const [dateTo, setDateTo] = useState("")
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [todayStats, setTodayStats] = useState<{ count: number; amount: number }>({ count: 0, amount: 0 })
 
-  const [customerMap, setCustomerMap] = useState<Record<number, { name: string; phone: string }>>({})
 
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const invOpts = useInvoiceOptions()
@@ -101,23 +99,7 @@ export default function CashSalesListPage() {
     })
   }, [ctxCompanyId])
 
-  useEffect(() => {
-    if (!companyId) return
-    supabase
-      .from("customers")
-      .select("id, name, phone")
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
-      .then(({ data }) => {
-        if (data) {
-          const map: Record<number, { name: string; phone: string }> = {}
-          data.forEach((c: any) => { map[c.id] = { name: c.name || "", phone: c.phone || "" } })
-          setCustomerMap(map)
-        }
-      })
-  }, [companyId])
-
-  // Date range sent to the database (so large histories are not downloaded needlessly)
+  // Date range sent to the database
   const todayISO = isoDate(new Date())
   const getRange = (): { from: string; to: string } => {
     const now = new Date()
@@ -133,25 +115,22 @@ export default function CashSalesListPage() {
   }
   const range = getRange()
 
-  useEffect(() => {
-    if (!role) return
-    if (!canView) { setLoading(false); return }
-    if (!companyId) return
-
-    setLoading(true)
-    let q = supabase
-      .from("cash_sales")
-      .select("*")
-      .eq("company_id", companyId)
-    if (range.from) q = q.gte("date", range.from)
-    if (range.to) q = q.lte("date", range.to)
-    q
-      .order(sortField === "customer" ? "party_id" : sortField, { ascending: sortDir === "asc" })
-      .then(({ data }) => {
-        setSales(data || [])
-        setLoading(false)
-      })
-  }, [role, canView, companyId, sortField, sortDir, datePreset, dateFrom, dateTo])
+  // One page at a time - search, dates, status, sorting and paging all run in the database
+  const list = useServerList({
+    supabase, enabled: !!role && canView,
+    pageFn: "get_cash_sale_page", summaryFn: "get_cash_sale_summary",
+    filters: { p_from: range.from || null, p_to: range.to || null, p_key: statusFilter === "all" ? null : statusFilter },
+    search,
+    sort: sortField === "customer" ? "party" : sortField, dir: sortDir,
+  })
+  const sales = list.rows
+  const loading = list.loading
+  // Name / phone of the customers on the current page (rows, WhatsApp and PDF use it)
+  const customerMap = useMemo(() => {
+    const m: Record<number, { name: string; phone: string; code?: string }> = {}
+    sales.forEach((s: any) => { m[s.party_id] = { name: s.party_name || "", phone: s.party_phone || "", code: s.party_code || "" } })
+    return m
+  }, [sales])
 
   // "Today" card is independent of the filters above
   useEffect(() => {
@@ -170,44 +149,13 @@ export default function CashSalesListPage() {
       })
   }, [role, canView, companyId, sales])
 
-  // Reset "show more" whenever the view changes
-  useEffect(() => { setVisibleCount(PAGE_SIZE) }, [search, statusFilter, datePreset, dateFrom, dateTo, sortField, sortDir])
-
-  // Search + date are applied first; status chips then narrow the result (chip counts use the pre-status set)
-  const searched = sales.filter((s) => {
-    if (!search.trim()) return true
-    const cust = customerMap[s.party_id]
-    return searchMatches(search, s.sale_no, cust?.name, cust?.phone, (cust as any)?.code)
-  })
-
-  const counts = { all: searched.length, paid: 0, partial: 0, returned: 0 }
-  searched.forEach(s => { counts[saleFigures(s).key]++ })
-
-  const filtered = statusFilter === "all" ? searched : searched.filter(s => saleFigures(s).key === statusFilter)
-
-  const sortedFiltered = [...filtered].sort((a, b) => {
-    let valA: any, valB: any
-    if (sortField === "customer") {
-      valA = (customerMap[a.party_id]?.name || "").toLowerCase()
-      valB = (customerMap[b.party_id]?.name || "").toLowerCase()
-    } else if (sortField === "total") {
-      valA = saleFigures(a).net
-      valB = saleFigures(b).net
-    } else {
-      valA = (a[sortField] || "").toString().toLowerCase()
-      valB = (b[sortField] || "").toString().toLowerCase()
-    }
-    return sortDir === "asc" ? (valA < valB ? -1 : 1) : (valA > valB ? -1 : 1)
-  })
-
-  const visibleRows = sortedFiltered.slice(0, visibleCount)
-  const remaining = sortedFiltered.length - visibleRows.length
-
-  // Cards: returned sales are not counted (the cash was refunded). Amounts are net of discount.
-  const activeSales = sortedFiltered.filter(s => s.status !== "returned")
-  const totalSales = activeSales.length
-  const netAmount = activeSales.reduce((sum, s) => sum + saleFigures(s).net, 0)
-  const totalDue = activeSales.reduce((sum, s) => sum + saleFigures(s).due, 0)
+  // Chip counts and cards come from the database summary (they cover every page, not just this one)
+  const summary = list.summary
+  const counts = { all: summary?.base_count ?? 0, paid: summary?.paid ?? 0, partial: summary?.partial ?? 0, returned: summary?.returned ?? 0 }
+  const visibleRows = sales
+  const totalSales = summary?.active_count ?? 0
+  const netAmount = Number(summary?.net_amount) || 0
+  const totalDue = Number(summary?.total_due) || 0
 
   const handleSort = (field: SortField) => {
     if (sortField === field) setSortDir(prev => prev === "asc" ? "desc" : "asc")
@@ -742,13 +690,9 @@ export default function CashSalesListPage() {
         )}
       </div>
 
-      {!loading && remaining > 0 && (
-        <div className="cs-more">
-          <button className="oa-btn oa-btn-outline" onClick={() => setVisibleCount(c => c + PAGE_SIZE)}>
-            Show more ({remaining} remaining)
-          </button>
-        </div>
-      )}
+      <ListPager page={list.page} pageSize={list.pageSize} total={list.total} fetching={list.fetching}
+        onPage={list.setPage} onPageSize={list.setPageSize} />
+      {list.error && <div style={{ marginTop: 10, color: "#EF4444", fontSize: 13 }}>{list.error}</div>}
 
       {returnSale && (
         <CashSaleReturnModal

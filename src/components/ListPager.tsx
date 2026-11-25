@@ -18,8 +18,8 @@ export default function ListPager({ page, pageSize, total, fetching, onPage, onP
   const last = Math.min(total, (page + 1) * pageSize)
   const btn: React.CSSProperties = {
     display: "inline-flex", alignItems: "center", justifyContent: "center",
-    width: 34, height: 34, borderRadius: 8, border: "1.5px solid var(--border)",
-    background: "var(--card)", color: "var(--text)", cursor: "pointer",
+    width: 36, height: 36, padding: 0, boxSizing: "border-box", borderRadius: 8, border: "1.5px solid var(--border)",
+    background: "var(--card)", color: "var(--text)", cursor: "pointer", flexShrink: 0,
   }
   return (
     <div style={{

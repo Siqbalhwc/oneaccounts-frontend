@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -14,6 +14,8 @@ import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import CashAmount from "@/components/CashAmount"
 import { cashAmountText } from "@/lib/fcCash"
+import ListPager from "@/components/ListPager"
+import { useServerList } from "@/hooks/useServerList"
 
 type SortField = "payment_no" | "payment_date" | "supplier" | "amount" | "payment_method"
 type SortDir = "asc" | "desc"
@@ -51,14 +53,27 @@ export default function PaymentsPage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
-  const [payments, setPayments] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [sortField, setSortField] = useState<SortField>("payment_date")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
   const [companyId, setCompanyId] = useState("")
 
-  const [supplierMap, setSupplierMap] = useState<Record<number, { name: string; phone: string }>>({})
+  // One page at a time - search, sorting and paging run in the database
+  const list = useServerList({
+    supabase, enabled: !!role && canView,
+    pageFn: "get_cash_doc_page", summaryFn: "get_cash_doc_summary",
+    filters: { p_kind: "payment" }, search,
+    sort: ({ payment_no: "no", payment_date: "date", supplier: "party", amount: "amount", payment_method: "method" } as Record<string, string>)[sortField] || "date",
+    dir: sortDir,
+  })
+  const payments = list.rows
+  const loading = list.loading
+  // Name / phone of the suppliers on the current page (rows and WhatsApp use it)
+  const supplierMap = useMemo(() => {
+    const m: Record<number, { name: string; phone: string; code?: string }> = {}
+    payments.forEach((r: any) => { m[r.party_id] = { name: r.party_name || "", phone: r.party_phone || "", code: r.party_code || "" } })
+    return m
+  }, [payments])
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [reverseTarget, setReverseTarget] = useState<any>(null)
   const [reversing, setReversing] = useState(false)
@@ -79,61 +94,9 @@ export default function PaymentsPage() {
     })
   }, [])
 
-  useEffect(() => {
-    if (!companyId) return
-    supabase
-      .from("suppliers")
-      .select("id, name, phone")
-      .eq("company_id", companyId)
-      .then(({ data }) => {
-        if (data) {
-          const map: Record<number, { name: string; phone: string }> = {}
-          data.forEach((s: any) => { map[s.id] = { name: s.name || "", phone: s.phone || "" } })
-          setSupplierMap(map)
-        }
-      })
-  }, [companyId])
-
-  useEffect(() => {
-    if (!role) return
-    if (!canView || !companyId) { setLoading(false); return }
-    setLoading(true)
-    supabase
-      .from("payments")
-      .select("*")
-      .eq("company_id", companyId)
-      .order(sortField === "supplier" ? "party_id" : sortField, { ascending: sortDir === "asc" })
-      .then(({ data }) => {
-        setPayments(data || [])
-        setLoading(false)
-      })
-  }, [role, canView, companyId, sortField, sortDir, reloadKey])
-
-  const filtered = payments.filter((pay) => {
-    if (!search.trim()) return true
-    const supp = supplierMap[pay.party_id]
-    const suppName = supp?.name || ""
-    return searchMatches(search, pay.payment_no, suppName, pay.reference, (supp as any)?.code, (supp as any)?.phone)
-  })
-
-  const sortedFiltered = [...filtered].sort((a, b) => {
-    let valA: any, valB: any
-    if (sortField === "supplier") {
-      valA = (supplierMap[a.party_id]?.name || "").toLowerCase()
-      valB = (supplierMap[b.party_id]?.name || "").toLowerCase()
-    } else if (sortField === "amount") {
-      valA = Number(a.amount) || 0; valB = Number(b.amount) || 0
-    } else {
-      valA = (a[sortField] || "").toString().toLowerCase()
-      valB = (b[sortField] || "").toString().toLowerCase()
-    }
-    if (valA < valB) return sortDir === "asc" ? -1 : 1
-    if (valA > valB) return sortDir === "asc" ? 1 : -1
-    return 0
-  })
-
-  const totalPayments = sortedFiltered.length
-  const totalAmount = sortedFiltered.filter(p => p.status !== 'reversed').reduce((s, p) => s + (p.amount || 0), 0)
+  const sortedFiltered = payments
+  const totalPayments = list.summary?.total ?? list.total
+  const totalAmount = Number(list.summary?.sum_amount) || 0
 
   const handleSort = (field: SortField) => {
     if (sortField === field) setSortDir(prev => prev === "asc" ? "desc" : "asc")
@@ -169,7 +132,7 @@ export default function PaymentsPage() {
       return
     }
     setBanner({ type: "success", text: `Payment ${pay.payment_no} has been reversed. The supplier ledger and balances are updated.` })
-    setReloadKey(k => k + 1)
+    list.reload()
   }
 
   const sendWhatsApp = (pay: any) => {
@@ -425,6 +388,9 @@ export default function PaymentsPage() {
         )}
       </div>
 
+      <ListPager page={list.page} pageSize={list.pageSize} total={list.total} fetching={list.fetching}
+        onPage={list.setPage} onPageSize={list.setPageSize} />
+      {list.error && <div style={{ marginTop: 10, color: "#EF4444", fontSize: 13 }}>{list.error}</div>}
       {reverseTarget && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }} onClick={() => { if (!reversing) setReverseTarget(null) }}>
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, maxWidth: 440, width: "90%", boxShadow: "0 12px 32px rgba(0,0,0,0.3)" }} onClick={(e) => e.stopPropagation()}>

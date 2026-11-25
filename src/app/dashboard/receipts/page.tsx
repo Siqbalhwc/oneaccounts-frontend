@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -14,6 +14,8 @@ import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import CashAmount from "@/components/CashAmount"
 import { cashAmountText } from "@/lib/fcCash"
+import ListPager from "@/components/ListPager"
+import { useServerList } from "@/hooks/useServerList"
 
 type SortField = "receipt_no" | "date" | "customer" | "amount" | "method"
 type SortDir = "asc" | "desc"
@@ -51,8 +53,6 @@ export default function ReceiptsPage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
-  const [receipts, setReceipts] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [sortField, setSortField] = useState<SortField>("date")
   const [sortDir, setSortDir] = useState<SortDir>("desc")
@@ -68,7 +68,22 @@ export default function ReceiptsPage() {
     }
     return undefined
   }, [banner])
-  const [customerMap, setCustomerMap] = useState<Record<number, { name: string; phone: string; country_code?: string }>>({})
+  // One page at a time - search, sorting and paging run in the database
+  const list = useServerList({
+    supabase, enabled: !!role && canView,
+    pageFn: "get_cash_doc_page", summaryFn: "get_cash_doc_summary",
+    filters: { p_kind: "receipt" }, search,
+    sort: ({ receipt_no: "no", date: "date", customer: "party", amount: "amount", method: "method" } as Record<string, string>)[sortField] || "date",
+    dir: sortDir,
+  })
+  const receipts = list.rows
+  const loading = list.loading
+  // Name / phone of the customers on the current page (rows and WhatsApp use it)
+  const customerMap = useMemo(() => {
+    const m: Record<number, { name: string; phone: string; country_code?: string; code?: string }> = {}
+    receipts.forEach((r: any) => { m[r.party_id] = { name: r.party_name || "", phone: r.party_phone || "", country_code: r.party_country_code || undefined, code: r.party_code || "" } })
+    return m
+  }, [receipts])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -77,61 +92,9 @@ export default function ReceiptsPage() {
     })
   }, [])
 
-  useEffect(() => {
-    if (!companyId) return
-    supabase
-      .from("customers")
-      .select("id, name, phone, country_code")
-      .eq("company_id", companyId)
-      .is("deleted_at", null)
-      .then(({ data }) => {
-        if (data) {
-          const map: Record<number, { name: string; phone: string; country_code?: string }> = {}
-          data.forEach((c: any) => { map[c.id] = { name: c.name || "", phone: c.phone || "", country_code: c.country_code } })
-          setCustomerMap(map)
-        }
-      })
-  }, [companyId])
-
-  useEffect(() => {
-    if (!role) return
-    if (!canView || !companyId) { setLoading(false); return }
-    setLoading(true)
-    supabase
-      .from("receipts")
-      .select("*")
-      .eq("company_id", companyId)
-      .order(sortField === "customer" ? "party_id" : sortField, { ascending: sortDir === "asc" })
-      .then(({ data }) => {
-        setReceipts(data || [])
-        setLoading(false)
-      })
-  }, [role, canView, companyId, sortField, sortDir])
-
-  const filtered = receipts.filter((rec) => {
-    if (!search.trim()) return true
-    const custName = (customerMap[rec.party_id]?.name || "").toLowerCase()
-    return searchMatches(search, rec.receipt_no, custName, (customerMap[rec.party_id] as any)?.code, (customerMap[rec.party_id] as any)?.phone)
-  })
-
-  const sortedFiltered = [...filtered].sort((a, b) => {
-    let valA: any, valB: any
-    if (sortField === "customer") {
-      valA = (customerMap[a.party_id]?.name || "").toLowerCase()
-      valB = (customerMap[b.party_id]?.name || "").toLowerCase()
-    } else if (sortField === "amount") {
-      valA = Number(a.amount) || 0; valB = Number(b.amount) || 0
-    } else {
-      valA = String(a[sortField] ?? "").toLowerCase()
-      valB = String(b[sortField] ?? "").toLowerCase()
-    }
-    if (valA < valB) return sortDir === "asc" ? -1 : 1
-    if (valA > valB) return sortDir === "asc" ? 1 : -1
-    return 0
-  })
-
-  const totalReceipts = sortedFiltered.length
-  const totalAmount = sortedFiltered.filter(r => r.status !== 'reversed').reduce((s, r) => s + (r.amount || 0), 0)
+  const sortedFiltered = receipts
+  const totalReceipts = list.summary?.total ?? list.total
+  const totalAmount = Number(list.summary?.sum_amount) || 0
 
   const handleSort = (field: SortField) => {
     if (sortField === field) setSortDir(prev => prev === "asc" ? "desc" : "asc")
@@ -164,7 +127,7 @@ export default function ReceiptsPage() {
       setBanner({ type: "error", text: friendlyReverseError(error.message) })
       return
     }
-    setReceipts(prev => prev.map(r => r.id === rec.id ? { ...r, status: 'reversed' } : r))
+    list.reload()
     setBanner({ type: "success", text: `Receipt ${rec.receipt_no} has been reversed. The customer ledger and balances are updated.` })
   }
 
@@ -423,6 +386,9 @@ export default function ReceiptsPage() {
         )}
       </div>
 
+      <ListPager page={list.page} pageSize={list.pageSize} total={list.total} fetching={list.fetching}
+        onPage={list.setPage} onPageSize={list.setPageSize} />
+      {list.error && <div style={{ marginTop: 10, color: "#EF4444", fontSize: 13 }}>{list.error}</div>}
       {reverseTarget && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }} onClick={() => { if (!reversing) setReverseTarget(null) }}>
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, maxWidth: 440, width: "90%", boxShadow: "0 12px 32px rgba(0,0,0,0.3)" }} onClick={(e) => e.stopPropagation()}>
