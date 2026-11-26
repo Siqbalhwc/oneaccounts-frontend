@@ -16,6 +16,25 @@ import CashAmount from "@/components/CashAmount"
 import { cashAmountText } from "@/lib/fcCash"
 import ListPager from "@/components/ListPager"
 import { useServerList } from "@/hooks/useServerList"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+
+// COLUMN-PICKER: columns a user can show or hide. The first five are the original columns (all ON by default).
+const PAY_COLS = [
+  { key: "payment_no", label: "Payment #", defaultOn: true },
+  { key: "payment_date", label: "Date", defaultOn: true },
+  { key: "supplier", label: "Supplier", defaultOn: true },
+  { key: "amount", label: "Amount", defaultOn: true },
+  { key: "payment_method", label: "Method", defaultOn: true },
+  { key: "bank", label: "Bank account", defaultOn: false },
+  { key: "reference", label: "Reference", defaultOn: false },
+  { key: "notes", label: "Notes", defaultOn: false },
+  { key: "expense", label: "Expense account", defaultOn: false },
+  { key: "party_code", label: "Supplier code", defaultOn: false },
+  { key: "phone", label: "Supplier phone", defaultOn: false },
+  { key: "status", label: "Status", defaultOn: false },
+  { key: "created_by", label: "Created by", defaultOn: false },
+]
 
 type SortField = "payment_no" | "payment_date" | "supplier" | "amount" | "payment_method"
 type SortDir = "asc" | "desc"
@@ -67,6 +86,40 @@ export default function PaymentsPage() {
     dir: sortDir,
   })
   const payments = list.rows
+  // COLUMN-PICKER: which columns are shown (remembered in this browser) + lookups for the optional ones
+  const colPick = useColumnPicker("payments", PAY_COLS, companyId)
+  const isOn = colPick.isOn
+  const extraOn = PAY_COLS.slice(5).filter(c => isOn(c.key))
+  const colCount = PAY_COLS.slice(0, 5).filter(c => isOn(c.key)).length + extraOn.length + 1
+  const [bankMap, setBankMap] = useState<Record<string, string>>({})
+  const [acctMap, setAcctMap] = useState<Record<string, string>>({})
+  const bankOn = isOn("bank")
+  const acctOn = isOn("expense")
+  useEffect(() => {
+    if (!companyId || !bankOn) return
+    supabase.from("bank_accounts").select("id, bank_name").eq("company_id", companyId)
+      .then(({ data }) => { const m: Record<string, string> = {}; (data || []).forEach((b: any) => { m[String(b.id)] = b.bank_name }); setBankMap(m) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, bankOn])
+  useEffect(() => {
+    if (!companyId || !acctOn) return
+    supabase.from("accounts").select("id, code, name").eq("company_id", companyId)
+      .then(({ data }) => { const m: Record<string, string> = {}; (data || []).forEach((a: any) => { m[String(a.id)] = a.code + " - " + a.name }); setAcctMap(m) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, acctOn])
+  const cellText = (r: any, key: string): string => {
+    switch (key) {
+      case "bank": return r.bank_account_id ? (bankMap[String(r.bank_account_id)] || "") : ""
+      case "reference": return r.reference || ""
+      case "notes": return r.notes || ""
+      case "expense": return r.expense_account_id ? (acctMap[String(r.expense_account_id)] || "") : ""
+      case "party_code": return r.party_code || ""
+      case "phone": return r.party_phone || ""
+      case "status": return r.status || ""
+      case "created_by": return r.created_by || ""
+      default: return ""
+    }
+  }
   const loading = list.loading
   // Name / phone of the suppliers on the current page (rows and WhatsApp use it)
   const supplierMap = useMemo(() => {
@@ -249,24 +302,28 @@ export default function PaymentsPage() {
         <div className="summary-item"><div className="summary-label">Total Amount (excl. reversed)</div><div className="summary-value" style={{ color: "#10B981", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalAmount)}</div></div>
       </div>
 
-      <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
-        <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-        <input className="search-input" placeholder="Search by payment # or supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 320 }}>
+          <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+          <input className="search-input" placeholder="Search by payment # or supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <ColumnPicker cols={PAY_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
       </div>
 
       <div className="card desktop-table">
         <div className="table-scroll">
-          <table className="pay-table">
+          <table className="pay-table" style={{ minWidth: 700 + extraOn.length * 150 }}>
             <colgroup>
-              <col style={{ width: 130 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 120 }} /><col style={{ width: 110 }} /><col style={{ width: 130 }} />
+              {isOn("payment_no") && <col style={{ width: 130 }} />}{isOn("payment_date") && <col style={{ width: 100 }} />}{isOn("supplier") && <col />}{isOn("amount") && <col style={{ width: 120 }} />}{isOn("payment_method") && <col style={{ width: 110 }} />}{extraOn.map(c => <col key={c.key} style={{ width: 150 }} />)}<col style={{ width: 130 }} />
             </colgroup>
             <thead>
               <tr>
-                <SortTh field="payment_no">Payment #</SortTh>
-                <SortTh field="payment_date">Date</SortTh>
-                <SortTh field="supplier" style={{ textAlign: "left" }}>Supplier</SortTh>
-                <SortTh field="amount" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>
-                <SortTh field="payment_method" style={{ textAlign: "center" }}>Method</SortTh>
+                {isOn("payment_no") && <SortTh field="payment_no">Payment #</SortTh>}
+                {isOn("payment_date") && <SortTh field="payment_date">Date</SortTh>}
+                {isOn("supplier") && <SortTh field="supplier" style={{ textAlign: "left" }}>Supplier</SortTh>}
+                {isOn("amount") && <SortTh field="amount" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>}
+                {isOn("payment_method") && <SortTh field="payment_method" style={{ textAlign: "center" }}>Method</SortTh>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: "left" }}>{c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -274,7 +331,7 @@ export default function PaymentsPage() {
               {loading ? (
                 [1,2,3,4,5].map(i => <SkeletonRow key={i} />)
               ) : sortedFiltered.length === 0 ? (
-                <tr><td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>No payments found.</td></tr>
+                <tr><td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>No payments found.</td></tr>
               ) : (
                 sortedFiltered.map((pay) => {
                   const supp = supplierMap[pay.party_id]
@@ -283,15 +340,26 @@ export default function PaymentsPage() {
                   const isEdited = pay.status === 'edited'
                   return (
                     <tr key={pay.id} style={{ opacity: isReversed ? 0.6 : 1 }}>
-                      <td style={tdStyle}>
-                        <span style={{ fontWeight: 600, color: "var(--primary)" }}>{pay.payment_no}</span>
-                        {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
-                        {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
-                      </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{pay.payment_date}</td>
-                      <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{suppName}</td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={pay} /></td>
-                      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{pay.payment_method || "-"}</td>
+                      {isOn("payment_no") && (
+                        <td style={tdStyle}>
+                          <span style={{ fontWeight: 600, color: "var(--primary)" }}>{pay.payment_no}</span>
+                          {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
+                          {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
+                        </td>
+                      )}
+                      {isOn("payment_date") && (
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{pay.payment_date}</td>
+                      )}
+                      {isOn("supplier") && (
+                        <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{suppName}</td>
+                      )}
+                      {isOn("amount") && (
+                        <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={pay} /></td>
+                      )}
+                      {isOn("payment_method") && (
+                        <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{pay.payment_method || "-"}</td>
+                      )}
+                      {extraOn.map(c => { const v = cellText(pay, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>
                           <ActionSlots
@@ -361,6 +429,7 @@ export default function PaymentsPage() {
                 <div className="pay-card-meta">
                   <span>{pay.payment_method || "-"}</span>
                 </div>
+                {extraOn.map(c => { const v = cellText(pay, c.key); return v ? <div key={c.key} style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, wordBreak: "break-word" }}><span style={{ fontWeight: 600 }}>{c.label}:</span> {v}</div> : null })}
                 <div className="pay-card-actions">
                   <ActionSlots
                     slot1={{

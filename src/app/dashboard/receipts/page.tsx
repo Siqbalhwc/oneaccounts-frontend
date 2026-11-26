@@ -16,6 +16,25 @@ import CashAmount from "@/components/CashAmount"
 import { cashAmountText } from "@/lib/fcCash"
 import ListPager from "@/components/ListPager"
 import { useServerList } from "@/hooks/useServerList"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+
+// COLUMN-PICKER: columns a user can show or hide. The first five are the original columns (all ON by default).
+const REC_COLS = [
+  { key: "receipt_no", label: "Receipt #", defaultOn: true },
+  { key: "date", label: "Date", defaultOn: true },
+  { key: "customer", label: "Customer", defaultOn: true },
+  { key: "amount", label: "Amount", defaultOn: true },
+  { key: "method", label: "Method", defaultOn: true },
+  { key: "bank", label: "Bank account", defaultOn: false },
+  { key: "reference", label: "Reference", defaultOn: false },
+  { key: "notes", label: "Notes", defaultOn: false },
+  { key: "income", label: "Income / donation account", defaultOn: false },
+  { key: "party_code", label: "Customer code", defaultOn: false },
+  { key: "phone", label: "Customer phone", defaultOn: false },
+  { key: "status", label: "Status", defaultOn: false },
+  { key: "created_by", label: "Created by", defaultOn: false },
+]
 
 type SortField = "receipt_no" | "date" | "customer" | "amount" | "method"
 type SortDir = "asc" | "desc"
@@ -77,6 +96,40 @@ export default function ReceiptsPage() {
     dir: sortDir,
   })
   const receipts = list.rows
+  // COLUMN-PICKER: which columns are shown (remembered in this browser) + lookups for the optional ones
+  const colPick = useColumnPicker("receipts", REC_COLS, companyId)
+  const isOn = colPick.isOn
+  const extraOn = REC_COLS.slice(5).filter(c => isOn(c.key))
+  const colCount = REC_COLS.slice(0, 5).filter(c => isOn(c.key)).length + extraOn.length + 1
+  const [bankMap, setBankMap] = useState<Record<string, string>>({})
+  const [acctMap, setAcctMap] = useState<Record<string, string>>({})
+  const bankOn = isOn("bank")
+  const acctOn = isOn("income")
+  useEffect(() => {
+    if (!companyId || !bankOn) return
+    supabase.from("bank_accounts").select("id, bank_name").eq("company_id", companyId)
+      .then(({ data }) => { const m: Record<string, string> = {}; (data || []).forEach((b: any) => { m[String(b.id)] = b.bank_name }); setBankMap(m) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, bankOn])
+  useEffect(() => {
+    if (!companyId || !acctOn) return
+    supabase.from("accounts").select("id, code, name").eq("company_id", companyId)
+      .then(({ data }) => { const m: Record<string, string> = {}; (data || []).forEach((a: any) => { m[String(a.id)] = a.code + " - " + a.name }); setAcctMap(m) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, acctOn])
+  const cellText = (r: any, key: string): string => {
+    switch (key) {
+      case "bank": return r.bank_account_id ? (bankMap[String(r.bank_account_id)] || "") : ""
+      case "reference": return r.reference || ""
+      case "notes": return r.notes || ""
+      case "income": return r.income_account_id ? (acctMap[String(r.income_account_id)] || "") : ""
+      case "party_code": return r.party_code || ""
+      case "phone": return r.party_phone || ""
+      case "status": return r.status || ""
+      case "created_by": return r.created_by || ""
+      default: return ""
+    }
+  }
   const loading = list.loading
   // Name / phone of the customers on the current page (rows and WhatsApp use it)
   const customerMap = useMemo(() => {
@@ -247,24 +300,28 @@ export default function ReceiptsPage() {
         <div className="summary-item"><div className="summary-label">Total Amount (excl. reversed)</div><div className="summary-value" style={{ color: "#10B981", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalAmount)}</div></div>
       </div>
 
-      <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
-        <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-        <input className="search-input" placeholder="Search by receipt # or customer..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 320 }}>
+          <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+          <input className="search-input" placeholder="Search by receipt # or customer..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <ColumnPicker cols={REC_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
       </div>
 
       <div className="card desktop-table">
         <div className="table-scroll">
-          <table className="rec-table">
+          <table className="rec-table" style={{ minWidth: 700 + extraOn.length * 150 }}>
             <colgroup>
-              <col style={{ width: 130 }} /><col style={{ width: 100 }} /><col /><col style={{ width: 120 }} /><col style={{ width: 110 }} /><col style={{ width: 130 }} />
+              {isOn("receipt_no") && <col style={{ width: 130 }} />}{isOn("date") && <col style={{ width: 100 }} />}{isOn("customer") && <col />}{isOn("amount") && <col style={{ width: 120 }} />}{isOn("method") && <col style={{ width: 110 }} />}{extraOn.map(c => <col key={c.key} style={{ width: 150 }} />)}<col style={{ width: 130 }} />
             </colgroup>
             <thead>
               <tr>
-                <SortTh field="receipt_no">Receipt #</SortTh>
-                <SortTh field="date">Date</SortTh>
-                <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>
-                <SortTh field="amount" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>
-                <SortTh field="method" style={{ textAlign: "center" }}>Method</SortTh>
+                {isOn("receipt_no") && <SortTh field="receipt_no">Receipt #</SortTh>}
+                {isOn("date") && <SortTh field="date">Date</SortTh>}
+                {isOn("customer") && <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>}
+                {isOn("amount") && <SortTh field="amount" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>}
+                {isOn("method") && <SortTh field="method" style={{ textAlign: "center" }}>Method</SortTh>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: "left" }}>{c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -272,7 +329,7 @@ export default function ReceiptsPage() {
               {loading ? (
                 [1,2,3,4,5].map(i => <SkeletonRow key={i} />)
               ) : sortedFiltered.length === 0 ? (
-                <tr><td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>No receipts found.</td></tr>
+                <tr><td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>No receipts found.</td></tr>
               ) : (
                 sortedFiltered.map((rec) => {
                   const cust = customerMap[rec.party_id]
@@ -281,15 +338,26 @@ export default function ReceiptsPage() {
                   const isEdited = rec.status === 'edited'
                   return (
                     <tr key={rec.id} style={{ opacity: isReversed ? 0.6 : 1 }}>
-                      <td style={tdStyle}>
-                        <span style={{ fontWeight: 600, color: "var(--primary)" }}>{rec.receipt_no}</span>
-                        {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
-                        {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
-                      </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{rec.date}</td>
-                      <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={rec} /></td>
-                      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{rec.payment_method || "—"}</td>
+                      {isOn("receipt_no") && (
+                        <td style={tdStyle}>
+                          <span style={{ fontWeight: 600, color: "var(--primary)" }}>{rec.receipt_no}</span>
+                          {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
+                          {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
+                        </td>
+                      )}
+                      {isOn("date") && (
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{rec.date}</td>
+                      )}
+                      {isOn("customer") && (
+                        <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
+                      )}
+                      {isOn("amount") && (
+                        <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: isReversed ? "var(--text-muted)" : "#10B981", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CashAmount doc={rec} /></td>
+                      )}
+                      {isOn("method") && (
+                        <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{rec.payment_method || "—"}</td>
+                      )}
+                      {extraOn.map(c => { const v = cellText(rec, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>
                           <ActionSlots
@@ -359,6 +427,7 @@ export default function ReceiptsPage() {
                 <div className="rec-card-meta">
                   <span>{rec.payment_method || "--"}</span>
                 </div>
+                {extraOn.map(c => { const v = cellText(rec, c.key); return v ? <div key={c.key} style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, wordBreak: "break-word" }}><span style={{ fontWeight: 600 }}>{c.label}:</span> {v}</div> : null })}
                 <div className="rec-card-actions">
                   <ActionSlots
                     slot1={{
