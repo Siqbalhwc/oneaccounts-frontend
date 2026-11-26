@@ -727,7 +727,7 @@ export default function NewBillPage() {
 
   useEffect(() => {
     checkBudgetOverrun()
-  }, [items, budgetInfo, pendingByKey])
+  }, [items, budgetInfo, pendingByKey, businessType])
 
   const netTotal = round2(items.reduce((s, i) => s + round2(i.total || 0), 0))
   const totalTaxAmount = round2(items.reduce((s, i) => s + round2(i.tax_amount || 0), 0))
@@ -1034,6 +1034,8 @@ export default function NewBillPage() {
   }
 
   const getLineBudgetData = (item: any) => {
+    // BUDGET-TRADING-FIX: budget rules apply to NGO and Construction only (same as the database check)
+    if (!isNGO && !isConstruction) return null
     if (!item.activity_id || !item.account_id) return null
     const locId = item.location_id ? Number(item.location_id) : null
     const key = budgetKey(Number(item.activity_id), locId, Number(item.account_id))
