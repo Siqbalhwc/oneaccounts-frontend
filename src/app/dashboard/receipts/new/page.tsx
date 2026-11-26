@@ -112,6 +112,7 @@ export default function NewReceiptPage() {
         .from("customers")
         .select("id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate")
         .eq("company_id", companyId)
+        .is("deleted_at", null)
         .order("name")
       if (data) {
         setCustomers(data)
