@@ -216,6 +216,7 @@ export default function InvoiceDetailPage() {
       invoiceNo: invoice.invoice_no, date: invoice.date, dueDate: invoice.due_date,
       customerName: customer?.name || "Unknown", customerAddress: customer?.address || "",
       customerPhone: customer?.phone || "", customerEmail: customer?.email || "", customerNtn: (customer as any)?.ntn || null, customerStrn: (customer as any)?.strn || null,
+      reference: invoice.reference || undefined, notes: invoice.notes || null,
       paymentTerms: customer?.payment_terms || null, createdBy: invoice.created_by || "—", status: invoice.status,
       items: (invoice.items || []).map(item => ({
         description: item.description || "", qty: item.qty || 0, unit_price: item.unit_price || 0,

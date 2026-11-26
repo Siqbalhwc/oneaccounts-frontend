@@ -799,6 +799,8 @@ function NewInvoicePageContent() {
       customerAddress: selectedCustomer.address || "",
       customerEmail: selectedCustomer.email || "", customerNtn: selectedCustomer.ntn || null, customerStrn: selectedCustomer.strn || null,
       paymentTerms: selectedCustomer.payment_terms || null,
+      reference: reference || undefined,
+      notes: notes || null,
       items: items.map(i => ({
         description: i.description || "",
         qty: i.qty || 0,
@@ -890,6 +892,8 @@ function NewInvoicePageContent() {
       customerAddress: selectedCustomer.address || "",
       customerEmail: selectedCustomer.email || "", customerNtn: selectedCustomer.ntn || null, customerStrn: selectedCustomer.strn || null,
       paymentTerms: selectedCustomer.payment_terms || null,
+      reference: reference || undefined,
+      notes: notes || null,
       items: items.map(i => ({
         description: i.description || "",
         qty: i.qty || 0,

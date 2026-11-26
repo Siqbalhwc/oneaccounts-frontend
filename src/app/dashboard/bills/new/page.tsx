@@ -975,6 +975,8 @@ export default function NewBillPage() {
       customerPhone: "",
       customerEmail: "",
       showNtnStrn: invOpts.showNtnStrn,
+      reference: reference || undefined,
+      notes: notes || null,
       customerNtn: selectedSupplier.ntn || null,
       customerStrn: selectedSupplier.strn || null,
       items: items.map(i => ({

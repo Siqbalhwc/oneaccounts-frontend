@@ -178,7 +178,31 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.text(data.invoiceNo, PW - MR, metaY,     { align: "right" })
   doc.text(data.date,      PW - MR, metaY + 5, { align: "right" })
 
-  const HEADER_H = Math.max(LOGO_Y + LOGO_SIZE + 4, coTaxLine ? infoY - 2 : 0)
+  // PO-NOTES-FIX: PO / Reference (customer PO number) printed under the date when entered
+  let metaBottom = metaY + 5
+  const refText = (data.reference ?? "").trim()
+  if (refText) {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8)
+    doc.setTextColor(...MUTED)
+    doc.text("PO / Ref:", PW - MR - 36, metaY + 10)
+    doc.setFont("helvetica", "bold")
+    doc.setTextColor(...DARK)
+    let refFs = 8
+    doc.setFontSize(refFs)
+    while (doc.getTextWidth(refText) > 36 && refFs > 6) { refFs -= 0.5; doc.setFontSize(refFs) }
+    let refShown = refText
+    if (doc.getTextWidth(refShown) > 36) {
+      while (doc.getTextWidth(refShown + "...") > 36 && refShown.length > 3) refShown = refShown.slice(0, -1)
+      refShown = refShown + "..."
+    }
+    // short value: same row as the label; long value: on its own row below
+    const refRowY = doc.getTextWidth(refShown) <= 22 ? metaY + 10 : metaY + 14
+    doc.text(refShown, PW - MR, refRowY, { align: "right" })
+    metaBottom = refRowY
+  }
+
+  const HEADER_H = Math.max(LOGO_Y + LOGO_SIZE + 4, coTaxLine ? infoY - 2 : 0, metaBottom + 4)
   doc.setDrawColor(...BORDER)
   doc.setLineWidth(0.4)
   doc.line(ML, HEADER_H, PW - MR, HEADER_H)
@@ -545,7 +569,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
 
     const terms = data.paymentTerms || "Payment is due within 30 days of invoice date."
     const termsLines: string[] = [terms]
-    if (data.notes) termsLines.push(data.notes)
+    if (data.notes && String(data.notes).trim()) termsLines.push("Notes: " + String(data.notes).trim())
 
     doc.setFont("helvetica", "bold")
     doc.setFontSize(7.5)
