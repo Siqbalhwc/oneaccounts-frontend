@@ -131,8 +131,12 @@ export default function APAgingPage() {
   const [loading, setLoading] = useState(true)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
-  const today = new Date().toISOString().split("T")[0]
+  // Local calendar date (toISOString gives the UTC date, which is "yesterday" in the early morning in Pakistan)
+  const _now = new Date()
+  const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`
   const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", today)
+  // Age from: invoice date (default) or due date
+  const [ageBasis, setAgeBasis] = usePersistedState<"invoice" | "due">("ageBasis", "invoice")
   const [suppliers, setSuppliers] = useState<any[]>([])
   const [selectedSupplierIds, setSelectedSupplierIds] = usePersistedState<number[]>("selectedSupplierIds", [])
   const [supplierSearch, setSupplierSearch] = useState("")
@@ -172,7 +176,7 @@ export default function APAgingPage() {
 
     supabase
       // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
-      .rpc("get_ap_aging_fc", { p_company_id: companyId, p_as_of_date: asOfDate })
+      .rpc("get_ap_aging_asof_fc", { p_company_id: companyId, p_as_of_date: asOfDate })
       .then(async (first: any) => {
         let invoices = first.data
         let error = first.error
@@ -210,8 +214,9 @@ export default function APAgingPage() {
           const fcCcy = inv.currency_code && inv.currency_code !== "PKR" ? inv.currency_code : null
           const fcBal = fcCcy ? Number(inv.total_fc || 0) - Number(inv.paid_fc || 0) : 0
 
-          const due = new Date(inv.due_date)
-          const days = Math.floor((refDate.getTime() - due.getTime()) / 86400000)
+          // Age from invoice date (default) or from due date, as chosen on the screen
+          const basisDate = new Date(ageBasis === "invoice" ? (inv.date || inv.due_date) : inv.due_date)
+          const days = Math.floor((refDate.getTime() - basisDate.getTime()) / 86400000)
 
           let current = 0,
             d1to30 = 0,
@@ -274,7 +279,7 @@ export default function APAgingPage() {
         setGroups(groupList)
         setLoading(false)
       })
-  }, [companyId, asOfDate, selectedSupplierIds])
+  }, [companyId, asOfDate, ageBasis, selectedSupplierIds])
 
   // Totals
   const totals = useMemo(() => {
@@ -329,7 +334,7 @@ export default function APAgingPage() {
       logoUrl: logoUrl || null,
       ...contact,
       asOfDate,
-      filterLabel,
+      filterLabel: filterLabel + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date"),
       groups: groups.map((g) => ({
         name: g.supplierName,
         current: g.current, days1to30: g.days1to30, days31to60: g.days31to60,
@@ -423,7 +428,7 @@ export default function APAgingPage() {
         <BackButton fallbackHref="/dashboard/reports" className="ap-btn" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📅 AP Aging Report</h1>
-          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Payable aging analysis as of {asOfDate}</p>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Payable aging analysis as of {asOfDate} &middot; age from {ageBasis === "invoice" ? "invoice date" : "due date"}</p>
         </div>
         <button className="oa-btn oa-btn-outline" onClick={exportPDF}><Download size={14} /> PDF</button>
       </div>
@@ -432,6 +437,11 @@ export default function APAgingPage() {
       <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
         <label style={{ fontSize: 13, color: "var(--text-muted)" }}>As of:</label>
         <input type="date" className="ap-input" value={asOfDate} onChange={e => setAsOfDate(e.target.value)} />
+        <label style={{ fontSize: 13, color: "var(--text-muted)" }}>Age from:</label>
+        <select className="ap-input" value={ageBasis} onChange={e => setAgeBasis(e.target.value as "invoice" | "due")}>
+          <option value="invoice">Invoice date</option>
+          <option value="due">Due date</option>
+        </select>
 
         <div style={{ position: "relative" }} ref={supplierDropdownRef}>
           <button
