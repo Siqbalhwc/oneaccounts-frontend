@@ -19,6 +19,7 @@ import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from 
 import LineCalcInput from "@/components/LineCalcInput"
 import { useTheme } from "@/contexts/ThemeContext"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
+import { whtCodeUsable, normBase } from "@/lib/wht"
 import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useDocCurrency } from "@/lib/useDocCurrency"
@@ -169,7 +170,7 @@ function NewInvoicePageContent() {
 
       if (taxEnabled) {
         supabase.from("tax_codes")
-          .select("id, code, name, rate, tax_account_id, tax_category_code")
+          .select("id, code, name, rate, tax_account_id, tax_category_code, wht_base, is_locked, effective_from, effective_to")
           .eq("company_id", cid)
           .order("code")
           .then(r => r.data && setTaxCodes(r.data))
@@ -499,13 +500,14 @@ function NewInvoicePageContent() {
   const grandTotal = round2(totalAmount + totalTaxAmount)
 
   // Withholding tax estimate (customer deducts it when paying)
-  const whtCodes = taxCodes.filter((tc: any) => tc.tax_category_code === "wht")
+  const whtCodes = taxCodes.filter((tc: any) => tc.tax_category_code === "wht" && (whtCodeUsable(tc, invoiceDate) || String(tc.id) === whtCodeId))
   const whtShown = taxEnabled && !dc.isForeign
+  const selWhtBase = normBase(((taxCodes.find((tc: any) => String(tc.id) === whtCodeId) || {}) as any).wht_base)
   const whtEst = whtShown && whtCodeId ? Math.min(round2(whtAmount || 0), grandTotal) : 0
   useEffect(() => {
     if (!whtShown || !whtCodeId || whtManual) return
-    setWhtAmount(round2(grandTotal * (whtRate / 100)))
-  }, [grandTotal, whtRate, whtCodeId, whtManual, whtShown])
+    setWhtAmount(round2((selWhtBase === "net" ? totalAmount : grandTotal) * (whtRate / 100)))
+  }, [grandTotal, totalAmount, selWhtBase, whtRate, whtCodeId, whtManual, whtShown])
 
   // Saves (or removes) the WHT estimate after the invoice itself is saved. Returns an error text, or null when fine.
   const saveWht = async (invoiceId: number): Promise<string | null> => {
@@ -1168,7 +1170,7 @@ function NewInvoicePageContent() {
                         }}
                       >
                         <option value="">No WHT</option>
-                        {whtCodes.map((tc: any) => <option key={tc.id} value={String(tc.id)}>{tc.code} ({tc.rate}%)</option>)}
+                        {whtCodes.map((tc: any) => <option key={tc.id} value={String(tc.id)}>{tc.code} ({tc.rate}%{tc.wht_base === "net" ? " on net" : ""})</option>)}
                       </select>
                     </div>
                     <div>
@@ -1178,7 +1180,7 @@ function NewInvoicePageContent() {
                         style={{ textAlign: "right" }} />
                     </div>
                     <div>
-                      <label className="inv-label">Expected WHT</label>
+                      <label className="inv-label">Expected WHT{whtCodeId ? (selWhtBase === "net" ? " (on net, before GST)" : " (on gross)") : ""}</label>
                       <input className="inv-input" type="number" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
                         onChange={e => { setWhtAmount(Number(e.target.value) || 0); setWhtManual(true) }}
                         style={{ textAlign: "right", fontWeight: 600 }} />

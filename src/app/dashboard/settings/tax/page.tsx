@@ -44,7 +44,7 @@ function TaxSettingsContent() {
     tax_account_id: "",
     effective_from: new Date().toISOString().split("T")[0],
     effective_to: "",
-    wht_base: "net",
+    wht_base: "gross",
     is_recoverable: true,
     sales_wht_account_id: "",
   })
@@ -102,7 +102,7 @@ function TaxSettingsContent() {
         tax_account_id: code.tax_account_id || "",
         effective_from: code.effective_from || new Date().toISOString().split("T")[0],
         effective_to: code.effective_to || "",
-        wht_base: code.wht_base || "net",
+        wht_base: code.wht_base === "net" ? "net" : "gross",
         is_recoverable: code.is_recoverable !== undefined ? code.is_recoverable : true,
         sales_wht_account_id: code.sales_wht_account_id ? String(code.sales_wht_account_id) : "",
       })
@@ -118,7 +118,7 @@ function TaxSettingsContent() {
         tax_account_id: "",
         effective_from: new Date().toISOString().split("T")[0],
         effective_to: "",
-        wht_base: "net",
+        wht_base: "gross",
         is_recoverable: true,
         sales_wht_account_id: "",
       })
@@ -356,7 +356,7 @@ function TaxSettingsContent() {
                   <select className="select" value={formData.wht_base} onChange={e => setFormData({...formData, wht_base: e.target.value})}>
                     <option value="net">Net Amount (before GST)</option>
                     <option value="gross">Gross Amount (incl. GST)</option>
-                    <option value="taxable">Taxable Amount</option>
+                    
                   </select>
                 </div>
               )}

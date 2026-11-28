@@ -10,6 +10,7 @@ import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Up
 import { useTheme } from "@/contexts/ThemeContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { round2, fmtMoney } from "@/lib/money"
+import { normBase, baseFactor, fetchTaxTotals } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
@@ -70,9 +71,10 @@ export default function NewReceiptPage() {
 
   // Withholding tax the customer deducted. whtInfo = the code/rate expected per invoice (from the invoice estimate or the saved receipt),
   // whtEdits = amounts typed by the user (or loaded from the saved receipt), preWht = rows of the receipt being edited.
-  const [whtInfo, setWhtInfo] = useState<Record<string, { codeId: string; code: string; rate: number; accountOk: boolean }>>({})
+  const [whtInfo, setWhtInfo] = useState<Record<string, { codeId: string; code: string; rate: number; accountOk: boolean; base: string }>>({})
   const [whtEdits, setWhtEdits] = useState<Record<string, number>>({})
   const [preWht, setPreWht] = useState<Record<string, { codeId: string; amount: number }>>({})
+  const [invTax, setInvTax] = useState<Record<string, number>>({})   // GST per invoice (to find the net total for "net" WHT codes)
   const [rateEdits, setRateEdits] = useState<Record<string, number>>({})   // WHT rate typed by the user for one invoice
 
   const [receiptDate, setReceiptDate] = useState(new Date().toISOString().split("T")[0])
@@ -353,19 +355,19 @@ export default function NewReceiptPage() {
       ]))
       if (codeIds.length === 0) { if (!cancelled) setWhtInfo({}); return }
       const { data: codes } = await supabase.from("tax_codes")
-        .select("id, code, rate, sales_wht_account_id")
+        .select("id, code, rate, sales_wht_account_id, wht_base")
         .eq("company_id", companyId)
         .in("id", codeIds)
       const byId: Record<string, any> = {}
       ;(codes || []).forEach((c: any) => { byId[String(c.id)] = c })
-      const info: Record<string, { codeId: string; code: string; rate: number; accountOk: boolean }> = {}
+      const info: Record<string, { codeId: string; code: string; rate: number; accountOk: boolean; base: string }> = {}
       preKeys.forEach(k => {
         const c = byId[preWht[k].codeId]
-        if (c) info[k] = { codeId: String(c.id), code: c.code, rate: Number(c.rate || 0), accountOk: !!c.sales_wht_account_id }
+        if (c) info[k] = { codeId: String(c.id), code: c.code, rate: Number(c.rate || 0), accountOk: !!c.sales_wht_account_id, base: normBase(c.wht_base) }
       })
       est.forEach((e: any) => {
         const c = byId[String(e.wht_tax_code_id)]
-        if (c) info[String(e.invoice_id)] = { codeId: String(c.id), code: c.code, rate: Number(e.wht_rate || c.rate || 0), accountOk: !!c.sales_wht_account_id }
+        if (c) info[String(e.invoice_id)] = { codeId: String(c.id), code: c.code, rate: Number(e.wht_rate || c.rate || 0), accountOk: !!c.sales_wht_account_id, base: normBase(c.wht_base) }
       })
       if (!cancelled) setWhtInfo(info)
     }
@@ -408,6 +410,15 @@ export default function NewReceiptPage() {
     setCustomerOpeningBalance(0)
   }
 
+  // GST per invoice, needed when a WHT code is calculated on the net amount
+  useEffect(() => {
+    const ids = invoices.map((i: any) => i.id)
+    if (ids.length === 0) { setInvTax({}); return }
+    let cancelled = false
+    fetchTaxTotals(supabase, ids).then(t => { if (!cancelled) setInvTax(t) })
+    return () => { cancelled = true }
+  }, [invoices])
+
   // ── Allocation helpers ──
   // Each invoice row works like the Payments screen: you work in NET cash received; gross (amount settled on the invoice)
   // and the tax withheld are calculated from it. allocations[key] always holds the GROSS amount settled.
@@ -415,6 +426,12 @@ export default function NewReceiptPage() {
     if (rateEdits[key] !== undefined) return rateEdits[key]
     return whtInfo[key]?.rate || 0
   }
+  // share of the invoice total the rate applies to (1 = gross; less than 1 when the code is calculated on net)
+  const factorFor = (key: string): number => {
+    const inv = invoices.find((i: any) => String(i.id) === key)
+    return baseFactor(whtInfo[key]?.base, inv?.total, invTax[key])
+  }
+  const effRateFor = (key: string): number => rateFor(key) * factorFor(key)
   const clearWhtEdit = (key: string) => setWhtEdits(prev => { const c = { ...prev }; delete c[key]; return c })
 
   const toggleInvoice = (invId: number, due: number) => {
@@ -430,7 +447,7 @@ export default function NewReceiptPage() {
   // user typed the NET cash received for this invoice -> work out the gross settled (never more than due)
   const updateNetAllocation = (invId: number, typedNet: number, due: number) => {
     const key = String(invId)
-    const gross = Math.min(grossFromNet(Math.max(typedNet, 0), rateFor(key)), due)
+    const gross = Math.min(grossFromNet(Math.max(typedNet, 0), effRateFor(key)), due)
     setAllocations(prev => ({ ...prev, [key]: round2(gross) }))
     clearWhtEdit(key)
   }
@@ -442,7 +459,7 @@ export default function NewReceiptPage() {
     const curNet = round2((allocations[key] || 0) - whtFor(key))
     setRateEdits(prev => ({ ...prev, [key]: newRate }))
     if (curNet > 0) {
-      const gross = Math.min(grossFromNet(curNet, newRate), due)
+      const gross = Math.min(grossFromNet(curNet, newRate * factorFor(key)), due)
       setAllocations(prev => ({ ...prev, [key]: round2(gross) }))
     }
     clearWhtEdit(key)
@@ -456,7 +473,7 @@ export default function NewReceiptPage() {
     if (typed !== undefined) return round2(Math.min(Math.max(typed, 0), alloc))
     const rate = rateFor(key)
     if (rate <= 0) return 0
-    return round2(Math.min(whtFromGross(alloc, rate), alloc))
+    return round2(Math.min(whtFromGross(alloc, rate * factorFor(key)), alloc))
   }
   const whtCodeFor = (key: string): string | null => whtInfo[key]?.codeId || preWht[key]?.codeId || null
 
@@ -570,7 +587,7 @@ export default function NewReceiptPage() {
         const w = isDonation ? 0 : whtFor(invId)
         const code = w > 0 ? whtCodeFor(invId) : null
         return w > 0 && code
-          ? { invoice_id: parseInt(invId), amount: round2(amount), wht: w, wht_tax_code_id: code }
+          ? { invoice_id: parseInt(invId), amount: round2(amount), wht: w, wht_tax_code_id: code, wht_rate: rateFor(invId) }
           : { invoice_id: parseInt(invId), amount: round2(amount) }
       })
 
@@ -972,7 +989,7 @@ export default function NewReceiptPage() {
                       const hasWht = !!whtInfo[key]
                       const rate = rateFor(key)
                       const remainingGross = round2(due - gross)
-                      const remainingWht = rate > 0 ? whtFromGross(remainingGross, rate) : 0
+                      const remainingWht = rate > 0 ? whtFromGross(remainingGross, rate * factorFor(key)) : 0
                       const fullySettled = gross >= due && due > 0
                       return (
                         <tr key={inv.id}>

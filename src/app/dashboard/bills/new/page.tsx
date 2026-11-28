@@ -19,6 +19,7 @@ import { getLabel, type BusinessType } from "@/lib/labels"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
+import { whtCodeUsable, normBase } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useDocCurrency } from "@/lib/useDocCurrency"
 import DocCurrencyBox from "@/components/DocCurrencyBox"
@@ -225,7 +226,7 @@ export default function NewBillPage() {
   useEffect(() => {
     if (taxEnabled && companyId) {
       supabase.from("tax_codes")
-        .select("id, code, name, rate")
+        .select("id, code, name, rate, wht_base, is_locked, effective_from, effective_to")
         .eq("company_id", companyId)
         .eq("tax_category_code", "wht")
         .order("code")
@@ -732,12 +733,13 @@ export default function NewBillPage() {
   const netTotal = round2(items.reduce((s, i) => s + round2(i.total || 0), 0))
   const totalTaxAmount = round2(items.reduce((s, i) => s + round2(i.tax_amount || 0), 0))
   const grossTotal = round2(netTotal + totalTaxAmount)
+  const whtBaseNow = normBase(((whtTaxCodes.find((t: any) => t.id === selectedWhtTaxCodeId) || {}) as any).wht_base)
 
   useEffect(() => {
     if (taxEnabled && whtRate > 0) {
-      setWhtAmount(round2(grossTotal * (whtRate / 100)))
+      setWhtAmount(round2((whtBaseNow === "net" ? netTotal : grossTotal) * (whtRate / 100)))
     }
-  }, [grossTotal, whtRate, taxEnabled])
+  }, [grossTotal, netTotal, whtBaseNow, whtRate, taxEnabled])
 
   const uploadAttachment = async (file: File) => {
     if (!companyId) return
@@ -1360,7 +1362,7 @@ export default function NewBillPage() {
                             const tc = whtTaxCodes.find(t => t.id === id)
                             if (tc) {
                               setWhtRate(tc.rate)
-                              setWhtAmount(grossTotal * (tc.rate / 100))
+                              setWhtAmount(round2((normBase(tc.wht_base) === "net" ? netTotal : grossTotal) * (tc.rate / 100)))
                             }
                           } else {
                             setWhtRate(0)
@@ -1369,8 +1371,8 @@ export default function NewBillPage() {
                         }}
                       >
                         <option value="">No WHT</option>
-                        {whtTaxCodes.map(tc => (
-                          <option key={tc.id} value={tc.id}>{tc.code} ({tc.rate}%)</option>
+                        {whtTaxCodes.filter((t: any) => whtCodeUsable(t, billDate) || t.id === selectedWhtTaxCodeId).map(tc => (
+                          <option key={tc.id} value={tc.id}>{tc.code} ({tc.rate}%{tc.wht_base === "net" ? " on net" : ""})</option>
                         ))}
                       </select>
                     </div>

@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
 import { round2, fmtMoney } from "@/lib/money"
+import { normBase, baseFactor, fetchTaxTotals } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
@@ -73,6 +74,7 @@ export default function NewPaymentPage() {
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
 
+  const [rateEdits, setRateEdits] = useState<Record<string, number>>({})   // WHT rate typed per bill (0 = exempt)
   const [supplierOpeningBalance, setSupplierOpeningBalance] = useState(0)
   const [supplierOpeningTotal, setSupplierOpeningTotal] = useState(0)
   const [supplierOpeningPaid, setSupplierOpeningPaid] = useState(0)
@@ -186,6 +188,10 @@ export default function NewPaymentPage() {
 
       if (allocs) {
         const netMap: Record<string, number> = {}
+        const rateMap: Record<string, number> = {}
+        const { data: pwRows } = await supabase.from("payment_withholding").select("bill_id, amount, wht_rate").eq("payment_id", editId).eq("company_id", companyId)
+        const pw: Record<string, any> = {}
+        ;(pwRows || []).forEach((r: any) => { pw[String(r.bill_id)] = r })
         for (const a of allocs) {
           const { data: bill } = await supabase
             .from("invoices")
@@ -203,10 +209,13 @@ export default function NewPaymentPage() {
 
           const rate = wht?.wht_rate || 0
           const gross = (payment.currency_code && payment.currency_code !== "PKR") ? a.allocated_amount_fc : a.allocated_amount
-          const net = netFromGross(gross, rate)
+          const saved = pw[String(a.invoice_id)]
+          if (saved && saved.wht_rate !== null && saved.wht_rate !== undefined) rateMap[String(a.invoice_id)] = Number(saved.wht_rate)
+          const net = saved ? round2(gross - Number(saved.amount || 0)) : netFromGross(gross, rate)
           netMap[String(a.invoice_id)] = net
         }
         setNetAllocations(prev => ({ ...prev, ...netMap }))
+        setRateEdits(prev => ({ ...prev, ...rateMap }))
       }
     }
 
@@ -241,6 +250,13 @@ export default function NewPaymentPage() {
 
         const whtMap: Record<number, any> = {}
         if (whtData) { whtData.forEach((w: any) => { whtMap[w.bill_id] = w }) }
+        const codeIds = Array.from(new Set<string>((whtData || []).map((w: any) => String(w.wht_tax_code_id)).filter(Boolean)))
+        const codeMap: Record<string, any> = {}
+        if (codeIds.length > 0) {
+          const { data: codeRows } = await supabase.from("tax_codes").select("id, code, wht_base").eq("company_id", companyId).in("id", codeIds)
+          ;(codeRows || []).forEach((c: any) => { codeMap[String(c.id)] = c })
+        }
+        const taxTotals = await fetchTaxTotals(supabase, billIds)
 
         // Multi-Currency: foreign-currency bills are shown and paid in their own currency
         // (an edited payment gives back its own allocation first; the PKR value is kept for the gain/loss preview)
@@ -259,6 +275,8 @@ export default function NewPaymentPage() {
             ...inv,
             wht_rate: whtMap[inv.id]?.wht_rate || 0,
             wht_tax_code_id: whtMap[inv.id]?.wht_tax_code_id || null,
+            wht_base: normBase(codeMap[String(whtMap[inv.id]?.wht_tax_code_id)]?.wht_base),
+            tax_total: taxTotals[String(inv.id)] || 0,
           }
           if (inv.currency_code && inv.currency_code !== "PKR") {
             const own = ownAlloc[inv.id] || { fc: 0, pkr: 0 }
@@ -353,12 +371,17 @@ export default function NewPaymentPage() {
   }
 
   // ── Allocation helpers ────────────────────────────────
+  const effRateOf = (bill: any): number => {
+    const k = String(bill.id)
+    const nominal = rateEdits[k] !== undefined ? rateEdits[k] : (bill.wht_rate || 0)
+    return nominal * baseFactor(bill.wht_base, bill.total, bill.tax_total)
+  }
   const toggleBill = (bill: any) => {
     const due = round2(bill.total - (bill.paid || 0))
     const key = String(bill.id)
     setNetAllocations(prev => {
       const current = prev[key] || 0
-      const fullNet = netFromGross(due, bill.wht_rate || 0)
+      const fullNet = netFromGross(due, effRateOf(bill))
       const newVal = current > 0 ? 0 : fullNet
       return { ...prev, [key]: newVal }
     })
@@ -366,12 +389,26 @@ export default function NewPaymentPage() {
 
   const updateNetAllocation = (bill: any, typedNet: number) => {
     const due = round2(bill.total - (bill.paid || 0))
-    const rate = bill.wht_rate || 0
+    const rate = effRateOf(bill)
     const safeNet = Math.max(typedNet, 0)
     let gross = grossFromNet(safeNet, rate)
     gross = Math.min(gross, due)
     const clampedNet = netFromGross(gross, rate)
     setNetAllocations(prev => ({ ...prev, [String(bill.id)]: clampedNet }))
+  }
+
+  // user changed the tax rate actually withheld on this bill (0 = exempt): keep the net cash, recalculate gross and tax
+  const updateRate = (bill: any, typedRate: number) => {
+    const key = String(bill.id)
+    const due = round2(bill.total - (bill.paid || 0))
+    const newNominal = Math.min(Math.max(typedRate, 0), 100)
+    const eff = newNominal * baseFactor(bill.wht_base, bill.total, bill.tax_total)
+    const curNet = netAllocations[key] || 0
+    setRateEdits(prev => ({ ...prev, [key]: newNominal }))
+    if (curNet > 0) {
+      const gross = Math.min(grossFromNet(curNet, eff), due)
+      setNetAllocations(prev => ({ ...prev, [key]: netFromGross(gross, eff) }))
+    }
   }
 
   const toggleOpeningAllocation = () => {
@@ -389,14 +426,15 @@ export default function NewPaymentPage() {
   // ── Derived totals ────────────────────────────────────
   const billRows = bills.map(bill => {
     const due = round2(bill.total - (bill.paid || 0))
-    const rate = bill.wht_rate || 0
+    const rate = effRateOf(bill)
     const net = netAllocations[String(bill.id)] || 0
     const gross = net > 0 ? Math.min(grossFromNet(net, rate), due) : 0
     const wht = whtFromGross(gross, rate)
     const remainingGross = round2(due - gross)
     const remainingWht = whtFromGross(remainingGross, rate)
     const isFullySettled = gross >= due && due > 0
-    return { ...bill, due, rate, net, gross, wht, remainingGross, remainingWht, isFullySettled }
+    const nominalRate = rateEdits[String(bill.id)] !== undefined ? rateEdits[String(bill.id)] : (bill.wht_rate || 0)
+    return { ...bill, due, rate, nominalRate, net, gross, wht, remainingGross, remainingWht, isFullySettled }
   })
 
   const openingNet = netAllocations["opening"] || 0
@@ -486,6 +524,7 @@ export default function NewPaymentPage() {
       .map(b => ({
         invoice_id: b.id,
         allocated_amount: b.gross,
+        ...(fx.isForeign ? {} : { wht: b.wht, wht_tax_code_id: b.wht_tax_code_id || null, wht_rate: b.nominalRate }),
       }))
 
     try {
@@ -535,6 +574,7 @@ export default function NewPaymentPage() {
             allocations: allocationsPayload.map(a => ({
               bill_id: a.invoice_id,
               amount: a.allocated_amount,
+              ...(a.wht !== undefined ? { wht: a.wht, wht_tax_code_id: a.wht_tax_code_id, wht_rate: a.wht_rate } : {}),
             })),
             opening_allocation: round2(openingNet || 0),
             ...fx.routeBody(totalAmount),
@@ -558,7 +598,7 @@ export default function NewPaymentPage() {
         setTempAttachKey(`temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
         // Reset form
         setSupplierId(null); setSelectedSupplier(null); setSupplierSearch("")
-        setBills([]); setNetAllocations({}); setPaymentAmount(""); setNotes(""); setReference("")
+        setBills([]); setNetAllocations({}); setRateEdits({}); setPaymentAmount(""); setNotes(""); setReference("")
         setSupplierOpeningBalance(0)
         setLoading(false)
         setTimeout(() => loadSuppliers(), 500)
@@ -895,7 +935,11 @@ export default function NewPaymentPage() {
                           <td><input className="chk-box" type="checkbox" checked={bill.gross > 0} onChange={() => toggleBill(bill)} /></td>
                           <td>{bill.invoice_no}</td>
                           <td style={{ fontWeight: 600 }}>{fmtMoney(bill.due)}</td>
-                          <td>{bill.rate > 0 ? `${bill.rate}%` : "—"}</td>
+                          <td>
+                            {bill.wht_tax_code_id
+                              ? <span style={{ whiteSpace: "nowrap" }}><input type="number" step="0.01" min="0" max="100" value={bill.nominalRate} onChange={e => updateRate(bill, parseFloat(e.target.value) || 0)} style={{ width: 62, height: 28, border: "1px solid var(--border)", borderRadius: 4, padding: "2px 6px", textAlign: "right", background: "var(--bg)", color: "var(--text)" }} /> %{bill.wht_base === "net" ? <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}>on net</span> : null}</span>
+                              : "—"}
+                          </td>
                           <td style={{ textAlign: "right" }}>
                             <input
                               className="alloc-input"

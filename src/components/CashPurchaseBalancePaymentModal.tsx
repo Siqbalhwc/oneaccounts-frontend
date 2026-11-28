@@ -61,6 +61,9 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
   const [paymentDate, setPaymentDate] = useState<string>(mode === "edit" && payment ? payment.payment_date : todayLocal())
   const [bankAccountId, setBankAccountId] = useState<number | null>(mode === "edit" && payment ? payment.bank_account_id : null)
   const [reference, setReference] = useState<string>(mode === "edit" && payment ? (payment.reference || "") : "")
+  // tax: starts at the purchase rate (or the rate the saved payment really used); the user may change the rate or type the amount (0 = exempt)
+  const [rate, setRate] = useState<number>(mode === "edit" && payment ? (Number(payment.amount) > 0 ? Math.round(Number(payment.wht_amount || 0) * 1e6 / Number(payment.amount)) / 1e4 : 0) : purchase.whtRate)
+  const [whtManual, setWhtManual] = useState<number | null>(mode === "edit" && payment ? Number(payment.wht_amount || 0) : null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -71,7 +74,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
   }, [busy, onClose])
 
   const amt = amount === "" ? 0 : Number(amount)
-  const wht = purchase.whtRate > 0 && amt > 0 ? round2(amt * purchase.whtRate / 100) : 0
+  const wht = purchase.whtRate > 0 && amt > 0 ? (whtManual === null ? round2(amt * rate / 100) : round2(Math.max(whtManual, 0))) : 0
   const cashOut = round2(amt - wht)
 
   const submit = async () => {
@@ -79,6 +82,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
     if (amount === "" || Number(amount) <= 0) { setError("Enter an amount greater than zero."); return }
     if (round2(Number(amount)) > round2(purchase.due)) { setError(`Amount cannot exceed the balance due (PKR ${fmtMoney(purchase.due)}).`); return }
     if (!paymentDate) { setError("Please choose a date."); return }
+    if (wht > amt + 0.005) { setError("Withholding tax cannot be more than the payment."); return }
 
     setBusy(true)
     setError("")
@@ -93,6 +97,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
           p_bank_account_id: bankAccountId,
           p_reference: reference || "",
           p_user_email: user?.email || "system",
+          p_wht_amount: purchase.whtRate > 0 ? wht : null,
         })
       : await supabase.rpc("edit_cash_purchase_balance_payment", {
           p_payment_id: payment!.id,
@@ -102,6 +107,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
           p_bank_account_id: bankAccountId,
           p_reference: reference || "",
           p_user_email: user?.email || "system",
+          p_wht_amount: purchase.whtRate > 0 ? wht : null,
         })
 
     if (rpcResult.error) {
@@ -160,7 +166,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
             <input
               type="number" inputMode="decimal" min={0} step="0.01" max={purchase.due}
               value={amount}
-              onChange={(e) => setAmount(e.target.value === "" ? "" : Number(e.target.value))}
+              onChange={(e) => { setAmount(e.target.value === "" ? "" : Number(e.target.value)); setWhtManual(null) }}
               disabled={busy}
               style={inp}
             />
@@ -168,7 +174,16 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
 
           {purchase.whtRate > 0 && amt > 0 && (
             <div style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: 10, fontSize: 13, lineHeight: 1.7 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Withholding tax ({purchase.whtRate}%)</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(wht)}</b></div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
+                <div>
+                  <label style={lbl}>WHT rate % (0 = exempt)</label>
+                  <input type="number" inputMode="decimal" min={0} max={100} step="0.01" value={rate} onChange={(e) => { setRate(Math.min(Math.max(Number(e.target.value) || 0, 0), 100)); setWhtManual(null) }} disabled={busy} style={{ ...inp, textAlign: "right" }} />
+                </div>
+                <div>
+                  <label style={lbl}>Tax deducted (PKR)</label>
+                  <input type="number" inputMode="decimal" min={0} step="0.01" value={wht} onChange={(e) => setWhtManual(e.target.value === "" ? 0 : Number(e.target.value))} disabled={busy} style={{ ...inp, textAlign: "right" }} />
+                </div>
+              </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cash / bank paid out</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(cashOut)}</b></div>
             </div>
           )}

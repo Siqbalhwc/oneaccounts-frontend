@@ -9,6 +9,7 @@ import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from 
 import LineCalcInput from "@/components/LineCalcInput"
 import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney } from "@/lib/money"
+import { whtCodeUsable } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
 import { usePlan } from "@/contexts/PlanContext"
 import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
@@ -110,7 +111,7 @@ function NewCashPurchasePageContent() {
   useEffect(() => {
     if (!taxEnabled || !companyId) return
     supabase.from("tax_codes")
-      .select("id, code, name, rate")
+      .select("id, code, name, rate, is_locked, effective_from, effective_to")
       .eq("company_id", companyId)
       .eq("tax_category_code", "wht")
       .order("code")
@@ -595,7 +596,7 @@ function NewCashPurchasePageContent() {
                     }}
                   >
                     <option value="">No WHT</option>
-                    {whtTaxCodes.map(tc => (
+                    {whtTaxCodes.filter((t: any) => whtCodeUsable(t, purchaseDate) || t.id === whtTaxCodeId).map(tc => (
                       <option key={tc.id} value={tc.id}>{tc.code} ({tc.rate}%)</option>
                     ))}
                   </select>
@@ -629,7 +630,7 @@ function NewCashPurchasePageContent() {
               )}
               {whtTooHigh && <div style={{ fontSize: 12, color: "#EF4444", marginTop: 6 }}>Withholding tax cannot be more than the amount paid.</div>}
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>
-                WHT on later balance payments is worked out automatically at the same rate.
+                WHT on later balance payments starts at the same rate; you can change the rate or make a payment exempt when you pay.
               </div>
             </div>
           )}

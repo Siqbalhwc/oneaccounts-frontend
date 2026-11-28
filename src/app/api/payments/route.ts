@@ -280,6 +280,9 @@ export async function POST(request: NextRequest) {
   const mappedAllocations = allocations.map((a: any) => ({
     invoice_id: a.bill_id,
     allocated_amount: a.amount,
+    ...(a.wht !== undefined && a.wht !== null
+      ? { wht: Math.max(0, Number(a.wht) || 0), wht_tax_code_id: a.wht_tax_code_id || null, wht_rate: a.wht_rate ?? null }
+      : {}),
   }))
 
   const { data, error: rpcError } = await supabase.rpc('create_vendor_payment', {
@@ -446,6 +449,9 @@ export async function PUT(request: NextRequest) {
   const mappedAllocations = allocations.map((a: any) => ({
     invoice_id: a.bill_id,
     allocated_amount: a.amount,
+    ...(a.wht !== undefined && a.wht !== null
+      ? { wht: Math.max(0, Number(a.wht) || 0), wht_tax_code_id: a.wht_tax_code_id || null, wht_rate: a.wht_rate ?? null }
+      : {}),
   }))
 
   const { data, error: rpcError } = await supabase.rpc('update_vendor_payment', {
