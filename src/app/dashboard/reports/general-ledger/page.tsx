@@ -13,6 +13,8 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateGeneralLedgerPDF } from "@/lib/pdf/generalLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import OpeningDrillLink from "@/components/OpeningDrillLink"
+import { openingDrillHref } from "@/lib/openingDrill"
 import DrillLink from "@/components/DrillLink"
 import { journalHref, sourceHref } from "@/lib/drilldown"
 
@@ -360,7 +362,9 @@ export default function GeneralLedgerPage() {
                   <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
                     <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
                     <span style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no}</DrillLink></span>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open document">{line.description}</DrillLink></span>
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.isOpening
+                      ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/general-ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink>
+                      : <DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open document">{line.description}</DrillLink>}</span>
                     <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
                     <span style={{ textAlign: "right", color: line.debit  > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
                     <span style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>

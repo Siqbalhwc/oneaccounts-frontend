@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveParties, partyKey } from '@/lib/partyLookup'
+import { makeOpeningDrill } from '@/lib/openingDrill'
 
 export async function GET(request: NextRequest) {
   // 1. Authenticate using standard server client
@@ -94,6 +95,7 @@ export async function GET(request: NextRequest) {
     })
 
     let openingBalance = 0
+    let firstBefore: string | null = null   // earliest entry date before the start date (for the Opening Balance click-through)
     const periodLines: any[] = []
 
     for (const line of sorted) {
@@ -103,6 +105,7 @@ export async function GET(request: NextRequest) {
 
       if (date < startDate) {
         openingBalance += net
+        if (firstBefore === null || date < firstBefore) firstBefore = date
       } else if (date >= startDate && date <= endDate) {
         periodLines.push({
           id: line.id,
@@ -136,6 +139,7 @@ export async function GET(request: NextRequest) {
         entry_id: null,
         date: startDate,
         description: 'Opening Balance',
+        drill: makeOpeningDrill(firstBefore, startDate),
         debit: openingBalance > 0 ? openingBalance : 0,
         credit: openingBalance < 0 ? -openingBalance : 0,
         running_balance: openingBalance,

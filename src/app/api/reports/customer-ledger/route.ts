@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireCompanyUser } from '@/lib/apiAuth'
+import { dayBefore, makeOpeningDrill } from '@/lib/openingDrill'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,6 +81,17 @@ export async function GET(req: NextRequest) {
     creditFc: r.credit_fc == null ? null : Number(r.credit_fc) || 0,
     runningFc: r.running_balance_fc == null ? null : Number(r.running_balance_fc) || 0,
   }))
+
+  // "Opening Balance" row: find the first entry dated before the start date so the screen can offer a
+  // click-through to it. Optional extra - if anything here fails the ledger itself is unaffected.
+  const openingLine: any = lines.find(l => l.isOpening)
+  if (openingLine) {
+    try {
+      const before = await admin.rpc('customer_ledger', { p_company_id: user.companyId, p_customer_id: customerId, p_start: null, p_end: dayBefore(startDate) })
+      const dates = ((before.data as any[]) || []).filter(r => r.is_opening !== true && r.line_date).map(r => String(r.line_date)).sort()
+      openingLine.drill = makeOpeningDrill(dates[0] ?? null, startDate)
+    } catch { /* optional */ }
+  }
 
   return NextResponse.json({ lines }, { headers: { 'Cache-Control': 'no-store' } })
 }

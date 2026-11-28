@@ -12,6 +12,8 @@ import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateVendorLedgerPDF } from "@/lib/pdf/vendorLedgerPDF"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import OpeningDrillLink from "@/components/OpeningDrillLink"
+import { openingDrillHref } from "@/lib/openingDrill"
 import DrillLink from "@/components/DrillLink"
 import { journalHref } from "@/lib/drilldown"
 
@@ -340,7 +342,9 @@ export default function VendorLedgerPage() {
                     <DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no || "—"}</DrillLink>
                   </span>
                   <span className="cell-no-wrap" title={line.description} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    <DrillLink href={line.href} title="Open document">{line.description}</DrillLink>
+                    {line.isOpening
+                      ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/vendor-ledger", { supplierId: String(selectedSupplierId) }, line.drill)}>{line.description}</OpeningDrillLink>
+                      : <DrillLink href={line.href} title="Open document">{line.description}</DrillLink>}
                   </span>
                   <span className="cell-no-wrap" style={{ textAlign: "right", color: line.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit > 0 ? 600 : 400 }}>
                     {fc
