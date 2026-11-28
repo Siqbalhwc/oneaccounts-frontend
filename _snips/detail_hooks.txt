@@ -1,0 +1,2 @@
+  const { companyName, companyTagline, logoUrl } = useCompany()
+  const [attachments, setAttachments] = useState<JournalAttachment[]>([])

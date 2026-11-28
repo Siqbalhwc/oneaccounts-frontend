@@ -1,0 +1,1 @@
+  const isManual = !!entry.lines && entry.lines.filter(l => !l.deleted_at).length > 0 && entry.lines.every(l => l.deleted_at || l.source_type === "manual_journal")

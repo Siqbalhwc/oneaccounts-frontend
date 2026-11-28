@@ -5,10 +5,15 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ExternalLink, Pencil } from "lucide-react"
+import { ExternalLink, Pencil, Printer, Paperclip } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 import RecordHistory from "@/components/RecordHistory"
 import { sourceHref } from "@/lib/drilldown"
+import { useCompany } from "@/contexts/CompanyContext"
+import { generateJournalVoucherPDF } from "@/lib/pdf/journalVoucherPDF"
+import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
+import { fmtMoney } from "@/lib/money"
+import { AttachmentList, type JournalAttachment } from "@/components/journal/JournalAttachments"
 
 interface JournalLine {
   id: number
@@ -17,6 +22,10 @@ interface JournalLine {
   credit: number
   source_type?: string
   source_id?: number
+  narration?: string | null
+  currency_code?: string | null
+  amount_currency?: number | null
+  deleted_at?: string | null
   account?: { code: string; name: string }
 }
 
@@ -25,6 +34,7 @@ interface Entry {
   entry_no: string
   date: string
   description: string
+  company_id?: string
   lines?: JournalLine[]
 }
 
@@ -43,6 +53,8 @@ export default function JournalDetailPage() {
   )
 
   const [entry, setEntry] = useState<Entry | null>(null)
+  const { companyName, companyTagline, logoUrl } = useCompany()
+  const [attachments, setAttachments] = useState<JournalAttachment[]>([])
   const { setCurrentLabel } = useBreadcrumbContext()
   useEffect(() => { if (entry?.entry_no) setCurrentLabel(String(entry?.entry_no)) }, [entry?.entry_no, setCurrentLabel])
   const [loading, setLoading] = useState(true)
@@ -79,6 +91,13 @@ export default function JournalDetailPage() {
 
         setEntry(prev => prev ? { ...prev, lines: lines || [] } : null)
         setLoading(false)
+
+        // attachments exist only on manually posted entries
+        const live = (lines || []).filter((l: any) => !l.deleted_at)
+        if (live.length > 0 && live.every((l: any) => l.source_type === "manual_journal")) {
+          const { data: atts } = await supabase.rpc("get_journal_attachments", { p_company_id: data.company_id, p_journal_entry_id: data.id })
+          if (atts) setAttachments(atts as JournalAttachment[])
+        }
       } catch {
         setError("Failed to load entry")
         setLoading(false)
@@ -97,7 +116,31 @@ export default function JournalDetailPage() {
   const sourceLink = sourceLine ? getSourceLink(sourceLine.source_type!, sourceLine.source_id!) : ""
 
   // Only entries posted manually from the Journal screen can be edited (the database enforces the same rule)
-  const isManual = !!entry.lines && entry.lines.length > 0 && entry.lines.every(l => l.source_type === "manual_journal")
+  const isManual = !!entry.lines && entry.lines.filter(l => !l.deleted_at).length > 0 && entry.lines.every(l => l.deleted_at || l.source_type === "manual_journal")
+
+  const handlePDF = async () => {
+    const contact = await fetchCompanyContact(supabase, entry.company_id || "")
+    const doc = await generateJournalVoucherPDF({
+      companyName: companyName || "OneAccounts",
+      ...contact,
+      companyTagline: companyTagline || "",
+      logoUrl,
+      entryNo: entry.entry_no,
+      date: entry.date,
+      description: entry.description,
+      status: "Posted",
+      lines: (entry.lines || []).filter(l => !l.deleted_at).map(l => ({
+        account_code: l.account?.code || "",
+        account_name: l.account?.name || "",
+        narration: l.narration || "",
+        debit: Number(l.debit) || 0,
+        credit: Number(l.credit) || 0,
+        fcNote: l.currency_code && l.amount_currency ? `${l.currency_code} ${fmtMoney(Math.abs(Number(l.amount_currency)))}` : "",
+      })),
+      attachmentNames: attachments.map(a => a.file_name),
+    })
+    doc.save(`Journal_${entry.entry_no}.pdf`)
+  }
 
   const totalDebit = entry.lines?.reduce((s, l) => s + l.debit, 0) || 0
   const totalCredit = entry.lines?.reduce((s, l) => s + l.credit, 0) || 0
@@ -123,6 +166,11 @@ export default function JournalDetailPage() {
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Journal Entry Detail</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{entry.entry_no}</p>
           </div>
+          {isManual && (
+            <button type="button" className="oa-btn" onClick={handlePDF}>
+              <Printer size={14} /> PDF
+            </button>
+          )}
           {isManual && (
             <button type="button" className="oa-btn oa-btn-primary" onClick={() => router.push(`/dashboard/journal/${entry.id}/edit`)}>
               <Pencil size={14} /> Edit
@@ -175,6 +223,15 @@ export default function JournalDetailPage() {
             <p style={{ color: "var(--text-muted)" }}>No lines found for this entry.</p>
           )}
         </div>
+
+        {isManual && attachments.length > 0 && (
+          <div className="card">
+            <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
+              <Paperclip size={16} /> Attachments
+            </h3>
+            <AttachmentList items={attachments} />
+          </div>
+        )}
 
         {/* Change History */}
         <div className="card">

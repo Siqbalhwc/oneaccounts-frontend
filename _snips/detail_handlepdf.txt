@@ -1,0 +1,24 @@
+  const handlePDF = async () => {
+    const contact = await fetchCompanyContact(supabase, entry.company_id || "")
+    const doc = await generateJournalVoucherPDF({
+      companyName: companyName || "OneAccounts",
+      ...contact,
+      companyTagline: companyTagline || "",
+      logoUrl,
+      entryNo: entry.entry_no,
+      date: entry.date,
+      description: entry.description,
+      status: "Posted",
+      lines: (entry.lines || []).filter(l => !l.deleted_at).map(l => ({
+        account_code: l.account?.code || "",
+        account_name: l.account?.name || "",
+        narration: l.narration || "",
+        debit: Number(l.debit) || 0,
+        credit: Number(l.credit) || 0,
+        fcNote: l.currency_code && l.amount_currency ? `${l.currency_code} ${fmtMoney(Math.abs(Number(l.amount_currency)))}` : "",
+      })),
+      attachmentNames: attachments.map(a => a.file_name),
+    })
+    doc.save(`Journal_${entry.entry_no}.pdf`)
+  }
+

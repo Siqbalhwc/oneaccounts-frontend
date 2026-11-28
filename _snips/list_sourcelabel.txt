@@ -1,0 +1,3 @@
+
+// The database labels an entry posted from the Journal screen "manual_journal"; show it as "Manual".
+const sourceLabel = (s?: string) => (s === "manual_journal" ? "Manual" : s)

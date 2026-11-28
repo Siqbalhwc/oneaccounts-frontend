@@ -1,0 +1,9 @@
+                          {canEdit && je.source === "manual_journal" && (
+                            <button
+                              className="btn-icon"
+                              onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/journal/${je.id}/edit`) }}
+                              title="Edit entry"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          )}

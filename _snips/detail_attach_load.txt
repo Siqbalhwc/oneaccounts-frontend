@@ -1,0 +1,7 @@
+
+        // attachments exist only on manually posted entries
+        const live = (lines || []).filter((l: any) => !l.deleted_at)
+        if (live.length > 0 && live.every((l: any) => l.source_type === "manual_journal")) {
+          const { data: atts } = await supabase.rpc("get_journal_attachments", { p_company_id: data.company_id, p_journal_entry_id: data.id })
+          if (atts) setAttachments(atts as JournalAttachment[])
+        }

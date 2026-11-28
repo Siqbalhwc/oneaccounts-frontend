@@ -1,0 +1,4 @@
+  narration?: string | null
+  currency_code?: string | null
+  amount_currency?: number | null
+  deleted_at?: string | null

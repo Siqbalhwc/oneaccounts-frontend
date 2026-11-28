@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import React from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
-import { Plus, Eye, ChevronDown, ChevronRight, ChevronLeft, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
+import { Plus, Eye, Pencil, ChevronDown, ChevronRight, ChevronLeft, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 
@@ -23,6 +23,9 @@ type SortField = "entry_no" | "date" | "description" | "source" | "total_debit" 
 type SortDir = "asc" | "desc"
 
 const PAGE_SIZES = [25, 50, 100]
+
+// The database labels an entry posted from the Journal screen "manual_journal"; show it as "Manual".
+const sourceLabel = (s?: string) => (s === "manual_journal" ? "Manual" : s)
 
 function SkeletonRow() {
   return (
@@ -420,14 +423,23 @@ export default function JournalPage() {
                         <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{je.date}</td>
                         <td title={je.entry_no} style={{ ...tdStyle, fontWeight: 600, color: "var(--primary)", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{je.entry_no}</td>
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{je.description || "—"}</td>
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{je.source || "—"}</td>
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sourceLabel(je.source) || "—"}</td>
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444", fontWeight: 600 }}>
                           {(je.total_debit ?? 0) > 0 ? `PKR ${(je.total_debit ?? 0).toLocaleString()}` : "—"}
                         </td>
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981", fontWeight: 600 }}>
                           {(je.total_credit ?? 0) > 0 ? `PKR ${(je.total_credit ?? 0).toLocaleString()}` : "—"}
                         </td>
-                        <td style={tdStyle}>
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
+                          {canEdit && je.source === "manual_journal" && (
+                            <button
+                              className="btn-icon"
+                              onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/journal/${je.id}/edit`) }}
+                              title="Edit entry"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                          )}
                           <button
                             className="btn-icon"
                             onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/journal/${je.id}`) }}
@@ -497,7 +509,7 @@ export default function JournalPage() {
                 </div>
                 <div className="je-card-desc">{je.description || "--"}</div>
                 <div className="je-card-meta">
-                  <span className="je-card-source">{je.source || "--"}</span>
+                  <span className="je-card-source">{sourceLabel(je.source) || "--"}</span>
                   <span className="je-card-amt">
                     <span style={{ color: "#EF4444" }}>Dr {(je.total_debit ?? 0) > 0 ? (je.total_debit ?? 0).toLocaleString() : "--"}</span>
                     <span style={{ color: "#10B981" }}>Cr {(je.total_credit ?? 0) > 0 ? (je.total_credit ?? 0).toLocaleString() : "--"}</span>
@@ -505,6 +517,16 @@ export default function JournalPage() {
                 </div>
                 <div className="je-card-foot">
                   <span>{isExpanded ? "Hide lines" : "Show lines"}</span>
+                  <span style={{ display: "inline-flex", gap: 4 }}>
+                  {canEdit && je.source === "manual_journal" && (
+                    <button
+                      className="btn-icon"
+                      onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/journal/${je.id}/edit`) }}
+                      title="Edit entry"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                  )}
                   <button
                     className="btn-icon"
                     onClick={(e) => { e.stopPropagation(); router.push(`/dashboard/journal/${je.id}`) }}
@@ -512,6 +534,7 @@ export default function JournalPage() {
                   >
                     <Eye size={13} />
                   </button>
+                  </span>
                 </div>
                 {isExpanded && (
                   <div className="lines-container je-card-lines" onClick={(e) => e.stopPropagation()}>

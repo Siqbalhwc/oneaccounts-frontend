@@ -9,6 +9,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Trash2, CheckCircle2, AlertTriangle, Lock } from "lucide-react"
 import BackButton from "@/components/BackButton"
 import AccountPicker from "@/components/AccountPicker"
+import JournalAttachments from "@/components/journal/JournalAttachments"
 import { useCompany } from "@/contexts/CompanyContext"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -63,6 +64,9 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)
   const flashTimer = useRef<any>(null)
+  // New entry: files are uploaded under this key and linked to the entry once it is posted
+  const newTempKey = () => `jt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  const [tempKey, setTempKey] = useState(newTempKey)
 
   // Company id: the context first; otherwise the user's own role row (never the JWT).
   useEffect(() => {
@@ -234,14 +238,21 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
       router.push(`/dashboard/journal/${entryId}`)
       return
     }
-    setFlash(`Journal Entry ${result.entry_no} posted.`)
+    // link the files that were attached while the entry was still new
+    let linkNote = ""
+    {
+      const { error: linkErr } = await supabase.rpc("link_journal_attachments", { p_company_id: companyId, p_temp_key: tempKey, p_journal_entry_id: result.entry_id })
+      if (linkErr) linkNote = ` The entry is saved, but its attachments could not be linked (${linkErr.message}). Open the entry, click Edit and add them again.`
+    }
+    setTempKey(newTempKey())
+    setFlash(`Journal Entry ${result.entry_no} posted.${linkNote}`)
     // keep the date and the accounts for faster repeat entry; clear amounts and text
     setDescription("")
     setLines((prev) => prev.map((l) => ({ ...l, debit: 0, credit: 0, narration: "", amount_fc: "" })))
     setSaving(false)
     focusFirstField()
     clearTimeout(flashTimer.current)
-    flashTimer.current = setTimeout(() => setFlash(null), 4000)
+    flashTimer.current = setTimeout(() => setFlash(null), linkNote ? 12000 : 4000)
   }
 
   const title = isEdit ? "Edit Journal Entry" : "New Journal Entry"
@@ -398,6 +409,7 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
             </div>
           </div>
         </div>
+        <JournalAttachments key={isEdit ? `e-${entryId}` : tempKey} companyId={companyId} entryId={isEdit ? (entryId ?? null) : null} tempKey={tempKey} />
         <div className="je-spacer" />
       <div className="je-bar">
         <div className="je-bar-inner">
