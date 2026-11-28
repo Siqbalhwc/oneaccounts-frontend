@@ -5,7 +5,7 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { ExternalLink } from "lucide-react"
+import { ExternalLink, Pencil } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
 import RecordHistory from "@/components/RecordHistory"
 import { sourceHref } from "@/lib/drilldown"
@@ -96,6 +96,9 @@ export default function JournalDetailPage() {
   const sourceLine = entry.lines?.find(l => l.source_type && l.source_id)
   const sourceLink = sourceLine ? getSourceLink(sourceLine.source_type!, sourceLine.source_id!) : ""
 
+  // Only entries posted manually from the Journal screen can be edited (the database enforces the same rule)
+  const isManual = !!entry.lines && entry.lines.length > 0 && entry.lines.every(l => l.source_type === "manual_journal")
+
   const totalDebit = entry.lines?.reduce((s, l) => s + l.debit, 0) || 0
   const totalCredit = entry.lines?.reduce((s, l) => s + l.credit, 0) || 0
 
@@ -120,6 +123,11 @@ export default function JournalDetailPage() {
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Journal Entry Detail</h1>
             <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>{entry.entry_no}</p>
           </div>
+          {isManual && (
+            <button type="button" className="oa-btn oa-btn-primary" onClick={() => router.push(`/dashboard/journal/${entry.id}/edit`)}>
+              <Pencil size={14} /> Edit
+            </button>
+          )}
           {sourceLink && (
             <a href={sourceLink} className="oa-btn">
               <ExternalLink size={14} /> View Source Document
