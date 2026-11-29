@@ -218,64 +218,12 @@ export default function ProductFormPage() {
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data...</div>
 
   return (
-    <div className="page-wrap" style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
-      <style>{`
-        .card {
-          background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-          padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
-        }
-        .label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; display: block; }
-        .input, .select {
-          width: 100%; height: 38px; border: 1.5px solid var(--border); border-radius: 8px;
-          padding: 0 12px; font-size: 13px; box-sizing: border-box;
-          font-family: inherit; background: var(--bg); color: var(--text); outline: none;
-        }
-        .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-        .input:disabled { opacity: 0.7; cursor: not-allowed; }
-        .btn {
-          padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border); font-weight: 600;
-          font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-          background: transparent; color: var(--text-muted); transition: 0.2s;
-        }
-        .btn:hover { background: var(--card-hover); }
-        .btn-back { padding: 6px 12px; }
-        .btn-submit { width: 100%; justify-content: center; }
-        .inline-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .header-grid { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
-
-        /* Mobile save bar: hidden on desktop, shown + sticky to bottom on mobile */
-        .mobile-save-bar { display: none; }
-
-        /* -- Mobile (<=900px): single column, form first, Save button moves to a
-           sticky bottom bar instead of sitting above the form (previously used
-           order: -1, which put Save before any fields were even visible) -- */
-        @media (max-width: 900px) {
-          .header-grid { grid-template-columns: 1fr; }
-          .summary-side .desktop-save { display: none; }
-          .mobile-save-bar {
-            display: flex;
-            position: sticky;
-            bottom: 0;
-            background: var(--card);
-            border-top: 1px solid var(--border);
-            padding: 10px 0;
-            margin-top: 16px;
-            z-index: 50;
-          }
-        }
-        @media (max-width: 600px) {
-          .inline-group { grid-template-columns: 1fr; }
-          .page-wrap { padding: 12px !important; }
-          .mobile-save-bar { margin-left: -12px; margin-right: -12px; padding: 10px 12px; }
-          /* 16px stops iOS Safari auto-zooming the page when a field is tapped */
-          .input, .select { font-size: 16px; }
-        }
-      `}</style>
+    <div className="page-wrap oa-form" style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
         <BackButton fallbackHref="/dashboard/products" className="btn btn-back" />
         <div style={{ flex: 1 }}>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text)", margin: 0 }}>
             {editId ? "Edit Product" : "Add New Product"}
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: 13 }}>
@@ -284,8 +232,8 @@ export default function ProductFormPage() {
         </div>
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid #FECACA" }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
+      {error && <div className="oa-alert oa-alert-error">{error}</div>}
+      {flash && <div className="oa-alert oa-alert-success"><CheckCircle size={16} /> {flash}</div>}
 
       <form onSubmit={handleSubmit}>
         <div className="header-grid">

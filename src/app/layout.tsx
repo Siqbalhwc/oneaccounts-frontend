@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext"
 import { PlanProvider } from "@/contexts/PlanContext"
 import "./globals.css"
 import "./theme-utils.css"
+import "./form-system.css"
 
 export const metadata: Metadata = {
   title: "OneAccounts",

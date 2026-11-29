@@ -614,33 +614,8 @@ export default function NewPaymentPage() {
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
 
   return (
-    <div className="page-wrap" style={{ padding: "16px", background: "var(--bg)", minHeight: "100%", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
+    <div className="page-wrap oa-form" style={{ padding: "16px", background: "var(--bg)", minHeight: "100%", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
-        .pay-shell { width: 100%; }
-        .pay-title { font-size: 18px; font-weight: 700; color: var(--text); }
-        .pay-card {
-          background: var(--card); border-radius: 12px; border: 1px solid var(--border);
-          padding: 16px 20px; box-shadow: var(--shadow-sm); margin-bottom: 12px;
-        }
-        .pay-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; display: block; }
-        .pay-input, .pay-select {
-          width: 100%; height: 38px; border: 1.5px solid var(--border); border-radius: 8px;
-          padding: 0 12px; font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text);
-          outline: none; box-sizing: border-box;
-        }
-        .pay-input:focus, .pay-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-        input[type="date"] { color-scheme: dark; }
-        .pay-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .pay-btn {
-          display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
-          font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border);
-          background: transparent; color: var(--text-muted); font-family: inherit;
-          transition: all 0.15s; white-space: nowrap; text-decoration: none;
-        }
-        .pay-btn:hover { background: var(--card-hover); }
-        .pay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .pay-btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .pay-btn-primary:hover { background: var(--primary-hover); }
         .sup-wrap { position: relative; }
         .sup-input-row { position: relative; display: flex; align-items: center; }
         .sup-dropdown {
@@ -664,22 +639,11 @@ export default function NewPaymentPage() {
           border-radius: 8px; padding: 6px 12px; font-size: 13px;
           font-weight: 600; color: var(--text); width: 100%; cursor: pointer;
         }
-        .header-grid {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) 300px;
-          gap: 16px;
-          align-items: start;
-        }
-        @media (max-width: 900px) {
-          .header-grid {
-            grid-template-columns: 1fr;
-          }
-        }
         .chk-box { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
         .alloc-input { width: 96px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
-        td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .oa-form table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .oa-form th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+        .oa-form td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .hint-text { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
         .badge-full { font-size: 10px; font-weight: 700; color: #10B981; background: rgba(16,185,129,0.12); padding: 2px 6px; border-radius: 4px; }
         .badge-partial { font-size: 10px; font-weight: 700; color: #F59E0B; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; }
@@ -710,12 +674,12 @@ export default function NewPaymentPage() {
           <BackButton fallbackHref="/dashboard/payments" className="pay-btn" />
           <div style={{ flex: 1 }}>
             <div className="pay-title">{editId ? "✏️ Edit Payment" : "💳 New Payment"}</div>
-            <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 1 }}>{editId ? "Modify payment details" : "Pay a supplier or record other expense"}</div>
+            <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 1 }}>{editId ? "Modify payment details" : "Pay a supplier or record other expense"}</div>
           </div>
         </div>
 
-        {error && <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-        {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
+        {error && <div className="oa-alert oa-alert-error">{error}</div>}
+        {flash && <div className="oa-alert oa-alert-success"><CheckCircle size={16} /> {flash}</div>}
 
         <div className="header-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1013,7 +977,7 @@ export default function NewPaymentPage() {
         <div className="mobile-save-bar">
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
-              <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
+              <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
                 ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}
               </div>
             )}
