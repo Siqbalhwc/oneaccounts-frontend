@@ -356,11 +356,11 @@ body {
 /* Visible form-field borders (3:1) on every page, without touching each page */
 [data-theme="ledger"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
 [data-theme="ledger"] select,
-[data-theme="ledger"] textarea { border-color: var(--border-strong) !important; }
+[data-theme="ledger"] textarea { border-color: var(--border-strong); }
 [data-theme="ledger"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus,
 [data-theme="ledger"] select:focus,
 [data-theme="ledger"] textarea:focus {
-  border-color: var(--primary) !important; outline: none;
+  border-color: var(--primary); outline: none;
   box-shadow: 0 0 0 3px rgba(15,118,110,0.22);
 }
 [data-theme="ledger"] .oa-btn.oa-btn-primary:hover { box-shadow: 0 6px 20px rgba(15,118,110,0.30); }
@@ -384,3 +384,35 @@ body {
   --primary-bg: color-mix(in srgb, var(--primary) 8%, var(--card)); --primary-border: color-mix(in srgb, var(--primary) 30%, var(--card));
 }
 /* SEMANTIC COLOURS END */
+
+/* VISIBILITY PASS START */
+/* Light / Dark / OneAccounts: same visibility treatment as Ledger. Brand colours are unchanged. */
+:root:not([data-theme]), [data-theme="light"] {
+  --border: #C3D3C9; --border-strong: #7A9585; --topbar-border: #C3D3C9;
+  --shadow-sm: 0 1px 2px rgba(15,31,23,0.08); --shadow: 0 1px 3px rgba(15,31,23,0.10);
+}
+[data-theme="oneaccounts"] {
+  --border: #CBD5E1; --border-strong: #8090A6;
+  --shadow-sm: 0 1px 2px rgba(15,23,42,0.06); --shadow: 0 1px 3px rgba(15,23,42,0.08);
+}
+[data-theme="dark"] {
+  --border: #333B4A; --border-strong: #606B80; --topbar-border: #2A3140;
+  /* were missing in Dark, so Light's pale green showed through on table headers */
+  --card-alt: #1B202A; --shadow-sm: 0 1px 2px rgba(0,0,0,0.35); --shadow-lg: 0 4px 12px rgba(0,0,0,0.5);
+}
+/* Dark: filled buttons use the deeper solid blue so the white label is readable (5.5:1, was 3:1) */
+[data-theme="dark"] .oa-btn.oa-btn-primary, [data-theme="dark"] .oa-form .btn-submit, [data-theme="dark"] .oa-form .pay-btn-primary,
+[data-theme="dark"] .oa-doc .inv-btn-primary, [data-theme="dark"] .oa-doc .cs-btn-primary {
+  background: var(--primary-solid); border-color: var(--primary-solid); color: #FFFFFF;
+}
+[data-theme="dark"] .oa-btn.oa-btn-primary:hover, [data-theme="dark"] .oa-form .btn-submit:hover, [data-theme="dark"] .oa-form .pay-btn-primary:hover,
+[data-theme="dark"] .oa-doc .inv-btn-primary:hover, [data-theme="dark"] .oa-doc .cs-btn-primary:hover { background: var(--primary-solid); filter: brightness(1.15); }
+/* Visible form-field borders on every page. No !important, so a red error border set on a field still shows. */
+[data-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), [data-theme] select, [data-theme] textarea { border-color: var(--border-strong); }
+[data-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):focus, [data-theme] select:focus, [data-theme] textarea:focus {
+  border-color: var(--primary); outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+/* Standard buttons: readable label and a visible outline (coloured variants keep their own colours) */
+.oa-btn:not([class*="oa-btn-"]), .oa-btn.oa-btn-outline { color: var(--text); border-color: var(--border-strong); }
+/* VISIBILITY PASS END */
