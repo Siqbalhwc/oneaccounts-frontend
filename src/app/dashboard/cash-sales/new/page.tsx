@@ -450,12 +450,12 @@ function NewCashSalePageContent() {
                 <div key={idx}>
                   <div className="cs-item-row">
                     <input className="cs-input cs-desc" style={{ height: 34 }} value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Description" />
-                    <LineCalcInput className="cs-input" style={{ height: 34, textAlign: "center", borderColor: stockErrors[idx] ? "#EF4444" : undefined }} value={lineDisplay(item, "qty")} locked={getLock(item) === "qty"} onChange={v => updateItem(idx, "qty", v)} onLock={() => toggleLineLock(idx, "qty")} />
+                    <LineCalcInput className="cs-input" style={{ height: 34, textAlign: "center", borderColor: stockErrors[idx] ? "var(--danger)" : undefined }} value={lineDisplay(item, "qty")} locked={getLock(item) === "qty"} onChange={v => updateItem(idx, "qty", v)} onLock={() => toggleLineLock(idx, "qty")} />
                     <LineCalcInput className="cs-input" style={{ height: 34, textAlign: "right" }} value={lineDisplay(item, "unit_price")} locked={getLock(item) === "rate"} onChange={v => updateItem(idx, "unit_price", v)} onLock={() => toggleLineLock(idx, "rate")} />
                     <LineCalcInput className="cs-input cs-total" style={{ height: 34, textAlign: "right", fontWeight: 600 }} value={lineDisplay(item, "total")} locked={getLock(item) === "total"} onChange={v => updateItem(idx, "total", v)} onLock={() => toggleLineLock(idx, "total")} />
                     <button className="cs-remove" style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }} onClick={() => removeItem(idx)}><Trash2 size={14} /></button>
                   </div>
-                  {stockErrors[idx] && <div style={{ fontSize: 11, color: "#EF4444", marginTop: -4, marginBottom: 8 }}>{stockErrors[idx]}</div>}
+                  {stockErrors[idx] && <div style={{ fontSize: 11, color: "var(--danger)", marginTop: -4, marginBottom: 8 }}>{stockErrors[idx]}</div>}
                   {tagMode && (
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "0 4px 8px 4px" }}>
                       <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{tagLabels.location}</span>
@@ -540,7 +540,7 @@ function NewCashSalePageContent() {
               </div>
 
               {dueAmount > 0 && (
-                <div style={{ marginTop: 10, padding: "8px 10px", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: 6, color: "#F59E0B", fontSize: 12 }}>
+                <div style={{ marginTop: 10, padding: "8px 10px", background: "var(--warning-bg)", border: "1px solid var(--warning-border)", borderRadius: 6, color: "var(--warning)", fontSize: 12 }}>
                   Balance of PKR {fmtMoney(dueAmount)} will remain due.
                   {needsCustomer && " A customer must be selected to save a partial cash sale."}
                 </div>
@@ -599,7 +599,7 @@ function NewCashSalePageContent() {
                   <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(amountReceived)}</span>
                 </div>
                 {dueAmount > 0 && (
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#F59E0B", fontWeight: 600, marginTop: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--warning)", fontWeight: 600, marginTop: 4 }}>
                     <span>Due</span>
                     <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(dueAmount)}</span>
                   </div>
@@ -607,7 +607,7 @@ function NewCashSalePageContent() {
               </>
             )}
             {hasStockErrors && (
-              <div style={{ marginTop: 8, padding: "6px 10px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 6, color: "#EF4444", fontSize: 11 }}>Some items have insufficient stock</div>
+              <div style={{ marginTop: 8, padding: "6px 10px", background: "var(--danger-bg)", border: "1px solid var(--danger-border)", borderRadius: 6, color: "var(--danger)", fontSize: 11 }}>Some items have insufficient stock</div>
             )}
           </div>
           <div className="cs-card">

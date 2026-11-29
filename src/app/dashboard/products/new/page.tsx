@@ -370,7 +370,7 @@ export default function ProductFormPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Total Cost</span>
-                <span style={{ color: "#F59E0B" }}>PKR {totalCost.toLocaleString()}</span>
+                <span style={{ color: "var(--warning)" }}>PKR {totalCost.toLocaleString()}</span>
               </div>
             </div>
             <div className="card desktop-save" style={{ padding: "16px" }}>

@@ -723,8 +723,8 @@ export default function NewReceiptPage() {
         .wht-line .wht-net { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
         .hint-text { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
         .derived-cell { font-size: 11px; color: var(--text-muted); }
-        .badge-full { font-size: 10px; font-weight: 700; color: #10B981; background: rgba(16,185,129,0.12); padding: 2px 6px; border-radius: 4px; }
-        .badge-partial { font-size: 10px; font-weight: 700; color: #F59E0B; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; }
+        .badge-full { font-size: 10px; font-weight: 700; color: var(--success); background: var(--success-bg); padding: 2px 6px; border-radius: 4px; }
+        .badge-partial { font-size: 10px; font-weight: 700; color: var(--warning); background: var(--warning-bg); padding: 2px 6px; border-radius: 4px; }
         .rate-input { width: 62px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
         .alloc-input { width: 90px; height: 28px; border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; text-align: right; background: var(--bg); color: var(--text); }
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -780,7 +780,7 @@ export default function NewReceiptPage() {
 
               {!isDonation ? (
                 <>
-                  <label className="inv-label">Customer <span style={{ color: "#EF4444" }}>*</span></label>
+                  <label className="inv-label">Customer <span style={{ color: "var(--danger)" }}>*</span></label>
                   <div className="cust-wrap" ref={customerRef}>
                     {selectedCustomer ? (
                       <div className="cust-selected-badge" onClick={clearCustomer}>
@@ -826,13 +826,13 @@ export default function NewReceiptPage() {
                 </>
               ) : (
                 <div>
-                  <label className="inv-label">Income Account <span style={{ color: "#EF4444" }}>*</span></label>
+                  <label className="inv-label">Income Account <span style={{ color: "var(--danger)" }}>*</span></label>
                   <AccountPicker className="inv-select" accounts={incomeAccounts} value={selectedIncomeAccountId ?? ""} onChange={v => setSelectedIncomeAccountId(v ? Number(v) : null)} placeholder="— Select Income Account —" />
                 </div>
               )}
 
               <div style={{ marginTop: 10 }}>
-                <label className="inv-label">Bank Account <span style={{ color: "#EF4444" }}>*</span></label>
+                <label className="inv-label">Bank Account <span style={{ color: "var(--danger)" }}>*</span></label>
                 <select className="inv-select" value={selectedBankId ?? ""} onChange={e => setSelectedBankId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— Select Bank —</option>
                   {banks.filter((b: any) => b.ccy === "PKR" || (fx.isForeign && b.ccy === fx.code)).map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.ccy !== "PKR" ? ` [${b.ccy}]` : ""}{b.glCode ? ` (${b.glCode})` : ""}</option>)}
@@ -841,7 +841,7 @@ export default function NewReceiptPage() {
 
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
-                  <label className="inv-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} <span style={{ color: "#EF4444" }}>*</span></label>
+                  <label className="inv-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} <span style={{ color: "var(--danger)" }}>*</span></label>
                   <input className="inv-input" type="number" min="0" step={fx.isForeign ? "0.01" : "100"} value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                 </div>
                 <div>
@@ -880,11 +880,11 @@ export default function NewReceiptPage() {
                       <span>Tax withheld</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(totalWht)}</span>
                     </div>
                   )}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: unallocated > 0 ? "#EF4444" : "var(--text-muted)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: unallocated > 0 ? "var(--danger)" : "var(--text-muted)" }}>
                     <span>Advance</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(Math.max(unallocated, 0))}</span>
                   </div>
                   {isOverAllocated && (
-                    <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginTop: 4 }}>
                       ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
@@ -1034,12 +1034,12 @@ export default function NewReceiptPage() {
                     )}
                     <tr style={{ fontWeight: 600 }}>
                       <td colSpan={5} style={{ textAlign: "right" }}>Net Receipt in Bank</td>
-                      <td colSpan={3} style={{ textAlign: "right", color: "#10B981", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(cashAllocated)}</td>
+                      <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(cashAllocated)}</td>
                     </tr>
                     {(() => {
                       const bad = Object.keys(allocations).filter(k => k !== "opening" && whtFor(k) > 0 && whtInfo[k] && !whtInfo[k].accountOk)
                       return bad.length > 0 ? (
-                        <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
+                        <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                           <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Set the "WHT Receivable Account" for tax code {whtInfo[bad[0]].code} in Settings → Tax before saving.
                           </td>
@@ -1047,7 +1047,7 @@ export default function NewReceiptPage() {
                       ) : null
                     })()}
                     {isOverAllocated && (
-                      <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
+                      <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                         <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                           ⚠️ Net receipt exceeds the amount received by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
                         </td>
@@ -1061,7 +1061,7 @@ export default function NewReceiptPage() {
                       </tr>
                     )}
                     {totalAmount > 0 && unallocated === 0 && (
-                      <tr style={{ fontSize: 12, color: "#10B981" }}>
+                      <tr style={{ fontSize: 12, color: "var(--success)" }}>
                         <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                           ✅ Fully allocated
                         </td>
@@ -1084,7 +1084,7 @@ export default function NewReceiptPage() {
         <div className="mobile-save-bar">
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
-              <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
+              <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
                 ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}
               </div>
             )}

@@ -360,7 +360,7 @@ export default function NewSupplierPage() {
                   value={phoneNumber}
                   onChange={e => handlePhoneChange(e.target.value)}
                   placeholder="3001234567"
-                  style={{ borderColor: phoneError ? "#EF4444" : undefined }}
+                  style={{ borderColor: phoneError ? "var(--danger)" : undefined }}
                 />
               </div>
               <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>Combined for WhatsApp messaging</div>
@@ -446,7 +446,7 @@ export default function NewSupplierPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Total Payables</span>
-                <span style={{ color: totalPayables >= 0 ? "#10B981" : "#EF4444" }}>PKR {totalPayables.toLocaleString()}</span>
+                <span style={{ color: totalPayables >= 0 ? "var(--success)" : "var(--danger)" }}>PKR {totalPayables.toLocaleString()}</span>
               </div>
             </div>
             <div className="card desktop-save" style={{ padding: "16px" }}>

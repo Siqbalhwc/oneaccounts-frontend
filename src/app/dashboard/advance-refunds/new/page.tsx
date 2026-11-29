@@ -196,7 +196,7 @@ function NewRefundInner() {
         </div>
 
         {error && (
-          <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "var(--danger)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <div style={{ background: "var(--card)", border: "1px solid var(--danger)", color: "var(--danger)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", gap: 8, alignItems: "flex-start" }}>
             <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 1 }} /> <span>{error}</span>
           </div>
         )}

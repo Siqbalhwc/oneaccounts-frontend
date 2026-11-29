@@ -366,3 +366,21 @@ body {
 [data-theme="ledger"] .oa-btn.oa-btn-primary:hover { box-shadow: 0 6px 20px rgba(15,118,110,0.30); }
 [data-theme="ledger"] .dl-topbar { color: var(--text); }
 /* LEDGER THEME END */
+
+/* SEMANTIC COLOURS START */
+/* Stage 3: readable status colours in every theme + derived tints. Text on white/card >= 4.5:1. */
+:root:not([data-theme]), [data-theme="light"] { --danger: #B91C1C; --success: #15803D; --warning: #B45309; --info: #0369A1; --text-soft: #5E7A6C; }
+[data-theme="oneaccounts"] { --danger: #B91C1C; --success: #15803D; --warning: #B45309; --info: #0369A1; --text-soft: #64748B; }
+[data-theme="dark"] { --info: #38BDF8; --text-soft: #8E97AB; }
+[data-theme="ledger"] { --info: #0369A1; }
+/* Solid fills that carry white text (badges, filled buttons): dark enough in every theme */
+:root, [data-theme] { --danger-solid: #B91C1C; --success-solid: #15803D; --info-solid: #0369A1; --primary-solid: var(--primary); }
+[data-theme="dark"] { --primary-solid: #2F62D6; }
+:root, [data-theme] {
+  --danger-bg: color-mix(in srgb, var(--danger) 7%, var(--card));   --danger-border: color-mix(in srgb, var(--danger) 30%, var(--card));
+  --success-bg: color-mix(in srgb, var(--success) 7%, var(--card)); --success-border: color-mix(in srgb, var(--success) 30%, var(--card));
+  --warning-bg: color-mix(in srgb, var(--warning) 7%, var(--card)); --warning-border: color-mix(in srgb, var(--warning) 30%, var(--card));
+  --info-bg: color-mix(in srgb, var(--info) 7%, var(--card));       --info-border: color-mix(in srgb, var(--info) 30%, var(--card));
+  --primary-bg: color-mix(in srgb, var(--primary) 8%, var(--card)); --primary-border: color-mix(in srgb, var(--primary) 30%, var(--card));
+}
+/* SEMANTIC COLOURS END */

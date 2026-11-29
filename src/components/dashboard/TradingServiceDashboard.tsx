@@ -203,7 +203,7 @@ function NotificationCenter({
           background: hasItems
             ? isDark ? "rgba(239,68,68,0.15)" : "rgba(239,68,68,0.08)"
             : isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)",
-          border: hasItems ? "1px solid rgba(239,68,68,0.35)" : "1px solid var(--border)",
+          border: hasItems ? "1px solid var(--danger-border)" : "1px solid var(--border)",
           transition: "all 0.18s",
           position: "relative",
         }}
@@ -223,7 +223,7 @@ function NotificationCenter({
         {hasItems && (
           <span style={{
             position: "absolute", top: -3, right: -3,
-            background: "#EF4444", color: "#fff",
+            background: "var(--danger-solid)", color: "#fff",
             fontSize: 9, fontWeight: 700,
             borderRadius: 10, minWidth: 16, height: 16,
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -244,7 +244,7 @@ function NotificationCenter({
           {invoiceCount > 0 && (
             <div>
               <div style={{ padding: "8px 14px 4px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#EF4444", textTransform: "uppercase", letterSpacing: "0.05em" }}>{invoiceCount} Overdue Invoices</span>
+                <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "var(--danger)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{invoiceCount} Overdue Invoices</span>
                 <button onClick={(e) => { e.stopPropagation(); setOpen(false); onViewInvoices() }} style={{ fontSize: "0.68rem", color: "var(--kpi-link)", background: "none", border: "none", cursor: "pointer", fontWeight: 600, fontFamily: "inherit" }}>View All →</button>
               </div>
               <div style={{ maxHeight: 150, overflowY: "auto" }}>
@@ -252,7 +252,7 @@ function NotificationCenter({
                   <div key={i} style={{ padding: "7px 14px", borderBottom: `1px solid ${isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.05)"}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                     <div>
                       <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text)" }}>{item.title}</div>
-                      <div style={{ fontSize: "0.66rem", color: "#EF4444", marginTop: 1 }}>{item.subtitle}</div>
+                      <div style={{ fontSize: "0.66rem", color: "var(--danger)", marginTop: 1 }}>{item.subtitle}</div>
                     </div>
                     {item.amount && <div style={{ fontSize: "0.76rem", fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}>{item.amount}</div>}
                   </div>
@@ -264,7 +264,7 @@ function NotificationCenter({
           {billCount > 0 && (
             <div>
               <div style={{ padding: "8px 14px 4px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#EF4444", textTransform: "uppercase", letterSpacing: "0.05em" }}>{billCount} Overdue Bills</span>
+                <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "var(--danger)", textTransform: "uppercase", letterSpacing: "0.05em" }}>{billCount} Overdue Bills</span>
                 <button onClick={(e) => { e.stopPropagation(); setOpen(false); onViewBills() }} style={{ fontSize: "0.68rem", color: "var(--kpi-link)", background: "none", border: "none", cursor: "pointer", fontWeight: 600, fontFamily: "inherit" }}>View All →</button>
               </div>
               <div style={{ maxHeight: 150, overflowY: "auto" }}>
@@ -272,7 +272,7 @@ function NotificationCenter({
                   <div key={i} style={{ padding: "7px 14px", borderBottom: `1px solid ${isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.05)"}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                     <div>
                       <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text)" }}>{item.title}</div>
-                      <div style={{ fontSize: "0.66rem", color: "#EF4444", marginTop: 1 }}>{item.subtitle}</div>
+                      <div style={{ fontSize: "0.66rem", color: "var(--danger)", marginTop: 1 }}>{item.subtitle}</div>
                     </div>
                     {item.amount && <div style={{ fontSize: "0.76rem", fontWeight: 700, color: "var(--text)", whiteSpace: "nowrap" }}>{item.amount}</div>}
                   </div>
@@ -573,15 +573,15 @@ function NewCompanyEmptyState({
         style={{
           marginTop: 20,
           padding: "14px 18px",
-          background: isDark ? "rgba(16,185,129,0.08)" : "rgba(16,185,129,0.06)",
-          border: `1px solid ${isDark ? "rgba(16,185,129,0.2)" : "rgba(16,185,129,0.15)"}`,
+          background: isDark ? "var(--success-bg)" : "var(--success-bg)",
+          border: `1px solid ${isDark ? "var(--success-border)" : "var(--success-border)"}`,
           borderRadius: 10,
           fontSize: "0.78rem",
           color: "var(--text-muted)",
           lineHeight: 1.6,
         }}
       >
-        💡 <strong style={{ color: "#10B981" }}>Tip:</strong> Once you create your first invoice, your Revenue, Receivables, and Profit cards will populate automatically. No manual GL entry needed.
+        💡 <strong style={{ color: "var(--success)" }}>Tip:</strong> Once you create your first invoice, your Revenue, Receivables, and Profit cards will populate automatically. No manual GL entry needed.
       </div>
     </div>
   )
@@ -634,11 +634,11 @@ function ProfitTrendChart({
         background: isPositive
           ? isDark ? "rgba(16,185,129,0.08)" : "rgba(16,185,129,0.05)"
           : isDark ? "rgba(239,68,68,0.08)" : "rgba(239,68,68,0.05)",
-        border: `1px solid ${isPositive ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)"}`,
+        border: `1px solid ${isPositive ? "var(--success-border)" : "var(--danger-border)"}`,
       }}>
         <div style={{
           width: 56, height: 56, borderRadius: 14, flexShrink: 0,
-          background: isPositive ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)",
+          background: isPositive ? "var(--success-bg)" : "var(--danger-bg)",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
           {isPositive ? <TrendingUp size={26} color="#10B981" /> : <TrendingDown size={26} color="#EF4444" />}
@@ -647,7 +647,7 @@ function ProfitTrendChart({
           <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             {only.month}
           </div>
-          <div style={{ fontSize: "1.6rem", fontWeight: 800, color: isPositive ? "#10B981" : "#EF4444", marginTop: 2 }}>
+          <div style={{ fontSize: "1.6rem", fontWeight: 800, color: isPositive ? "var(--success)" : "var(--danger)", marginTop: 2 }}>
             {formatPKR(only.profit)}
           </div>
           <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 4 }}>
@@ -1249,23 +1249,23 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
         {/* ── KPI Cards ── */}
         <div className="kpi-row">
           {[
-            { label: "💰 Total Revenue",   money: true, value: formatPKR(animRevenue), color: "#10B981", link: "/dashboard/reports/profit-loss", delta: revenueDelta, goodWhenUp: true },
-            { label: "📤 Total Expenses",  money: true, value: formatPKR(animExpense), color: "#EF4444", link: "/dashboard/reports/profit-loss", delta: expenseDelta, goodWhenUp: false },
-            { label: "📈 Gross Profit",    money: true, value: formatPKR(animProfit),  color: grossProfit >= 0 ? "#10B981" : "#EF4444", link: "/dashboard/reports/profit-loss", delta: profitDelta, goodWhenUp: true },
+            { label: "💰 Total Revenue",   money: true, value: formatPKR(animRevenue), color: "var(--success)", link: "/dashboard/reports/profit-loss", delta: revenueDelta, goodWhenUp: true },
+            { label: "📤 Total Expenses",  money: true, value: formatPKR(animExpense), color: "var(--danger)", link: "/dashboard/reports/profit-loss", delta: expenseDelta, goodWhenUp: false },
+            { label: "📈 Gross Profit",    money: true, value: formatPKR(animProfit),  color: grossProfit >= 0 ? "var(--success)" : "var(--danger)", link: "/dashboard/reports/profit-loss", delta: profitDelta, goodWhenUp: true },
             { label: "🏦 Cash & Bank",     money: true, value: formatPKR(animCash),   color: "var(--kpi-info)", link: "/dashboard/banking/bank-accounts" },
             { label: "🧾 Receivables",     money: true, value: formatPKR(animRecv),   color: "var(--kpi-warn)", link: "/dashboard/customers" },
-            { label: "📋 Payables",        money: true, value: formatPKR(animPay),    color: "#EF4444", link: "/dashboard/suppliers" },
+            { label: "📋 Payables",        money: true, value: formatPKR(animPay),    color: "var(--danger)", link: "/dashboard/suppliers" },
             {
               label: "⚠️ Overdue Inv.",
               value: overdueInvoicesCount.toString(),
-              color: overdueInvoicesCount > 0 ? "#EF4444" : "#10B981",
+              color: overdueInvoicesCount > 0 ? "var(--danger)" : "var(--success)",
               link: "/dashboard/invoices?status=Unpaid&overdue=true",
               sub: overdueInvoicesCount > 0 ? "Needs attention" : "All clear",
             },
             {
               label: "⚠️ Overdue Bills",
               value: overdueBillsCount.toString(),
-              color: overdueBillsCount > 0 ? "#EF4444" : "#10B981",
+              color: overdueBillsCount > 0 ? "var(--danger)" : "var(--success)",
               link: "/dashboard/bills?status=Unpaid&overdue=true",
               sub: overdueBillsCount > 0 ? "Needs attention" : "All clear",
             },
@@ -1310,7 +1310,7 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
                     topCustomers.map((c, i) => (
                       <tr key={i}>
                         <td><span className="customer-name" title={c.name}>{c.name}</span></td>
-                        <td style={{ textAlign: "right", fontWeight: 600, color: c.outstanding > 0 ? "#EF4444" : "#10B981" }}>
+                        <td style={{ textAlign: "right", fontWeight: 600, color: c.outstanding > 0 ? "var(--danger)" : "var(--success)" }}>
                           {formatPKR(c.outstanding)}
                         </td>
                       </tr>

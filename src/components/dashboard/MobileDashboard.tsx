@@ -142,16 +142,16 @@ export default function MobileDashboard({
         }}
       >
         {[
-          { label: "Revenue", value: formatPKR(revenueTotal), color: "#10B981" },
-          { label: "Expenses", value: formatPKR(expenseTotal), color: "#EF4444" },
+          { label: "Revenue", value: formatPKR(revenueTotal), color: "var(--success)" },
+          { label: "Expenses", value: formatPKR(expenseTotal), color: "var(--danger)" },
           {
             label: "Gross Profit",
             value: formatPKR(grossProfit),
-            color: grossProfit >= 0 ? "#10B981" : "#EF4444",
+            color: grossProfit >= 0 ? "var(--success)" : "var(--danger)",
           },
           { label: "Cash & Bank", value: formatPKR(cashBalance), color: "#A78BFA" },
           { label: "Receivables", value: formatPKR(totalReceivables), color: "#F97316" },
-          { label: "Payables", value: formatPKR(totalPayables), color: "#EF4444" },
+          { label: "Payables", value: formatPKR(totalPayables), color: "var(--danger)" },
         ].map((kpi) => (
           <div
             key={kpi.label}
@@ -286,7 +286,7 @@ export default function MobileDashboard({
                       style={{
                         fontSize: "0.55rem",
                         fontWeight: 700,
-                        color: isNegative ? "#EF4444" : "#10B981",
+                        color: isNegative ? "var(--danger)" : "var(--success)",
                         whiteSpace: "nowrap",
                       }}
                     >

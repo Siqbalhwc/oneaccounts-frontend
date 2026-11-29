@@ -354,7 +354,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
   }
 
   const Trend = ({ value, positive = false, negative = false }: { value: number; positive?: boolean; negative?: boolean }) => {
-    if (value === 0) return <Minus size={14} style={{ color: "#94A3B8" }} />
+    if (value === 0) return <Minus size={14} style={{ color: "var(--text-soft)" }} />
     if (value > 0) return <span style={{ display: "flex", alignItems: "center", gap: 2, color: positive ? "var(--kpi-positive)" : "var(--kpi-warn)", fontSize: "0.75rem", fontWeight: 600 }}>
       <TrendingUp size={14} /> {Math.abs(value)}%
     </span>
@@ -487,14 +487,14 @@ export default function ManagementDashboard({ role }: { role: string }) {
         .mgmt .filter-pill:focus { outline: none; border-color: var(--border-strong); }
 
         .mgmt .warning-banner {
-          background: var(--warn-bg, #FEF3C7);
-          border: 1px solid var(--warn-border, #FDE68A);
-          border-left: 6px solid #EF4444;
+          background: var(--warn-bg, var(--warning-bg));
+          border: 1px solid var(--warn-border, var(--warning-border));
+          border-left: 6px solid var(--danger);
           border-radius: 10px; padding: 8px 16px;
           margin-bottom: 1rem; display: flex;
           align-items: center; justify-content: space-between;
           flex-wrap: wrap; gap: 10px;
-          font-size: 0.9rem; color: var(--warn-text, #92400E);
+          font-size: 0.9rem; color: var(--warn-text, var(--warning));
           font-weight: 500;
         }
         .mgmt .warning-btn {
@@ -544,15 +544,15 @@ export default function ManagementDashboard({ role }: { role: string }) {
         .clickable { color: var(--kpi-link); text-decoration: underline; cursor: pointer; }
 
         .overdue-banner {
-          background: ${isDark ? "rgba(255,107,107,0.08)" : "var(--card)"}; border: 1px solid var(--border); border-left: 4px solid #EF4444;
+          background: ${isDark ? "rgba(255,107,107,0.08)" : "var(--card)"}; border: 1px solid var(--border); border-left: 4px solid var(--danger);
           border-radius: 8px; padding: 0.5rem 1rem; margin-bottom: 1rem;
           display: flex; align-items: center; justify-content: space-between;
           gap: 10px; font-size: 0.85rem; color: var(--text); font-weight: 500;
           flex-wrap: nowrap;
         }
-        .overdue-banner strong { color: #EF4444; white-space: nowrap; }
+        .overdue-banner strong { color: var(--danger); white-space: nowrap; }
         .overdue-btn {
-          background: #EF4444; color: white; border: none;
+          background: var(--danger-solid); color: white; border: none;
           border-radius: 6px; padding: 5px 12px;
           font-weight: 600; cursor: pointer; font-size: 0.78rem;
           white-space: nowrap; font-family: inherit;
@@ -670,7 +670,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
                   <span style={{ fontWeight: 600, minWidth: 60, fontSize: "0.8rem", color: "var(--text)" }}>{formatPKR(p.actual)}</span>
                   <span style={{ minWidth: 50, color: p.pct > 100 ? "var(--kpi-negative)" : p.pct > 80 ? "var(--kpi-warn)" : "var(--kpi-positive)", fontSize: "0.8rem" }}>{p.pct}%</span>
-                  <span style={{ padding: "0.1rem 0.6rem", borderRadius: "12px", fontSize: "0.7rem", fontWeight: 700, background: p.status === "Overspent" ? "#fee2e2" : (p.status === "Review" || p.status === "No Budget") ? "#fef3c7" : p.status === "At Risk" ? "#fef3c7" : "#dcfce7", color: p.status === "Overspent" ? "#991b1b" : (p.status === "Review" || p.status === "No Budget") ? "#92400e" : p.status === "At Risk" ? "#92400e" : "#166534" }}>{p.status}</span>
+                  <span style={{ padding: "0.1rem 0.6rem", borderRadius: "12px", fontSize: "0.7rem", fontWeight: 700, background: p.status === "Overspent" ? "var(--danger-bg)" : (p.status === "Review" || p.status === "No Budget") ? "var(--warning-bg)" : p.status === "At Risk" ? "var(--warning-bg)" : "var(--success-bg)", color: p.status === "Overspent" ? "var(--danger)" : (p.status === "Review" || p.status === "No Budget") ? "var(--warning)" : p.status === "At Risk" ? "var(--warning)" : "var(--success)" }}>{p.status}</span>
                 </div>
               </div>
             ))}

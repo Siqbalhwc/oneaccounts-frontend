@@ -1017,17 +1017,17 @@ function NewInvoicePageContent() {
         .inv-item-row .inv-cell-total { justify-content: flex-end; font-weight: 600; }
         .inv-item-row .inv-cell-tax { justify-content: flex-end; color: var(--text-muted); font-size: 11px; }
         .inv-item-row .inv-cell-cost { justify-content: flex-end; color: var(--text-muted); font-size: 11px; }
-        .inv-item-row .delete-btn { background: none; border: none; cursor: pointer; color: #EF4444; display: flex; align-items: center; justify-content: center; padding: 4px; min-height: 34px; }
+        .inv-item-row .delete-btn { background: none; border: none; cursor: pointer; color: var(--danger); display: flex; align-items: center; justify-content: center; padding: 4px; min-height: 34px; }
         .inv-item-row .tax-wrapper { display: flex; align-items: center; gap: 6px; width: 100%; }
         .inv-item-row .tax-wrapper select { flex: 1; min-width: 60px; }
-        .tax-badge { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.2); white-space: nowrap; flex-shrink: 0; }
+        .tax-badge { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: var(--info-bg); color: var(--info); border: 1px solid var(--info-border); white-space: nowrap; flex-shrink: 0; }
         .tax-badge.no-tax { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-color: var(--border); }
-        .stock-warning { color: #EF4444; font-size: 10px; font-weight: 600; white-space: nowrap; background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.2); flex-shrink: 0; }
+        .stock-warning { color: var(--danger); font-size: 10px; font-weight: 600; white-space: nowrap; background: var(--danger-bg); padding: 2px 8px; border-radius: 12px; border: 1px solid var(--danger-border); flex-shrink: 0; }
 
         .items-section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
         .items-count { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
         .empty-items { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; color: var(--text-muted); }
-        .empty-items .icon-wrap { width: 44px; height: 44px; border-radius: 50%; background: rgba(37,99,235,0.08); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--primary); }
+        .empty-items .icon-wrap { width: 44px; height: 44px; border-radius: 50%; background: var(--primary-bg); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--primary); }
         .empty-items .t1 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
         .empty-items .t2 { font-size: 12px; max-width: 280px; line-height: 1.5; color: var(--text-muted); }
 
@@ -1071,7 +1071,7 @@ function NewInvoicePageContent() {
         {flash && (
           <div id="inv-flash-bar" className="oa-alert oa-alert-success" style={{ flexWrap: "wrap" }}>
             <CheckCircle size={16} /> {flash}
-            {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8, borderColor: isDark ? "#ECFDF5" : "#065F46", color: isDark ? "#ECFDF5" : "#065F46" }} onClick={() => router.push(`/dashboard/invoices/${savedInvoiceId}`)}><ExternalLink size={14} /> View Invoice</button>}
+            {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8, borderColor: isDark ? "var(--success-border)" : "var(--success)", color: isDark ? "var(--success)" : "var(--success)" }} onClick={() => router.push(`/dashboard/invoices/${savedInvoiceId}`)}><ExternalLink size={14} /> View Invoice</button>}
             {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8 }} onClick={() => window.location.assign("/dashboard/invoices/new")}>+ New Invoice</button>}
           </div>
         )}
@@ -1208,7 +1208,7 @@ function NewInvoicePageContent() {
                 {taxEnabled && totalTaxAmount > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>Tax</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalTaxAmount)}</span></div>}
                 {whtEst > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>WHT (est.)</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(whtEst)}</span></div>}
                 {hasStockErrors && (
-                  <div style={{ marginTop: 8, padding: "6px 10px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 6, color: "#EF4444", fontSize: 11 }}>⚠️ Some items have insufficient stock</div>
+                  <div style={{ marginTop: 8, padding: "6px 10px", background: "var(--danger-bg)", border: "1px solid var(--danger-border)", borderRadius: 6, color: "var(--danger)", fontSize: 11 }}>⚠️ Some items have insufficient stock</div>
                 )}
               </div>
               <div className="inv-card">
@@ -1297,7 +1297,7 @@ function NewInvoicePageContent() {
 
                       return (
                         <Fragment key={idx}>
-                        <div className="inv-item-row" style={stockError ? { background: "rgba(239,68,68,0.05)", borderRadius: "6px" } : {}}>
+                        <div className="inv-item-row" style={stockError ? { background: "var(--danger-bg)", borderRadius: "6px" } : {}}>
                           <div style={{ display: "flex", justifyContent: "center" }}>
                             <div className="prod-thumb-cell">
                               {item.product_image ? <img src={item.product_image} alt="" /> : <ImageIcon size={13} />}
@@ -1324,7 +1324,7 @@ function NewInvoicePageContent() {
                           )}
 
                           <input className="inv-input" style={{ height: 32, fontSize: 12 }} value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Description" />
-                          <LineCalcInput className="inv-input" style={{ height: 32, fontSize: 12, textAlign: "center", borderColor: stockError ? "#EF4444" : undefined }} value={lineDisplay(item, "qty")} locked={getLock(item) === "qty"} onChange={v => updateItem(idx, "qty", v)} onLock={() => toggleLineLock(idx, "qty")} />
+                          <LineCalcInput className="inv-input" style={{ height: 32, fontSize: 12, textAlign: "center", borderColor: stockError ? "var(--danger)" : undefined }} value={lineDisplay(item, "qty")} locked={getLock(item) === "qty"} onChange={v => updateItem(idx, "qty", v)} onLock={() => toggleLineLock(idx, "qty")} />
                           <LineCalcInput className="inv-input" style={{ height: 32, fontSize: 12, textAlign: "right" }} value={lineDisplay(item, "unit_price")} locked={getLock(item) === "rate"} onChange={v => updateItem(idx, "unit_price", v)} onLock={() => toggleLineLock(idx, "rate")} />
 
                           {taxEnabled && (
@@ -1353,7 +1353,7 @@ function NewInvoicePageContent() {
                         </div>
 
                         {stockError && (
-                          <div style={{ fontSize: 11, color: "#EF4444", padding: "2px 0 4px 8px", background: "rgba(239,68,68,0.05)", borderRadius: "0 0 6px 6px" }}>
+                          <div style={{ fontSize: 11, color: "var(--danger)", padding: "2px 0 4px 8px", background: "var(--danger-bg)", borderRadius: "0 0 6px 6px" }}>
                             ⚠️ {stockError}
                           </div>
                         )}
@@ -1404,7 +1404,7 @@ function NewInvoicePageContent() {
               <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
               {whtEst > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>WHT est. {fmtMoney(whtEst)}</div>}
-              {hasStockErrors && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Stock issues</div>}
+              {hasStockErrors && <div style={{ fontSize: 10, color: "var(--danger)" }}>⚠️ Stock issues</div>}
             </div>
             <button className="inv-btn post-btn" onClick={handleSubmit} disabled={saving || hasStockErrors || (!!savedInvoiceId && !editId)}>
               {saving ? "Posting..." : (savedInvoiceId && !editId) ? "✔ Saved" : "POST"}

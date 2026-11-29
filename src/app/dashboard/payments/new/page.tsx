@@ -645,8 +645,8 @@ export default function NewPaymentPage() {
         .oa-form th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
         .oa-form td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         .hint-text { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-        .badge-full { font-size: 10px; font-weight: 700; color: #10B981; background: rgba(16,185,129,0.12); padding: 2px 6px; border-radius: 4px; }
-        .badge-partial { font-size: 10px; font-weight: 700; color: #F59E0B; background: rgba(245,158,11,0.12); padding: 2px 6px; border-radius: 4px; }
+        .badge-full { font-size: 10px; font-weight: 700; color: var(--success); background: var(--success-bg); padding: 2px 6px; border-radius: 4px; }
+        .badge-partial { font-size: 10px; font-weight: 700; color: var(--warning); background: var(--warning-bg); padding: 2px 6px; border-radius: 4px; }
         .derived-cell { font-size: 11px; color: var(--text-muted); }
 
         /* Mobile save bar: hidden on desktop, shown + sticky to bottom on mobile */
@@ -739,7 +739,7 @@ export default function NewPaymentPage() {
                 </>
               ) : (
                 <div>
-                  <label className="pay-label">Expense Account <span style={{ color: "#EF4444" }}>*</span></label>
+                  <label className="pay-label">Expense Account <span style={{ color: "var(--danger)" }}>*</span></label>
                   <AccountPicker className="pay-select" accounts={expenseAccounts} value={selectedExpenseAccountId ?? ""} onChange={v => setSelectedExpenseAccountId(v ? Number(v) : null)} placeholder="— Select Expense Account —" />
                 </div>
               )}
@@ -793,12 +793,12 @@ export default function NewPaymentPage() {
                     <span>{fx.isForeign ? "→ Settled" : "→ Net from Bank"}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalNetAllocated)}</span>
                   </div>
                   {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
-                    <div style={{ fontSize: 12, color: "#EF4444", marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 4 }}>
                       ⚠️ {difference > 0 ? `Overpaid by ${fx.code} ${fmtMoney(difference)}` : `Underpaid by ${fx.code} ${fmtMoney(Math.abs(difference))}`}
                     </div>
                   )}
                   {isOverAllocated && (
-                    <div style={{ fontSize: 12, color: "#EF4444", fontWeight: 600, marginTop: 4 }}>
+                    <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginTop: 4 }}>
                       ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
@@ -941,10 +941,10 @@ export default function NewPaymentPage() {
                       )}
                       <tr style={{ fontWeight: 600 }}>
                         <td colSpan={5} style={{ textAlign: "right" }}>Net Payment from Bank</td>
-                        <td colSpan={3} style={{ textAlign: "right", color: "#10B981", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalNetAllocated)}</td>
+                        <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalNetAllocated)}</td>
                       </tr>
                       {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
-                        <tr style={{ fontSize: 12, color: "#EF4444" }}>
+                        <tr style={{ fontSize: 12, color: "var(--danger)" }}>
                           <td colSpan={5} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} {fx.code} {fmtMoney(Math.abs(difference))}
                           </td>
@@ -954,7 +954,7 @@ export default function NewPaymentPage() {
                         </tr>
                       )}
                       {isOverAllocated && (
-                        <tr style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
+                        <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                           <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Allocation exceeds the payment amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
                           </td>

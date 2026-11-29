@@ -101,7 +101,7 @@ export default function DashboardPage() {
   if (stillWaiting) {
     return (
       <div style={{
-        padding: 40, textAlign: "center", color: "#94A3B8",
+        padding: 40, textAlign: "center", color: "var(--text-soft)",
         display: "flex", flexDirection: "column", alignItems: "center", gap: 16,
         minHeight: "60vh", justifyContent: "center",
       }}>

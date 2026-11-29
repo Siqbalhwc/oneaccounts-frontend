@@ -306,8 +306,8 @@ export default function AccountantDashboard({ role }: { role: string }) {
           font-size: 0.65rem;
           font-weight: 600;
         }
-        .status-unpaid { background: #fee2e2; color: #991b1b; }
-        .status-partial { background: #fef9c3; color: #854d0e; }
+        .status-unpaid { background: var(--danger-bg); color: var(--danger); }
+        .status-partial { background: var(--warning-bg); color: #854d0e; }
         .acct .quick-actions {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -393,20 +393,20 @@ export default function AccountantDashboard({ role }: { role: string }) {
               label: "📤 Total Payables",
               money: true,
               value: fmt(data.totalPayables),
-              color: "#ef4444",
+              color: "var(--danger)",
               meta: "Pending payments",
             },
             {
               label: "🏦 Cash & Bank Balance",
               money: true,
               value: fmt(data.cashBalance),
-              color: "#10b981",
+              color: "var(--success)",
               meta: "Cash + Bank accounts",
             },
             {
               label: "⚠️ Overdue Bills",
               value: data.overdueBillsCount.toString(),
-              color: "#ef4444",
+              color: "var(--danger)",
               meta: "Need attention",
             },
           ].map((kpi) => (
@@ -487,7 +487,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
                         <td
                           style={{
                             textAlign: "right",
-                            color: t.debit > 0 ? "#ef4444" : "var(--text)",
+                            color: t.debit > 0 ? "var(--danger)" : "var(--text)",
                           }}
                         >
                           {t.debit > 0 ? fmtMoney(t.debit) : "—"}
@@ -495,7 +495,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
                         <td
                           style={{
                             textAlign: "right",
-                            color: t.credit > 0 ? "#10b981" : "var(--text)",
+                            color: t.credit > 0 ? "var(--success)" : "var(--text)",
                           }}
                         >
                           {t.credit > 0 ? fmtMoney(t.credit) : "—"}

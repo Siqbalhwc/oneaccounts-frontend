@@ -238,7 +238,7 @@ function NavLink({ item, collapsed, isNew, markVisited, isActive, textColor, mut
       title={collapsed ? item.label : undefined}
     >
       {isActive && (
-        <motion.div layoutId="activeSidebar" style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 24, borderRadius: "0 3px 3px 0", background: "var(--nav-accent, #3B82F6)", boxShadow: "0 0 8px var(--nav-accent-glow, rgba(59,130,246,0.6))" }} transition={{ duration: 0.3 }} />
+        <motion.div layoutId="activeSidebar" style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 24, borderRadius: "0 3px 3px 0", background: "var(--nav-accent, var(--primary-solid))", boxShadow: "0 0 8px var(--nav-accent-glow, rgba(59,130,246,0.6))" }} transition={{ duration: 0.3 }} />
       )}
       <span className="dl-nav-icon" style={{ width: 18, textAlign: "center", flexShrink: 0, fontSize: 14 }}>{item.icon}</span>
       {!collapsed && (

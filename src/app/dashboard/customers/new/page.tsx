@@ -350,7 +350,7 @@ export default function NewCustomerPage() {
                   value={phoneNumber}
                   onChange={e => handlePhoneChange(e.target.value)}
                   placeholder="300 1234567"
-                  style={{ borderColor: phoneError ? "#EF4444" : undefined }}
+                  style={{ borderColor: phoneError ? "var(--danger)" : undefined }}
                 />
               </div>
               {phoneError && <div className="phone-error">{phoneError}</div>}
@@ -421,7 +421,7 @@ export default function NewCustomerPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Total Receivables</span>
-                <span style={{ color: totalReceivables >= 0 ? "#10B981" : "#EF4444" }}>PKR {totalReceivables.toLocaleString()}</span>
+                <span style={{ color: totalReceivables >= 0 ? "var(--success)" : "var(--danger)" }}>PKR {totalReceivables.toLocaleString()}</span>
               </div>
             </div>
             <div className="card desktop-save" style={{ padding: "16px" }}>

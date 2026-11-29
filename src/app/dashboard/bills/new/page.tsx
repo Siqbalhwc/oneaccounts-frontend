@@ -1122,7 +1122,7 @@ export default function NewBillPage() {
         .items-section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
         .items-count { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
         .empty-items { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; text-align: center; color: var(--text-muted); }
-        .empty-items .icon-wrap { width: 44px; height: 44px; border-radius: 50%; background: rgba(37,99,235,0.08); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--primary); }
+        .empty-items .icon-wrap { width: 44px; height: 44px; border-radius: 50%; background: var(--primary-bg); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; color: var(--primary); }
         .empty-items .t1 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
         .empty-items .t2 { font-size: 12px; max-width: 280px; line-height: 1.5; color: var(--text-muted); }
 
@@ -1142,7 +1142,7 @@ export default function NewBillPage() {
         .inv-customer-section { overflow: visible; }
         .inv-content-wrapper { overflow: visible; }
 
-        .budget-warning { background: var(--card); border: 1px solid #EF4444; color: #FCA5A5; padding: 8px 12px; border-radius: 6px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
+        .budget-warning { background: var(--card); border: 1px solid var(--danger); color: var(--danger); padding: 8px 12px; border-radius: 6px; font-size: 12px; display: flex; align-items: center; gap: 6px; }
 
         .table-scroll-wrap { overflow-x: auto; width: 100%; padding-bottom: 4px; scrollbar-color: var(--border) var(--bg); scrollbar-width: thin; }
         .table-scroll-wrap::-webkit-scrollbar { height: 10px; }
@@ -1170,18 +1170,18 @@ export default function NewBillPage() {
         .inv-item-row .inv-cell-total { justify-content: flex-end; font-weight: 600; }
         .inv-item-row .inv-cell-tax { justify-content: flex-end; color: var(--text-muted); font-size: 11px; }
 
-        .inv-item-row .delete-btn { background: none; border: none; cursor: pointer; color: #EF4444; display: flex; align-items: center; justify-content: center; padding: 4px; min-height: 34px; }
-        .inv-item-row .delete-btn:hover { color: #DC2626; }
+        .inv-item-row .delete-btn { background: none; border: none; cursor: pointer; color: var(--danger); display: flex; align-items: center; justify-content: center; padding: 4px; min-height: 34px; }
+        .inv-item-row .delete-btn:hover { color: var(--danger); }
 
         .tax-wrapper { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; }
         .tax-wrapper select { flex: 1; min-width: 60px; }
-        .tax-badge { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.2); white-space: nowrap; flex-shrink: 0; }
+        .tax-badge { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: var(--info-bg); color: var(--info); border: 1px solid var(--info-border); white-space: nowrap; flex-shrink: 0; }
         .tax-badge.no-tax { background: rgba(255, 255, 255, 0.04); color: var(--text-muted); border-color: var(--border); }
 
         .line-info-row { font-size: 10px; color: var(--text-muted); margin-left: 4px; display: flex; gap: 14px; padding: 3px 0 5px 0; flex-wrap: wrap; align-items: center; }
         .line-info-chip { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 10px; }
-        .over-budget-chip { border-color: #EF4444 !important; color: #FCA5A5 !important; }
-        .ok-budget-chip { border-color: #059669 !important; color: #6EE7B7 !important; }
+        .over-budget-chip { border-color: var(--danger) !important; color: var(--danger) !important; }
+        .ok-budget-chip { border-color: var(--success) !important; color: var(--success) !important; }
         .project-select-small { height: 24px; font-size: 10px; padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); margin-left: 6px; }
 
         .mobile-sticky-summary { display: none; position: sticky; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 12px 16px; align-items: center; justify-content: space-between; z-index: 50; margin-top: 16px; }
@@ -1560,7 +1560,7 @@ export default function NewBillPage() {
 
                     return (
                       <Fragment key={idx}>
-                        <div className="inv-item-row" style={overBudget ? { background: "rgba(239,68,68,0.04)", borderRadius: 6 } : {}}>
+                        <div className="inv-item-row" style={overBudget ? { background: "var(--danger-bg)", borderRadius: 6 } : {}}>
                           <input
                             className="inv-input"
                             style={{ height: 34, fontSize: 12 }}
@@ -1635,7 +1635,7 @@ export default function NewBillPage() {
                             />
                           )}
 
-                          <LineCalcInput className="inv-input" style={{ height: 34, fontSize: 12, textAlign: "right", fontWeight: 600, color: overBudget ? "#FCA5A5" : undefined }} value={lineDisplay(item, "total")} locked={getLock(item) === "total"} onChange={v => updateItem(idx, "total", v)} onLock={() => toggleLineLock(idx, "total")} />
+                          <LineCalcInput className="inv-input" style={{ height: 34, fontSize: 12, textAlign: "right", fontWeight: 600, color: overBudget ? "var(--danger)" : undefined }} value={lineDisplay(item, "total")} locked={getLock(item) === "total"} onChange={v => updateItem(idx, "total", v)} onLock={() => toggleLineLock(idx, "total")} />
 
                           <button className="delete-btn" onClick={() => removeItem(idx)}><Trash2 size={14} /></button>
                         </div>
@@ -1719,7 +1719,7 @@ export default function NewBillPage() {
               <div className="total-label">Total</div>
               <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grossTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
-              {budgetError && <div style={{ fontSize: 10, color: "#EF4444" }}>⚠️ Budget overrun</div>}
+              {budgetError && <div style={{ fontSize: 10, color: "var(--danger)" }}>⚠️ Budget overrun</div>}
             </div>
             <button
               className="inv-btn post-btn"
