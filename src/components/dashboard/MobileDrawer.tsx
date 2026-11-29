@@ -13,11 +13,12 @@ interface MobileDrawerProps {
   onClose: () => void
 }
 
-const THEMES = ["light", "dark", "oneaccounts"] as const
+const THEMES = ["light", "dark", "oneaccounts", "ledger"] as const
 const THEME_LABELS: Record<string, string> = {
   light: "Light",
   dark: "Dark",
   oneaccounts: "OneAccounts",
+  ledger: "Ledger",
 }
 
 export default function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {

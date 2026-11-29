@@ -1,19 +1,21 @@
 "use client"
 import { useTheme } from "@/contexts/ThemeContext"
 
-type Theme = "light" | "dark" | "oneaccounts" | "system"
+type Theme = "light" | "dark" | "oneaccounts" | "ledger" | "system"
 
 const icons: Record<Theme, string> = {
   light: "☀️",
   dark: "🌙",
   oneaccounts: "🔷",
+  ledger: "🟢",
   system: "💻",
 }
 
 const nextTheme: Record<Theme, Theme> = {
   light: "dark",
   dark: "oneaccounts",
-  oneaccounts: "light",
+  oneaccounts: "ledger",
+  ledger: "light",
   system: "light",
 }
 

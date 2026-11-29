@@ -71,7 +71,7 @@ export default function DashboardSidebar({
   }
 
   const gradientThemes = ["oneaccounts", "light"]
-  const bg = theme === "oneaccounts"
+  const bg = theme === "ledger" ? "var(--sidebar-bg)" : theme === "oneaccounts"
     ? "linear-gradient(155deg, #04092E 0%, #071352 18%, #0F2280 40%, #1740C8 72%, #1E55E8 100%)"
     : theme === "light"
     ? "linear-gradient(155deg, #021B0E 0%, #04331A 22%, #085C30 50%, #0B7C44 78%, #0F9D58 100%)"
@@ -79,9 +79,9 @@ export default function DashboardSidebar({
 
   const hasGradient = gradientThemes.includes(theme)
   const isDarkText = !hasGradient && (theme === "system" && typeof window !== "undefined" && !window.matchMedia("(prefers-color-scheme: dark)").matches)
-  const textColor      = hasGradient ? "rgba(255,255,255,0.9)" : (isDarkText ? "rgba(0,0,0,0.8)" : "rgba(255,255,255,0.85)")
-  const mutedTextColor  = hasGradient ? "rgba(255,255,255,0.6)" : (isDarkText ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.5)")
-  const borderColor     = hasGradient ? "rgba(255,255,255,0.15)" : (isDarkText ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.08)")
+  const textColor      = theme === "ledger" ? "#E6F2EE" : hasGradient ? "rgba(255,255,255,0.9)" : (isDarkText ? "rgba(0,0,0,0.8)" : "rgba(255,255,255,0.85)")
+  const mutedTextColor  = theme === "ledger" ? "#B4CFC6" : hasGradient ? "rgba(255,255,255,0.6)" : (isDarkText ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.5)")
+  const borderColor     = theme === "ledger" ? "rgba(255,255,255,0.12)" : hasGradient ? "rgba(255,255,255,0.15)" : (isDarkText ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.08)")
   const shadow = hasGradient
     ? "0 25px 50px -12px rgba(0,0,0,0.6)"
     : (isDarkText ? "0 25px 50px -12px rgba(0,0,0,0.15)" : "0 25px 50px -12px rgba(0,0,0,0.5)")
@@ -229,7 +229,7 @@ function NavLink({ item, collapsed, isNew, markVisited, isActive, textColor, mut
         height: 44, borderRadius: 10,
         position: "relative",
         color: isActive ? textColor : mutedTextColor,
-        background: isActive ? "rgba(255,255,255,0.08)" : "transparent",
+        background: isActive ? "var(--nav-active-bg, rgba(255,255,255,0.08))" : "transparent",
         textDecoration: "none", display: "flex", alignItems: "center", gap: 9, marginBottom: 2, overflow: "hidden",
         fontWeight: isActive ? 600 : 400,
       }}
@@ -238,7 +238,7 @@ function NavLink({ item, collapsed, isNew, markVisited, isActive, textColor, mut
       title={collapsed ? item.label : undefined}
     >
       {isActive && (
-        <motion.div layoutId="activeSidebar" style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 24, borderRadius: "0 3px 3px 0", background: "#3B82F6", boxShadow: "0 0 8px rgba(59,130,246,0.6)" }} transition={{ duration: 0.3 }} />
+        <motion.div layoutId="activeSidebar" style={{ position: "absolute", left: 0, top: "50%", transform: "translateY(-50%)", width: 3, height: 24, borderRadius: "0 3px 3px 0", background: "var(--nav-accent, #3B82F6)", boxShadow: "0 0 8px var(--nav-accent-glow, rgba(59,130,246,0.6))" }} transition={{ duration: 0.3 }} />
       )}
       <span className="dl-nav-icon" style={{ width: 18, textAlign: "center", flexShrink: 0, fontSize: 14 }}>{item.icon}</span>
       {!collapsed && (

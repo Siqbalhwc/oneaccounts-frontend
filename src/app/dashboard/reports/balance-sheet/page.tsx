@@ -140,7 +140,7 @@ function BalanceSheetContent() {
   const { theme: themeMode } = useTheme()
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
-  const isLightStyle = themeMode === "light" || isOneAccounts
+  const isLightStyle = themeMode === "light" || isOneAccounts || themeMode === "ledger"
   const reportTextColor = isOneAccounts ? "#1E293B" : "var(--text)"
   const reportMutedColor = isOneAccounts ? "#64748B" : "var(--text-muted)"
 

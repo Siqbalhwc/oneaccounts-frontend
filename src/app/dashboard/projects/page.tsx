@@ -199,7 +199,7 @@ export default function ProjectsPage() {
     return 0
   })
 
-  const isLightStyle = themeMode === "light" || themeMode === "oneaccounts"
+  const isLightStyle = themeMode === "light" || themeMode === "oneaccounts" || themeMode === "ledger"
   const rowLight = isLightStyle ? "#FFFFFF" : "#1E293B"
   const rowDark  = isLightStyle ? "#F8F9FC" : "#111827"
 

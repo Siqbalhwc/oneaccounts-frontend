@@ -65,7 +65,7 @@ export default function ProfitLossPage() {
   const { theme: themeMode } = useTheme()
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
-  const isLightStyle = themeMode === "light" || isOneAccounts
+  const isLightStyle = themeMode === "light" || isOneAccounts || themeMode === "ledger"
   const headerBg = isOneAccounts ? "#07085B" : (isDarkTheme ? "#000000" : "#07085B")
   const rowLight = isLightStyle ? "#FFFFFF" : "#1E293B"
   const rowDark  = isLightStyle ? "#F8F9FC" : "#111827"

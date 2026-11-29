@@ -1,7 +1,7 @@
 "use client"
 import { createContext, useContext, useEffect, useState } from "react"
 
-type Theme = "light" | "dark" | "oneaccounts" | "system"
+type Theme = "light" | "dark" | "oneaccounts" | "ledger" | "system"
 
 const ThemeContext = createContext<{
   theme: Theme

@@ -77,7 +77,7 @@ export default function TrialBalancePage() {
 
   const isDarkTheme = themeMode === "dark" || themeMode === "system"
   const isOneAccounts = themeMode === "oneaccounts"
-  const isLightStyle = themeMode === "light" || isOneAccounts
+  const isLightStyle = themeMode === "light" || isOneAccounts || themeMode === "ledger"
 
   const fetchTrial = async () => {
     setLoading(true)
