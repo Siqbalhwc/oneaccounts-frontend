@@ -754,7 +754,7 @@ export default function NewReceiptPage() {
         }
       `}</style>
 
-      <div className="inv-shell">
+      <div className="inv-shell oa-doc">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <BackButton fallbackHref="/dashboard/receipts" className="inv-btn" />
           <div style={{ flex: 1 }}>
@@ -765,8 +765,8 @@ export default function NewReceiptPage() {
           </div>
         </div>
 
-        {error && <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-        {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
+        {error && <div className="oa-alert oa-alert-error">{error}</div>}
+        {flash && <div className="oa-alert oa-alert-success"><CheckCircle size={16} /> {flash}</div>}
 
         <div className="header-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

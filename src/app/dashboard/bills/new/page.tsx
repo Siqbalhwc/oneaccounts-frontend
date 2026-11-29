@@ -1200,7 +1200,7 @@ export default function NewBillPage() {
         @media (max-width: 640px) { .inv-row { grid-template-columns: 1fr; } }
       `}</style>
 
-      <div className="inv-shell">
+      <div className="inv-shell oa-doc">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <BackButton fallbackHref="/dashboard/bills" className="inv-btn" />
           <div style={{ flex: 1 }}>
@@ -1213,10 +1213,10 @@ export default function NewBillPage() {
         </div>
 
         {error && (
-          <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>
+          <div className="oa-alert oa-alert-error">{error}</div>
         )}
         {flash && (
-          <div id="bill-flash-bar" style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <div id="bill-flash-bar" className="oa-alert oa-alert-success" style={{ flexWrap: "wrap" }}>
             <CheckCircle size={16} /> {flash}
           </div>
         )}

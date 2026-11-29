@@ -184,7 +184,7 @@ function NewRefundInner() {
         }
       `}</style>
 
-      <div className="inv-shell">
+      <div className="inv-shell oa-doc">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <button className="inv-btn" onClick={() => router.push("/dashboard/advance-refunds")}><ArrowLeft size={16} /></button>
           <div style={{ flex: 1 }}>

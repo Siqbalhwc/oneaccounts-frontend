@@ -1057,7 +1057,7 @@ function NewInvoicePageContent() {
         @media (max-width: 640px) { .inv-row { grid-template-columns: 1fr; } }
       `}</style>
 
-      <div className="inv-shell">
+      <div className="inv-shell oa-doc">
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
           <BackButton fallbackHref="/dashboard/invoices" className="inv-btn" />
           <div style={{ flex: 1 }}>
@@ -1067,9 +1067,9 @@ function NewInvoicePageContent() {
           <button className="inv-btn" onClick={() => router.push("/dashboard/invoices")}>View List</button>
         </div>
 
-        {error && <div style={{ background: "var(--card)", border: "1px solid #EF4444", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+        {error && <div className="oa-alert oa-alert-error">{error}</div>}
         {flash && (
-          <div id="inv-flash-bar" style={{ background: isDark ? "var(--card)" : "#ECFDF5", border: isDark ? "1px solid #065F46" : "1px solid #10B981", color: isDark ? "#6EE7B7" : "#065F46", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <div id="inv-flash-bar" className="oa-alert oa-alert-success" style={{ flexWrap: "wrap" }}>
             <CheckCircle size={16} /> {flash}
             {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8, borderColor: isDark ? "#ECFDF5" : "#065F46", color: isDark ? "#ECFDF5" : "#065F46" }} onClick={() => router.push(`/dashboard/invoices/${savedInvoiceId}`)}><ExternalLink size={14} /> View Invoice</button>}
             {savedInvoiceId && !editId && <button className="inv-btn" style={{ marginLeft: 8 }} onClick={() => window.location.assign("/dashboard/invoices/new")}>+ New Invoice</button>}

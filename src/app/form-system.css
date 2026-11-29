@@ -79,3 +79,42 @@
   /* 16px stops iOS Safari zooming when a field is tapped */
   .oa-form .input, .oa-form .select, .oa-form .pay-input, .oa-form .pay-select { font-size: 16px; }
 }
+
+/* DOC FORMS START */
+/* Document-style forms: Invoice, Bill, Receipt, Advance Refund, Cash Sale. Wrapper class: oa-doc.
+   Same look as the .oa-form pages. Page-specific layout rules (line items, sticky summary) are untouched. */
+.oa-doc { min-width: 0; max-width: 100%; overflow-x: clip; }
+.oa-doc .header-grid > *, .oa-doc .cs-header-grid > *, .oa-doc .inv-row > *, .oa-doc .cs-two-col > * { min-width: 0; }
+.oa-doc .inv-title { font-size: 22px; }
+.oa-doc .inv-card, .oa-doc .cs-card { border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+.oa-doc .inv-label, .oa-doc .cs-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
+.oa-doc .inv-input, .oa-doc .inv-select, .oa-doc .cs-input {
+  border: 1.5px solid var(--border-strong, var(--border)); border-radius: 8px; padding: 0 12px;
+  font-size: 14px; font-family: inherit; outline: none; box-sizing: border-box;
+}
+.oa-doc .inv-input:focus, .oa-doc .inv-select:focus, .oa-doc .cs-input:focus {
+  border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.oa-doc .inv-btn, .oa-doc .cs-btn {
+  border: 1.5px solid var(--border-strong, var(--border)); border-radius: 8px; background: var(--card);
+  color: var(--text); font-weight: 600; font-family: inherit;
+}
+.oa-doc .inv-btn:hover, .oa-doc .cs-btn:hover { background: var(--card-hover); }
+.oa-doc .inv-btn-primary, .oa-doc .cs-btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.oa-doc .inv-btn-primary:hover, .oa-doc .cs-btn-primary:hover { background: var(--primary-hover, var(--primary)); border-color: var(--primary-hover, var(--primary)); }
+.oa-doc .inv-btn-success { background: #25D366; color: #FFFFFF; border-color: #25D366; }
+.oa-doc .inv-btn-success:hover { background: #22C55E; }
+.oa-doc .inv-btn:disabled, .oa-doc .cs-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.oa-doc .oa-alert {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: 12px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; color: var(--text); border: 1px solid var(--border);
+}
+.oa-doc .oa-alert-error { border-left: 4px solid var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--card)); }
+.oa-doc .oa-alert-success { border-left: 4px solid var(--success); background: color-mix(in srgb, var(--success) 10%, var(--card)); }
+/* Touch sizes on tablet and phone (16px stops iOS zoom) */
+@media (max-width: 1024px) {
+  .oa-doc .inv-card, .oa-doc .cs-card { padding: 14px; }
+  .oa-doc .inv-input, .oa-doc .inv-select, .oa-doc .cs-input { font-size: 16px; }
+  .oa-doc .inv-input, .oa-doc .inv-select { height: 44px; }
+}
+/* DOC FORMS END */
