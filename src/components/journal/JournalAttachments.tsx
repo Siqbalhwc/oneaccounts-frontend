@@ -34,16 +34,36 @@ const storagePathOf = (url: string) => {
   return m ? decodeURIComponent(m.split("?")[0]) : ""
 }
 
+const extOf = (name: string) => {
+  const m = name.match(/\.([A-Za-z0-9]{1,5})$/)
+  return (m ? m[1] : "file").toUpperCase()
+}
+
+// One compact file tile: thumbnail (images) or file-type badge, name, type + size. Same tile on the form and the detail page.
+function Tile({ a, onRemove }: { a: JournalAttachment; onRemove?: (a: JournalAttachment) => void }) {
+  const meta = [extOf(a.file_name), fmtSize(a.file_size)].filter(Boolean).join(" · ")
+  return (
+    <div className="ja-tile">
+      <a href={a.file_url} target="_blank" rel="noopener noreferrer" className="ja-open" title={`Open ${a.file_name}`}>
+        {isImage(a)
+          ? <img src={a.file_url} alt="" className="ja-thumb" loading="lazy" />
+          : <span className="ja-badge">{extOf(a.file_name)}</span>}
+        <span className="ja-text">
+          <span className="ja-name">{a.file_name}</span>
+          <span className="ja-meta">{meta}</span>
+        </span>
+      </a>
+      {onRemove && (
+        <button type="button" className="ja-x" onClick={() => onRemove(a)} title="Remove file" aria-label={`Remove ${a.file_name}`}><X size={15} /></button>
+      )}
+    </div>
+  )
+}
+
 export function AttachmentList({ items }: { items: JournalAttachment[] }) {
   return (
-    <div className="ja-list">
-      {items.map((a) => (
-        <a key={a.id} href={a.file_url} target="_blank" rel="noopener noreferrer" className="ja-item ja-link">
-          {isImage(a) ? <ImageIcon size={16} className="ja-ico" /> : <FileText size={16} className="ja-ico" />}
-          <span className="ja-name">{a.file_name}</span>
-          <span className="ja-size">{fmtSize(a.file_size)}</span>
-        </a>
-      ))}
+    <div className="ja-tiles">
+      {items.map((a) => <Tile key={a.id} a={a} />)}
       <style>{styles}</style>
     </div>
   )
@@ -113,7 +133,10 @@ export default function JournalAttachments({
   return (
     <div className="ja-card">
       <div className="ja-head">
-        <span className="ja-title"><Paperclip size={15} /> Attachments {items.length > 0 && <span className="ja-count">{items.length}</span>}</span>
+        <div className="ja-headtext">
+          <span className="ja-title"><Paperclip size={15} /> Attachments {items.length > 0 && <span className="ja-count">{items.length}</span>}</span>
+          <span className="ja-hint">{items.length === 0 ? "Add vouchers, bills or supporting documents · PDF, image, Word, Excel · up to 10 MB each" : entryId ? "Changes to attachments are saved immediately." : "Files are attached to the entry when you post it."}</span>
+        </div>
         <button type="button" className="oa-btn oa-btn-outline" onClick={() => fileRef.current?.click()} disabled={busy > 0}>
           <Upload size={14} /> {busy > 0 ? "Uploading…" : "Add file"}
         </button>
@@ -123,46 +146,43 @@ export default function JournalAttachments({
 
       {error && <div className="ja-error" role="alert">{error}</div>}
 
-      {items.length === 0 ? (
-        <button type="button" className="ja-drop" onClick={() => fileRef.current?.click()}>
-          <Upload size={16} /> Add vouchers, bills or supporting documents (PDF, image, Word, Excel — up to 10 MB each)
-        </button>
-      ) : (
-        <div className="ja-list">
-          {items.map((a) => (
-            <div key={a.id} className="ja-item">
-              {isImage(a) ? <ImageIcon size={16} className="ja-ico" /> : <FileText size={16} className="ja-ico" />}
-              <a href={a.file_url} target="_blank" rel="noopener noreferrer" className="ja-name ja-anchor">{a.file_name}</a>
-              <span className="ja-size">{fmtSize(a.file_size)}</span>
-              <button type="button" className="ja-x" onClick={() => remove(a)} title="Remove file" aria-label={`Remove ${a.file_name}`}><X size={15} /></button>
-            </div>
-          ))}
+      {items.length > 0 && (
+        <div className="ja-tiles">
+          {items.map((a) => <Tile key={a.id} a={a} onRemove={remove} />)}
         </div>
       )}
-      <p className="ja-note">{entryId ? "Files are added to or removed from this entry immediately." : "Files are attached to the entry when you post it."}</p>
       <style>{styles}</style>
     </div>
   )
 }
 
 const styles = `
-  .ja-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 12px); box-shadow: var(--shadow-sm); padding: 16px 20px; margin-bottom: 16px; }
-  .ja-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .ja-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius, 12px); box-shadow: var(--shadow-sm); padding: 14px 20px; margin-bottom: 16px; }
+  .ja-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .ja-headtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .ja-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: var(--text); }
   .ja-count { font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
-  .ja-list { display: flex; flex-direction: column; gap: 8px; }
-  .ja-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); text-decoration: none; min-width: 0; }
-  .ja-link:hover { background: var(--card-hover); }
-  .ja-ico { color: var(--primary); flex: none; }
-  .ja-name { flex: 1; min-width: 0; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ja-anchor { text-decoration: none; }
-  .ja-anchor:hover { text-decoration: underline; }
-  .ja-size { font-size: 12px; color: var(--text-muted); flex: none; }
-  .ja-x { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; background: transparent; border-radius: 6px; color: var(--text-muted); cursor: pointer; flex: none; }
-  .ja-x:hover { background: var(--card-hover); color: var(--danger); }
-  .ja-drop { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 18px 12px; border: 1.5px dashed var(--border-strong, var(--border)); border-radius: 8px; background: transparent; color: var(--text-muted); font-size: 13px; font-family: inherit; cursor: pointer; text-align: center; }
-  .ja-drop:hover { background: var(--card-hover); color: var(--text); }
-  .ja-error { margin-bottom: 10px; padding: 9px 12px; border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: 8px; font-size: 13px; color: var(--text); background: var(--bg); }
-  .ja-note { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); }
-  @media (max-width: 640px) { .ja-card { padding: 14px 16px; } .ja-size { display: none; } }
+  .ja-hint { font-size: 12px; color: var(--text-muted); }
+  .ja-head .oa-btn { flex: none; }
+
+  /* compact tiles: a fixed width, so one file never stretches across the page */
+  .ja-tiles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .ja-tile { position: relative; width: 280px; max-width: 100%; box-sizing: border-box; display: flex; align-items: center; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .ja-tile:hover { background: var(--card-hover); }
+  .ja-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 36px 8px 8px; text-decoration: none; color: var(--text); }
+  .ja-thumb { width: 44px; height: 44px; flex: none; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); background: var(--bg-soft); }
+  .ja-badge { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); font-size: 11px; font-weight: 800; letter-spacing: .02em; }
+  .ja-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ja-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ja-open:hover .ja-name { text-decoration: underline; }
+  .ja-meta { font-size: 11px; color: var(--text-muted); }
+  .ja-x { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; background: transparent; border-radius: 6px; color: var(--text-muted); cursor: pointer; }
+  .ja-x:hover { background: var(--card); color: var(--danger); }
+
+  .ja-error { margin-top: 10px; padding: 9px 12px; border: 1px solid var(--border); border-left: 4px solid var(--danger); border-radius: 8px; font-size: 13px; color: var(--text); background: var(--bg); }
+  @media (max-width: 640px) {
+    .ja-card { padding: 14px 16px; }
+    .ja-head { align-items: flex-start; }
+    .ja-tile { width: 100%; }
+  }
 `
