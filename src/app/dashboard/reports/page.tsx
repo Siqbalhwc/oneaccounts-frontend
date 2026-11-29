@@ -7,15 +7,15 @@ export default function ReportsPage() {
   const router = useRouter()
 
   const reports = [
-    { title: "Trial Balance",        desc: "Debits must equal Credits",           icon: <Scale size={24} />,       href: "/dashboard/reports/trial-balance",  color: "#1D4ED8" },
-    { title: "General Ledger",       desc: "Transaction history by account",       icon: <BookOpen size={24} />,     href: "/dashboard/reports/ledger",          color: "#0EA5E9" },
-    { title: "Profit & Loss",        desc: "Revenue - Expenses = Net Profit",      icon: <TrendingUp size={24} />,    href: "/dashboard/reports/profit-loss",     color: "#10B981" },
+    { title: "Trial Balance",        desc: "Debits must equal Credits",           icon: <Scale size={24} />,       href: "/dashboard/reports/trial-balance",  color: "var(--primary)" },
+    { title: "General Ledger",       desc: "Transaction history by account",       icon: <BookOpen size={24} />,     href: "/dashboard/reports/ledger",          color: "var(--info)" },
+    { title: "Profit & Loss",        desc: "Revenue - Expenses = Net Profit",      icon: <TrendingUp size={24} />,    href: "/dashboard/reports/profit-loss",     color: "var(--success)" },
     { title: "Balance Sheet",        desc: "Assets = Liabilities + Equity",        icon: <BarChart3 size={24} />,     href: "/dashboard/reports/balance-sheet",   color: "#8B5CF6" },
-    { title: "Customer Ledger",      desc: "Full transaction history by customer", icon: <Users size={24} />,         href: "/dashboard/reports/customer-ledger", color: "#1D4ED8" },
+    { title: "Customer Ledger",      desc: "Full transaction history by customer", icon: <Users size={24} />,         href: "/dashboard/reports/customer-ledger", color: "var(--primary)" },
     { title: "Vendor Ledger",        desc: "Full transaction history by supplier", icon: <Truck size={24} />,         href: "/dashboard/reports/vendor-ledger",   color: "#8B5CF6" },
-    { title: "AR Aging Report",      desc: "Accounts Receivable aging analysis",   icon: <Calendar size={24} />,      href: "/dashboard/reports/ar-aging",        color: "#F59E0B" },
-    { title: "AP Aging Report",      desc: "Accounts Payable aging analysis",     icon: <Calendar size={24} />,      href: "/dashboard/reports/ap-aging",        color: "#EF4444" },
-    { title: "Invoice Print",        desc: "Print or share invoice via WhatsApp",  icon: <FileText size={24} />,      href: "/dashboard/invoices",               color: "#10B981" },
+    { title: "AR Aging Report",      desc: "Accounts Receivable aging analysis",   icon: <Calendar size={24} />,      href: "/dashboard/reports/ar-aging",        color: "var(--warning)" },
+    { title: "AP Aging Report",      desc: "Accounts Payable aging analysis",     icon: <Calendar size={24} />,      href: "/dashboard/reports/ap-aging",        color: "var(--danger)" },
+    { title: "Invoice Print",        desc: "Print or share invoice via WhatsApp",  icon: <FileText size={24} />,      href: "/dashboard/invoices",               color: "var(--success)" },
     { title: "Budget vs Actual",     desc: "Compare budget to actual by activity", icon: <ClipboardList size={24} />, href: "/dashboard/reports/budget-vs-actual", color: "#0F9D58" },
     { title: "P&L Analysis",         desc: "Profit & Loss by day, product or customer", icon: <Activity size={24} />,      href: "/dashboard/reports/pl-analysis",     color: "#EC4899" },
   ]

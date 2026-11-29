@@ -159,9 +159,9 @@ export default function OverspentPage() {
                 <tr key={i}>
                   <td style={{ fontWeight: 600 }}><DrillLink href={r.projectId ? `/dashboard/reports/spending-detail?project=${r.projectId}${r.donorId ? `&donor=${r.donorId}` : ""}&fy=${fiscalYear}` : undefined} title="Open the transactions">{r.project}</DrillLink></td>
                   <td style={{ textAlign: "right" }}>{formatPKR(r.budget)}</td>
-                  <td style={{ textAlign: "right", fontWeight: 600, color: "#dc2626" }}>{formatPKR(r.actual)}</td>
-                  <td style={{ textAlign: "right", fontWeight: 600, color: "#dc2626" }}>{formatPKR(r.over)}</td>
-                  <td style={{ textAlign: "right", color: "#dc2626" }}>{r.pct}%</td>
+                  <td style={{ textAlign: "right", fontWeight: 600, color: "var(--danger)" }}>{formatPKR(r.actual)}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600, color: "var(--danger)" }}>{formatPKR(r.over)}</td>
+                  <td style={{ textAlign: "right", color: "var(--danger)" }}>{r.pct}%</td>
                 </tr>
               ))}
             </tbody>

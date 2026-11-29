@@ -300,7 +300,7 @@ export default function GeneralLedgerPage() {
       </div>
 
       {errorMsg && (
-        <div style={{ background: "var(--card)", color: "#FCA5A5", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid #FECACA" }}>
+        <div style={{ background: "var(--card)", color: "var(--danger)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid var(--danger-border)" }}>
           {errorMsg}
         </div>
       )}
@@ -326,15 +326,15 @@ export default function GeneralLedgerPage() {
           <div className="summary-grid">
             <div className="summary-item">
               <div className="summary-label">Total Debits</div>
-              <div className="summary-value" style={{ color: "#EF4444", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalDebit)}</div>
+              <div className="summary-value" style={{ color: "var(--danger)", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalDebit)}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Total Credits</div>
-              <div className="summary-value" style={{ color: "#10B981", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>
+              <div className="summary-value" style={{ color: "var(--success)", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Closing Balance</div>
-              <div className="summary-value" style={{ color: closingBalance >= 0 ? "#10B981" : "#EF4444" }}>
+              <div className="summary-value" style={{ color: closingBalance >= 0 ? "var(--success)" : "var(--danger)" }}>
                 <CurrencyTag size={12} />{fmtMoney(Math.abs(closingBalance))}
                 <span style={{ fontSize: 12, fontWeight: 400, marginLeft: 4 }}>{closingBalance >= 0 ? "Dr" : "Cr"}</span>
               </div>
@@ -366,9 +366,9 @@ export default function GeneralLedgerPage() {
                       ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/general-ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink>
                       : <DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open document">{line.description}</DrillLink>}</span>
                     <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
-                    <span style={{ textAlign: "right", color: line.debit  > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
-                    <span style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>
-                    <span style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "#10B981" : "#EF4444" }}>
+                    <span style={{ textAlign: "right", color: line.debit  > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
+                    <span style={{ textAlign: "right", color: line.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>
+                    <span style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "var(--success)" : "var(--danger)" }}>
                       {fmtMoney(Math.abs(line.running_balance))}
                       <span style={{ fontSize: 10, marginLeft: 2 }}>{line.running_balance >= 0 ? "Dr" : "Cr"}</span>
                     </span>

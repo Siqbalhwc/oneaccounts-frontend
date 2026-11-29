@@ -107,8 +107,8 @@ if (roleLoading || !role) return <div style={{ padding: 40, textAlign: "center" 
 
   return (
     <div style={{ padding: 24, fontFamily: "Arial" }}>
-      <h2 style={{ fontSize: 22, fontWeight: 800, color: "#1E293B" }}>📊 Budget Report</h2>
-      <p style={{ fontSize: 13, color: "#94A3B8", marginBottom: 16 }}>
+      <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)" }}>📊 Budget Report</h2>
+      <p style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 16 }}>
         All budget lines with activity assigned. GL codes without activity are hidden to save space.
       </p>
 
@@ -140,7 +140,7 @@ if (roleLoading || !role) return <div style={{ padding: 40, textAlign: "center" 
       {loading ? <p>Loading...</p> : (
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, background: "white" }}>
           <thead>
-            <tr style={{ background: "#F1F5F9", fontWeight: 700 }}>
+            <tr style={{ background: "var(--card-alt)", fontWeight: 700 }}>
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Project</th>
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Donor</th>
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Activity</th>
@@ -163,7 +163,7 @@ if (roleLoading || !role) return <div style={{ padding: 40, textAlign: "center" 
               </tr>
             ))}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={7} style={{ textAlign: "center", padding: 20, color: "#94A3B8" }}>No budget rows found with activity assigned.</td></tr>
+              <tr><td colSpan={7} style={{ textAlign: "center", padding: 20, color: "var(--text-soft)" }}>No budget rows found with activity assigned.</td></tr>
             )}
           </tbody>
         </table>

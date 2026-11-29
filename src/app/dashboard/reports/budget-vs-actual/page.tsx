@@ -328,7 +328,7 @@ export default function BudgetVsActualReportPage() {
                               title="Open the transactions behind this amount"
                             >{actual.toLocaleString()}</DrillLink>
                           </td>
-                          <td style={{ ...tdStyle, fontWeight: 600, color: variance < 0 ? "#EF4444" : variance > 0 ? "#10B981" : "var(--text-muted)" }}>
+                          <td style={{ ...tdStyle, fontWeight: 600, color: variance < 0 ? "var(--danger)" : variance > 0 ? "var(--success)" : "var(--text-muted)" }}>
                             {variance === 0 ? "-" : (variance > 0 ? "+" : "") + variance.toLocaleString()}
                           </td>
                         </tr>
@@ -349,7 +349,7 @@ export default function BudgetVsActualReportPage() {
                         <td style={tdStyle}></td>
                         <td style={tdStyle}>{actBudget.toLocaleString()}</td>
                         <td style={tdStyle}>{actActual.toLocaleString()}</td>
-                        <td style={{ ...tdStyle, color: actVariance < 0 ? "#EF4444" : actVariance > 0 ? "#10B981" : "var(--text-muted)" }}>
+                        <td style={{ ...tdStyle, color: actVariance < 0 ? "var(--danger)" : actVariance > 0 ? "var(--success)" : "var(--text-muted)" }}>
                           {actVariance === 0 ? "-" : (actVariance > 0 ? "+" : "") + actVariance.toLocaleString()}
                         </td>
                       </tr>

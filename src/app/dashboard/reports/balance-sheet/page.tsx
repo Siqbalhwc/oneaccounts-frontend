@@ -484,7 +484,7 @@ function BalanceSheetContent() {
       <span style={{ fontSize: 12, color: "var(--text)", flex: 1, paddingLeft: 8 }}>
         {retainedEarningsAccount ? retainedEarningsAccount.name : "Retained Earnings (Net P&L)"}
       </span>
-      <span style={{ fontSize: 12, color: netProfit >= 0 ? "#10B981" : "#EF4444" }}>
+      <span style={{ fontSize: 12, color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
         {sign(netProfit)}{fmt(netProfit)}
       </span>
     </div>
@@ -700,13 +700,13 @@ function BalanceSheetContent() {
       <div className="kpi-row">
         <div className="kpi-card">
           <div className="kpi-label">Total Assets</div>
-          <div className="kpi-value" style={{ color: "#3B82F6" }}>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>
             <span className="currency-prefix">PKR</span> {fmt(totalAssets)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Liabilities</div>
-          <div className="kpi-value" style={{ color: "#EF4444" }}>
+          <div className="kpi-value" style={{ color: "var(--danger)" }}>
             <span className="currency-prefix">PKR</span> {fmt(totalLiabilities)}
           </div>
         </div>
@@ -718,7 +718,7 @@ function BalanceSheetContent() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Balanced?</div>
-          <div className="kpi-value" style={{ color: isBalanced ? "#10B981" : "#EF4444", fontSize: 18 }}>
+          <div className="kpi-value" style={{ color: isBalanced ? "var(--success)" : "var(--danger)", fontSize: 18 }}>
             {isBalanced ? "✓ In Balance" : "✗ Imbalance"}
           </div>
         </div>

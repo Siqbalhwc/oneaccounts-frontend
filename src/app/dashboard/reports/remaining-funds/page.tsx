@@ -88,16 +88,16 @@ export default function RemainingFundsPage() {
   return (
     <div style={{ padding: "20px 24px", fontFamily: "Segoe UI, system-ui, sans-serif", background: "#f0f4f8", minHeight: "100vh" }}>
       <style>{`
-        .card { background: white; border-radius: 24px; border: 1px solid #e2e8f0; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-        .table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-        .table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
-        .filter-select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; background: white; box-sizing: border-box; }
+        .card { background: white; border-radius: 24px; border: 1px solid var(--border); padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-soft); text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+        .table td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+        .filter-select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: white; box-sizing: border-box; }
       `}</style>
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 24 }}>
         <BackButton fallbackHref="/dashboard/reports" className="" label="Back" style={{ background: "none", border: "none", cursor: "pointer" }} />
         <div>
-          <h2 style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", margin: 0 }}>Remaining Funds</h2>
-          <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>Budget vs Actual with remaining balance per project</p>
+          <h2 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Remaining Funds</h2>
+          <p style={{ fontSize: 14, color: "var(--text-muted)", margin: 0 }}>Budget vs Actual with remaining balance per project</p>
         </div>
       </div>
       <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
@@ -114,7 +114,7 @@ export default function RemainingFundsPage() {
         </div>
       </div>
       <div className="card" style={{ overflowX: "auto" }}>
-        {loading ? <p>Loading...</p> : rows.length === 0 ? <p style={{ color: "#94a3b8", textAlign: "center", padding: 40 }}>No data found.</p> : (
+        {loading ? <p>Loading...</p> : rows.length === 0 ? <p style={{ color: "var(--text-soft)", textAlign: "center", padding: 40 }}>No data found.</p> : (
           <table className="table" style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -127,7 +127,7 @@ export default function RemainingFundsPage() {
                   <td style={{ fontWeight: 600 }}>{r.project}</td>
                   <td style={{ textAlign: "right" }}>{formatPKR(r.budget)}</td>
                   <td style={{ textAlign: "right", fontWeight: 600 }}>{formatPKR(r.actual)}</td>
-                  <td style={{ textAlign: "right", fontWeight: 600, color: r.remaining < 0 ? "#dc2626" : "#16a34a" }}>{formatPKR(r.remaining)}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600, color: r.remaining < 0 ? "var(--danger)" : "var(--success)" }}>{formatPKR(r.remaining)}</td>
                   <td style={{ textAlign: "right" }}>{r.pct}%</td>
                 </tr>
               ))}

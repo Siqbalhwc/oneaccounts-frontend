@@ -104,7 +104,7 @@ export default function ProjectProfitLossPage() {
   return (
     <div style={{ padding: 24, fontFamily: "Arial", background: "#EFF4FB", minHeight: "100vh" }}>
       <h2 style={{ fontSize: 22, fontWeight: 800 }}>📊 Project‑wise Profit & Loss</h2>
-      <p style={{ fontSize: 13, color: "#64748B" }}>Expense totals by project for FY {fiscalYear}</p>
+      <p style={{ fontSize: 13, color: "var(--text-muted)" }}>Expense totals by project for FY {fiscalYear}</p>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
         <select style={{ padding: 6, borderRadius: 6 }} value={fiscalYear} onChange={e => setFiscalYear(Number(e.target.value))}>
@@ -114,12 +114,12 @@ export default function ProjectProfitLossPage() {
       </div>
 
       {loading ? <p>Loading...</p> : data.length === 0 ? (
-        <p style={{ color: "#94A3B8" }}>No expense data for this fiscal year.</p>
+        <p style={{ color: "var(--text-soft)" }}>No expense data for this fiscal year.</p>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", background: "white", borderRadius: 8 }}>
             <thead>
-              <tr style={{ background: "#F1F5F9" }}>
+              <tr style={{ background: "var(--card-alt)" }}>
                 <th style={{ padding: 8 }}>Project</th>
                 <th style={{ padding: 8, textAlign: "right" }}>Total Expenses</th>
                 {Object.keys(data[0] || {}).filter(k => k !== "project" && k !== "total").map(code => (
@@ -129,7 +129,7 @@ export default function ProjectProfitLossPage() {
             </thead>
             <tbody>
               {data.map((row, idx) => (
-                <tr key={idx} style={{ borderBottom: "1px solid #E2E8F0" }}>
+                <tr key={idx} style={{ borderBottom: "1px solid var(--border)" }}>
                   <td style={{ padding: 8, fontWeight: 600 }}>{projectIdByName[row.project] ? <DrillLink href={`/dashboard/reports/spending-detail?project=${projectIdByName[row.project]}&fy=${fiscalYear}`} title="Open the transactions">{row.project}</DrillLink> : row.project}</td>
                   <td style={{ padding: 8, textAlign: "right", fontWeight: 600 }}>{row.total.toLocaleString()}</td>
                   {Object.keys(row).filter(k => k !== "project" && k !== "total").map(code => (

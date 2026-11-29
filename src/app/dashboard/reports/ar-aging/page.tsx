@@ -94,7 +94,7 @@ function SummaryCard({
           fontSize: 10,
           fontWeight: 700,
           textTransform: "uppercase",
-          color: danger ? "#B91C1C" : warn ? "#92400E" : "var(--text-muted)",
+          color: danger ? "var(--danger)" : warn ? "var(--warning)" : "var(--text-muted)",
           marginBottom: 2,
         }}
       >
@@ -489,11 +489,11 @@ export default function ARAgingPage() {
       <div className="summary-grid">
         <div className="summary-card">
           <div className="summary-label">Current</div>
-          <div className="summary-value" style={{ color: "#10B981" }}>{fmt(totals.current)}</div>
+          <div className="summary-value" style={{ color: "var(--success)" }}>{fmt(totals.current)}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label">1-30 days</div>
-          <div className="summary-value" style={{ color: "#F59E0B" }}>{fmt(totals.days1to30)}</div>
+          <div className="summary-value" style={{ color: "var(--warning)" }}>{fmt(totals.days1to30)}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label">31-60 days</div>
@@ -501,11 +501,11 @@ export default function ARAgingPage() {
         </div>
         <div className="summary-card">
           <div className="summary-label">61-90 days</div>
-          <div className="summary-value" style={{ color: "#EF4444" }}>{fmt(totals.days61to90)}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}>{fmt(totals.days61to90)}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label">&gt;90 days</div>
-          <div className="summary-value" style={{ color: "#B91C1C" }}>{fmt(totals.over90)}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}>{fmt(totals.over90)}</div>
         </div>
         <div className="summary-card" style={{ border: "2px solid var(--border-strong)", background: "var(--card)" }}>
           <div className="summary-label">Grand Total</div>
@@ -551,7 +551,7 @@ export default function ARAgingPage() {
                   <ChevronRight size={16} style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 0.2s" }} />
                   <DrillLink href={`/dashboard/reports/customer-ledger?customerId=${g.customerId}`} title="Open customer ledger">{g.customerName}</DrillLink>
                   {isRisky && (
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 8px", borderRadius: 20, background: "#FEF2F2", color: "#B91C1C", fontSize: 11, fontWeight: 600 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 8px", borderRadius: 20, background: "var(--danger-bg)", color: "var(--danger)", fontSize: 11, fontWeight: 600 }}>
                       <AlertTriangle size={12} /> At risk
                     </span>
                   )}

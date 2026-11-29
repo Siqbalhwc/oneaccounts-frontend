@@ -521,15 +521,15 @@ export default function ProfitLossPage() {
       <div className="kpi-row">
         <div className="kpi-card">
           <div className="kpi-label">Total Income</div>
-          <div className="kpi-value" style={{ color: "#10B981" }}><CurrencyTag size={12} />{fmt(totalRevenue)}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}><CurrencyTag size={12} />{fmt(totalRevenue)}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Expenses</div>
-          <div className="kpi-value" style={{ color: "#EF4444" }}><CurrencyTag size={12} />{fmt(totalExpenses)}</div>
+          <div className="kpi-value" style={{ color: "var(--danger)" }}><CurrencyTag size={12} />{fmt(totalExpenses)}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Net Profit / Loss</div>
-          <div className="kpi-value" style={{ color: netProfit >= 0 ? "#10B981" : "#EF4444" }}>
+          <div className="kpi-value" style={{ color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
             {netProfit < 0 ? "-" : ""}<CurrencyTag size={12} />{fmt(netProfit)}
           </div>
         </div>
@@ -585,14 +585,14 @@ export default function ProfitLossPage() {
         <>
           <div className="section">
             <div className="section-head" onClick={() => navigateToTrialBalance("Revenue")}>
-              <div style={{ width: 4, height: 16, borderRadius: 2, background: "#10B981" }} />
+              <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--success-solid)" }} />
               <span className="section-title-text">Income / Revenue</span>
             </div>
             {revenueAccounts.map((a, i) => (
-              <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "#1E293B" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+              <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                 <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                 <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                <span style={{ fontSize: 13, fontWeight: 500, color: "#10B981" }}>{fmt(a.balance || 0)}</span>
+                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--success)" }}>{fmt(a.balance || 0)}</span>
               </div>
             ))}
             <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
@@ -604,14 +604,14 @@ export default function ProfitLossPage() {
           {directExpenses.length > 0 && (
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense", "Direct Expenses")}>
-                <div style={{ width: 4, height: 16, borderRadius: 2, background: "#EF4444" }} />
+                <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--danger-solid)" }} />
                 <span className="section-title-text">Cost of Goods Sold / Direct Expenses</span>
               </div>
               {directExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "#1E293B" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "#EF4444" }}>{fmt(a.balance || 0)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--danger)" }}>{fmt(a.balance || 0)}</span>
                 </div>
               ))}
               <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
@@ -633,10 +633,10 @@ export default function ProfitLossPage() {
                 <span className="section-title-text">Operating Expenses</span>
               </div>
               {operatingExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "#1E293B" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "#F59E0B" }}>{fmt(a.balance || 0)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--warning)" }}>{fmt(a.balance || 0)}</span>
                 </div>
               ))}
               <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
@@ -653,7 +653,7 @@ export default function ProfitLossPage() {
                 <span className="section-title-text">Other Expenses</span>
               </div>
               {otherExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "#1E293B" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
                   <span style={{ fontSize: 13, fontWeight: 500, color: "#8B5CF6" }}>{fmt(a.balance || 0)}</span>
@@ -703,7 +703,7 @@ export default function ProfitLossPage() {
               <tbody>
                 {/* Revenue */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "#10B981" }}>Income / Revenue</td>
+                  <td className="td-account" style={{ color: "var(--success)" }}>Income / Revenue</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -711,24 +711,24 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "#10B981" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id} style={{ color: "var(--success)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
                     ))}
-                    <td style={{ color: "#10B981" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "#10B981" }}>{fmtOrDash(row.total)}</td>
+                    <td style={{ color: "var(--success)" }}>{fmtOrDash(row.unallocated)}</td>
+                    <td style={{ fontWeight: 600, color: "var(--success)" }}>{fmtOrDash(row.total)}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "#10B981" }}>Total Revenue</td>
+                  <td className="td-account" style={{ color: "var(--success)" }}>Total Revenue</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "#10B981" }}>{fmt(projSubtotal(r => r.type === "Revenue", p.id))}</td>
+                    <td key={p.id} style={{ color: "var(--success)" }}>{fmt(projSubtotal(r => r.type === "Revenue", p.id))}</td>
                   ))}
-                  <td style={{ color: "#10B981" }}>{fmt(projUnallocatedSubtotal(r => r.type === "Revenue"))}</td>
-                  <td style={{ color: "#10B981" }}>{fmt(projTotal(r => r.type === "Revenue"))}</td>
+                  <td style={{ color: "var(--success)" }}>{fmt(projUnallocatedSubtotal(r => r.type === "Revenue"))}</td>
+                  <td style={{ color: "var(--success)" }}>{fmt(projTotal(r => r.type === "Revenue"))}</td>
                 </tr>
 
                 {/* Direct Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "#EF4444" }}>Cost of Goods Sold / Direct Expenses</td>
+                  <td className="td-account" style={{ color: "var(--danger)" }}>Cost of Goods Sold / Direct Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -736,19 +736,19 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "#EF4444" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id} style={{ color: "var(--danger)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
                     ))}
-                    <td style={{ color: "#EF4444" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "#EF4444" }}>{fmtOrDash(row.total)}</td>
+                    <td style={{ color: "var(--danger)" }}>{fmtOrDash(row.unallocated)}</td>
+                    <td style={{ fontWeight: 600, color: "var(--danger)" }}>{fmtOrDash(row.total)}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "#EF4444" }}>Total Direct Expenses</td>
+                  <td className="td-account" style={{ color: "var(--danger)" }}>Total Direct Expenses</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "#EF4444" }}>{fmt(projSubtotal(r => r.category === "Direct Expenses", p.id))}</td>
+                    <td key={p.id} style={{ color: "var(--danger)" }}>{fmt(projSubtotal(r => r.category === "Direct Expenses", p.id))}</td>
                   ))}
-                  <td style={{ color: "#EF4444" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Direct Expenses"))}</td>
-                  <td style={{ color: "#EF4444" }}>{fmt(projTotal(r => r.category === "Direct Expenses"))}</td>
+                  <td style={{ color: "var(--danger)" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Direct Expenses"))}</td>
+                  <td style={{ color: "var(--danger)" }}>{fmt(projTotal(r => r.category === "Direct Expenses"))}</td>
                 </tr>
 
                 {/* Gross Profit */}
@@ -759,7 +759,7 @@ export default function ProfitLossPage() {
                     const dir = projSubtotal(r => r.category === "Direct Expenses", p.id)
                     const gp = rev - dir
                     return (
-                      <td key={p.id} style={{ color: gp >= 0 ? "#10B981" : "#EF4444" }}>
+                      <td key={p.id} style={{ color: gp >= 0 ? "var(--success)" : "var(--danger)" }}>
                         {gp < 0 ? "-" : ""}{fmt(Math.abs(gp))}
                       </td>
                     )
@@ -769,17 +769,17 @@ export default function ProfitLossPage() {
                       const uRev = projUnallocatedSubtotal(r => r.type === "Revenue")
                       const uDir = projUnallocatedSubtotal(r => r.category === "Direct Expenses")
                       const uGP = uRev - uDir
-                      return <span style={{ color: uGP >= 0 ? "#10B981" : "#EF4444" }}>{uGP < 0 ? "-" : ""}{fmt(Math.abs(uGP))}</span>
+                      return <span style={{ color: uGP >= 0 ? "var(--success)" : "var(--danger)" }}>{uGP < 0 ? "-" : ""}{fmt(Math.abs(uGP))}</span>
                     })()}
                   </td>
-                  <td style={{ color: grossProfit >= 0 ? "#10B981" : "#EF4444" }}>
+                  <td style={{ color: grossProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
                     {grossProfit < 0 ? "-" : ""}{fmt(Math.abs(grossProfit))}
                   </td>
                 </tr>
 
                 {/* Operating Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "#F59E0B" }}>Operating Expenses</td>
+                  <td className="td-account" style={{ color: "var(--warning)" }}>Operating Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -787,19 +787,19 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "#F59E0B" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id} style={{ color: "var(--warning)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
                     ))}
-                    <td style={{ color: "#F59E0B" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "#F59E0B" }}>{fmtOrDash(row.total)}</td>
+                    <td style={{ color: "var(--warning)" }}>{fmtOrDash(row.unallocated)}</td>
+                    <td style={{ fontWeight: 600, color: "var(--warning)" }}>{fmtOrDash(row.total)}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "#F59E0B" }}>Total Operating Expenses</td>
+                  <td className="td-account" style={{ color: "var(--warning)" }}>Total Operating Expenses</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "#F59E0B" }}>{fmt(projSubtotal(r => r.category === "Operating Expenses", p.id))}</td>
+                    <td key={p.id} style={{ color: "var(--warning)" }}>{fmt(projSubtotal(r => r.category === "Operating Expenses", p.id))}</td>
                   ))}
-                  <td style={{ color: "#F59E0B" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Operating Expenses"))}</td>
-                  <td style={{ color: "#F59E0B" }}>{fmt(projTotal(r => r.category === "Operating Expenses"))}</td>
+                  <td style={{ color: "var(--warning)" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Operating Expenses"))}</td>
+                  <td style={{ color: "var(--warning)" }}>{fmt(projTotal(r => r.category === "Operating Expenses"))}</td>
                 </tr>
 
                 {/* Other Expenses */}
@@ -835,7 +835,7 @@ export default function ProfitLossPage() {
                     const exp = projSubtotal(r => r.type === "Expense", p.id)
                     const net = rev - exp
                     return (
-                      <td key={p.id} style={{ color: net >= 0 ? "#10B981" : "#EF4444" }}>
+                      <td key={p.id} style={{ color: net >= 0 ? "var(--success)" : "var(--danger)" }}>
                         {net < 0 ? "-" : ""}{fmt(Math.abs(net))}
                       </td>
                     )
@@ -845,10 +845,10 @@ export default function ProfitLossPage() {
                       const uRev = projUnallocatedSubtotal(r => r.type === "Revenue")
                       const uExp = projUnallocatedSubtotal(r => r.type === "Expense")
                       const uNet = uRev - uExp
-                      return <span style={{ color: uNet >= 0 ? "#10B981" : "#EF4444" }}>{uNet < 0 ? "-" : ""}{fmt(Math.abs(uNet))}</span>
+                      return <span style={{ color: uNet >= 0 ? "var(--success)" : "var(--danger)" }}>{uNet < 0 ? "-" : ""}{fmt(Math.abs(uNet))}</span>
                     })()}
                   </td>
-                  <td style={{ color: netProfit >= 0 ? "#10B981" : "#EF4444" }}>
+                  <td style={{ color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
                     {netProfit < 0 ? "-" : ""}{fmt(Math.abs(netProfit))}
                   </td>
                 </tr>

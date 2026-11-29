@@ -263,15 +263,15 @@ export default function ProductLedgerPage() {
       <div className="summary-grid">
         <div className="summary-item">
           <div className="summary-label">Total Inflow</div>
-          <div className="summary-value" style={{ color: "#10B981" }}>{totalInflow}</div>
+          <div className="summary-value" style={{ color: "var(--success)" }}>{totalInflow}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Total Outflow</div>
-          <div className="summary-value" style={{ color: "#EF4444" }}>{totalOutflow}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}>{totalOutflow}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Closing Balance</div>
-          <div className="summary-value" style={{ color: closingBalance >= 0 ? "#10B981" : "#EF4444" }}>
+          <div className="summary-value" style={{ color: closingBalance >= 0 ? "var(--success)" : "var(--danger)" }}>
             {fmtQty(closingBalance)} {product?.unit || "PCS"}
           </div>
         </div>
@@ -304,13 +304,13 @@ export default function ProductLedgerPage() {
                 <DrillLink href={line.href} title="Open document">{line.ref || "Opening Balance"}</DrillLink>
               </span>
               <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
-              <span style={{ textAlign: "right", color: line.qty_in > 0 ? "#10B981" : "var(--text-muted)", fontWeight: line.qty_in > 0 ? 600 : 400 }}>
+              <span style={{ textAlign: "right", color: line.qty_in > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: line.qty_in > 0 ? 600 : 400 }}>
                 {line.qty_in > 0 ? fmtQty(line.qty_in) : "—"}
               </span>
-              <span style={{ textAlign: "right", color: line.qty_out > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: line.qty_out > 0 ? 600 : 400 }}>
+              <span style={{ textAlign: "right", color: line.qty_out > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: line.qty_out > 0 ? 600 : 400 }}>
                 {line.qty_out > 0 ? fmtQty(line.qty_out) : "—"}
               </span>
-              <span style={{ textAlign: "right", fontWeight: 600, color: line.balance >= 0 ? "#10B981" : "#EF4444" }}>
+              <span style={{ textAlign: "right", fontWeight: 600, color: line.balance >= 0 ? "var(--success)" : "var(--danger)" }}>
                 {fmtQty(line.balance)} {product?.unit || "PCS"}
               </span>
             </div>

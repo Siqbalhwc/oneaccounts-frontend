@@ -342,16 +342,16 @@ export default function SpendingDetailClient() {
                   <td>{r.location || "—"}</td>
                   <td style={{ fontFamily: "monospace" }}>{r.account_code}</td>
                   <td>{r.account_name}</td>
-                  <td style={{ textAlign: "right", color: r.debit > 0 ? "#EF4444" : "var(--text-muted)" }}>{r.debit > 0 ? r.debit.toLocaleString() : "—"}</td>
-                  <td style={{ textAlign: "right", color: r.credit > 0 ? "#10B981" : "var(--text-muted)" }}>{r.credit > 0 ? r.credit.toLocaleString() : "—"}</td>
-                  <td style={{ fontWeight: 600, textAlign: "right", color: r.net >= 0 ? "var(--text)" : "#EF4444" }}>{r.net.toLocaleString()}</td>
+                  <td style={{ textAlign: "right", color: r.debit > 0 ? "var(--danger)" : "var(--text-muted)" }}>{r.debit > 0 ? r.debit.toLocaleString() : "—"}</td>
+                  <td style={{ textAlign: "right", color: r.credit > 0 ? "var(--success)" : "var(--text-muted)" }}>{r.credit > 0 ? r.credit.toLocaleString() : "—"}</td>
+                  <td style={{ fontWeight: 600, textAlign: "right", color: r.net >= 0 ? "var(--text)" : "var(--danger)" }}>{r.net.toLocaleString()}</td>
                 </tr>
               ))}
               {rows.length > 0 && (
                 <tr style={{ fontWeight: 700, borderTop: "2px solid var(--border)" }}>
                   <td colSpan={8} style={{ textAlign: "right", color: "var(--text)" }}>Total</td>
-                  <td style={{ textAlign: "right", color: "#EF4444" }}>{rows.reduce((s,r)=>s+(r.debit||0),0).toLocaleString()}</td>
-                  <td style={{ textAlign: "right", color: "#10B981" }}>{rows.reduce((s,r)=>s+(r.credit||0),0).toLocaleString()}</td>
+                  <td style={{ textAlign: "right", color: "var(--danger)" }}>{rows.reduce((s,r)=>s+(r.debit||0),0).toLocaleString()}</td>
+                  <td style={{ textAlign: "right", color: "var(--success)" }}>{rows.reduce((s,r)=>s+(r.credit||0),0).toLocaleString()}</td>
                   <td style={{ textAlign: "right", color: "var(--text)" }}>{rows.reduce((s,r)=>s+(r.net||0),0).toLocaleString()}</td>
                 </tr>
               )}

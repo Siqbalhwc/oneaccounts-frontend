@@ -305,9 +305,9 @@ export default function TrialBalancePage() {
 
       {/* Summary Cards */}
       <div className="summary-grid">
-        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "#EF4444" }}><CurrencyTag size={12} />{fmt(totalDebit)}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}><CurrencyTag size={12} />{fmt(totalCredit)}</div></div>
-        <div className="summary-item"><div className="summary-label">Status</div><div className="summary-value" style={{ color: isBalanced ? "#10B981" : "#EF4444", fontSize: 20 }}>{isBalanced ? "✓ Balanced" : "✗ Imbalance"}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "var(--danger)" }}><CurrencyTag size={12} />{fmt(totalDebit)}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "var(--success)" }}><CurrencyTag size={12} />{fmt(totalCredit)}</div></div>
+        <div className="summary-item"><div className="summary-label">Status</div><div className="summary-value" style={{ color: isBalanced ? "var(--success)" : "var(--danger)", fontSize: 20 }}>{isBalanced ? "✓ Balanced" : "✗ Imbalance"}</div></div>
       </div>
 
       {/* Filters */}
@@ -319,7 +319,7 @@ export default function TrialBalancePage() {
       </div>
 
       {errorMsg && (
-        <div style={{ background: "#FEF2F2", border: "1px solid #FECACA", color: "#B91C1C", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13 }}>
+        <div style={{ background: "var(--danger-bg)", border: "1px solid var(--danger-border)", color: "var(--danger)", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13 }}>
           {errorMsg}
         </div>
       )}
@@ -362,10 +362,10 @@ export default function TrialBalancePage() {
                     <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</td>
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{a.type}</td>
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{a.category || "—"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: a.debit > 0 ? 600 : 400 }}>
+                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.debit > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: a.debit > 0 ? 600 : 400 }}>
                       {a.debit > 0 ? fmt(a.debit) : "—"}
                     </td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: a.credit > 0 ? 600 : 400 }}>
+                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: a.credit > 0 ? 600 : 400 }}>
                       {a.credit > 0 ? fmt(a.credit) : "—"}
                     </td>
                   </tr>
@@ -375,8 +375,8 @@ export default function TrialBalancePage() {
             <tfoot>
               <tr style={{ background: "var(--card-hover)", fontWeight: 700 }}>
                 <td colSpan={4} style={{ ...tdStyle, textAlign: "right" }}>Total</td>
-                <td style={{ ...tdStyle, textAlign: "right", color: "#EF4444" }}>{fmt(totalDebit)}</td>
-                <td style={{ ...tdStyle, textAlign: "right", color: "#10B981" }}>{fmt(totalCredit)}</td>
+                <td style={{ ...tdStyle, textAlign: "right", color: "var(--danger)" }}>{fmt(totalDebit)}</td>
+                <td style={{ ...tdStyle, textAlign: "right", color: "var(--success)" }}>{fmt(totalCredit)}</td>
               </tr>
             </tfoot>
           </table>
