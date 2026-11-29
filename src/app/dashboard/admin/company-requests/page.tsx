@@ -51,7 +51,7 @@ export default function CompanyRequestsPage() {
       {requests.length === 0 && <p>No pending requests.</p>}
       <div style={{ display: "grid", gap: 10 }}>
         {requests.map((r: any) => (
-          <div key={r.id} style={{ background: "white", border: "1px solid #E2E8F0", borderRadius: 8, padding: 16 }}>
+          <div key={r.id} style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: 16 }}>
             <p><strong>Company:</strong> {r.company_name}</p>
             <p>Plan: {r.plan_code} | Amount: PKR {r.amount}</p>
             <p>Reference: {r.reference_code}</p>
@@ -60,7 +60,7 @@ export default function CompanyRequestsPage() {
             {r.status === "pending" && (
               <button
                 onClick={() => approve(r.id)}
-                style={{ marginTop: 8, padding: "6px 12px", background: "#10B981", color: "white", border: "none", borderRadius: 6, cursor: "pointer" }}
+                style={{ marginTop: 8, padding: "6px 12px", background: "var(--success-solid)", color: "white", border: "none", borderRadius: 6, cursor: "pointer" }}
               >
                 Approve & Create Company
               </button>

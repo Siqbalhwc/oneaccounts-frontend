@@ -249,13 +249,13 @@ export default function SalaryStructureDetailPage() {
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
         .btn-primary:hover { opacity: 0.9; }
-        .btn-danger { color: #EF4444; border-color: #EF4444; }
+        .btn-danger { color: var(--danger); border-color: var(--danger); }
         .table { width: 100%; border-collapse: collapse; }
         .table th, .table td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; font-size: 13px; }
         .table th { background: var(--card-hover); font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
         .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: white; font-weight: 500; z-index: 2000; animation: slideIn 0.3s; }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
         .modal-content { background: var(--card); border-radius: 12px; padding: 24px; width: 90%; max-width: 400px; }
@@ -269,7 +269,7 @@ export default function SalaryStructureDetailPage() {
       {removeTarget && (
         <div className="modal-overlay" onClick={() => setRemoveTarget(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}><AlertTriangle size={20} style={{ marginRight: 8, color: "#f59e0b", verticalAlign: "middle" }} /> Remove Component</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}><AlertTriangle size={20} style={{ marginRight: 8, color: "var(--warning)", verticalAlign: "middle" }} /> Remove Component</h3>
             <p style={{ margin: "12px 0", color: "var(--text-muted)" }}>Remove <strong>{removeTarget.component_name}</strong> from this structure?</p>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button className="btn" onClick={() => setRemoveTarget(null)}>Cancel</button>
@@ -326,7 +326,7 @@ export default function SalaryStructureDetailPage() {
         </div>
 
         {canEdit && !hasBasicLine && (
-          <div style={{ background: "var(--card-hover)", border: "1px solid #F59E0B", borderRadius: 8, padding: "10px 12px", fontSize: 12, marginBottom: 12 }}>
+          <div style={{ background: "var(--card-hover)", border: "1px solid var(--warning)", borderRadius: 8, padding: "10px 12px", fontSize: 12, marginBottom: 12 }}>
             <strong>Basic Salary line missing.</strong>{" "}
             {salaryBasis === "basic"
               ? "Without it the basic salary itself is NOT paid - only the allowances."

@@ -13,10 +13,10 @@ import { useRole } from "@/contexts/RoleContext"
 
 const STATUS_OPTIONS = ["all", "pending", "approved", "rejected"]
 const RECORD_STATUS_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  present:       { bg: "#DCFCE7", text: "#166534", label: "Present" },
-  absent:        { bg: "#FEE2E2", text: "#991B1B", label: "Absent" },
-  leave:         { bg: "#FEF3C7", text: "#92400E", label: "Leave" },
-  half_day:      { bg: "#DBEAFE", text: "#1D4ED8", label: "Half Day" },
+  present:       { bg: "var(--success-bg)", text: "var(--success)", label: "Present" },
+  absent:        { bg: "var(--danger-bg)", text: "var(--danger)", label: "Absent" },
+  leave:         { bg: "var(--warning-bg)", text: "var(--warning)", label: "Leave" },
+  half_day:      { bg: "var(--primary-bg)", text: "var(--primary)", label: "Half Day" },
   missing_punch: { bg: "#EDE9FE", text: "#6D28D9", label: "Missing Punch" },
 }
 
@@ -209,8 +209,8 @@ export default function AttendanceApprovalPage() {
         }
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-success { background: #10B981; color: white; border-color: #10B981; }
-        .btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
+        .btn-success { background: var(--success-solid); color: white; border-color: var(--success); }
+        .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .sticky-bar {
@@ -244,18 +244,18 @@ export default function AttendanceApprovalPage() {
         </div>
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid #dc2626", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--danger)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
 
       {/* KPI Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 20 }}>
         <div className="kpi-card">
           <div className="kpi-label"><Clock size={12} /> Pending Records</div>
-          <div className="kpi-value" style={{ color: "#F59E0B" }}>{pendingCount}</div>
+          <div className="kpi-value" style={{ color: "var(--warning)" }}>{pendingCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><CheckCircle size={12} /> Approved Today</div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{approvedCount}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{approvedCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><AlertCircle size={12} /> Missing Punch</div>
@@ -267,14 +267,14 @@ export default function AttendanceApprovalPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><Percent size={12} /> Approval Progress</div>
-          <div className="kpi-value" style={{ color: "#1D4ED8" }}>{approvalProgress}%</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>{approvalProgress}%</div>
         </div>
       </div>
 
       {/* Exception Widgets */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginBottom: 20 }}>
         <div className="exception-card" onClick={() => { setPendingOnly(true); setStatusFilter("pending"); }}>
-          <AlertCircle size={18} style={{ color: "#F59E0B" }} />
+          <AlertCircle size={18} style={{ color: "var(--warning)" }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>Pending Approval</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{pendingCount} records</div>
@@ -282,7 +282,7 @@ export default function AttendanceApprovalPage() {
           <ChevronRight size={16} />
         </div>
         <div className="exception-card" onClick={() => { setStatusFilter("pending"); }}>
-          <X size={18} style={{ color: "#EF4444" }} />
+          <X size={18} style={{ color: "var(--danger)" }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>Absent</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{records.filter(r => r.raw_status === "absent").length} records</div>
@@ -298,7 +298,7 @@ export default function AttendanceApprovalPage() {
           <ChevronRight size={16} />
         </div>
         <div className="exception-card" onClick={() => { setStatusFilter("approved"); }}>
-          <CheckCircle size={18} style={{ color: "#10B981" }} />
+          <CheckCircle size={18} style={{ color: "var(--success)" }} />
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>Approved</div>
             <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{approvedCount} records</div>
@@ -390,11 +390,11 @@ export default function AttendanceApprovalPage() {
                     </td>
                     <td style={{ padding: "10px 12px" }}>
                       {rec.verified_status === "approved" ? (
-                        <span className="status-chip" style={{ background: "#DCFCE7", color: "#166534" }}>✓ Approved</span>
+                        <span className="status-chip" style={{ background: "var(--success-bg)", color: "var(--success)" }}>✓ Approved</span>
                       ) : rec.verified_status === "rejected" ? (
-                        <span className="status-chip" style={{ background: "#FEE2E2", color: "#991B1B" }}>Rejected</span>
+                        <span className="status-chip" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>Rejected</span>
                       ) : (
-                        <span className="status-chip" style={{ background: "#FEF3C7", color: "#92400E" }}>⏳ Pending</span>
+                        <span className="status-chip" style={{ background: "var(--warning-bg)", color: "var(--warning)" }}>⏳ Pending</span>
                       )}
                     </td>
                     <td style={{ padding: "10px 12px", textAlign: "center" }}>

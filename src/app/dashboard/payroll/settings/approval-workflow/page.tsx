@@ -130,8 +130,8 @@ export default function ApprovalWorkflowPage() {
           position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px;
           color: white; font-weight: 500; z-index: 2000; animation: slideIn 0.3s;
         }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
 

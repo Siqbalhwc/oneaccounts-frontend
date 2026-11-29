@@ -255,8 +255,8 @@ export default function LeaveTypesPage() {
         .btn-primary:hover { filter: brightness(0.95); }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
         .btn-outline:hover { background: var(--card-hover); }
-        .btn-danger { color: #EF4444; border-color: #EF4444; }
-        .btn-danger:hover { background: #FEE2E2; }
+        .btn-danger { color: var(--danger); border-color: var(--danger); }
+        .btn-danger:hover { background: var(--danger-bg); }
         .menu-popup {
           position: absolute; right: 0; top: 100%; background: var(--card); border: 1px solid var(--border);
           border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 10; min-width: 140px;
@@ -304,8 +304,8 @@ export default function LeaveTypesPage() {
         )}
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid #dc2626" }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><Check size={16} /> {flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid var(--danger)" }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 16, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><Check size={16} /> {flash}</div>}
 
       {/* Summary Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginBottom: 20 }}>
@@ -315,15 +315,15 @@ export default function LeaveTypesPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Active</div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{activeCount}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{activeCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Paid</div>
-          <div className="kpi-value" style={{ color: "#1D4ED8" }}>{paidCount}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>{paidCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Unpaid</div>
-          <div className="kpi-value" style={{ color: "#F59E0B" }}>{unpaidCount}</div>
+          <div className="kpi-value" style={{ color: "var(--warning)" }}>{unpaidCount}</div>
         </div>
       </div>
 
@@ -417,12 +417,12 @@ export default function LeaveTypesPage() {
                         {lt.name}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <span className="badge" style={{ background: lt.is_paid ? "#DCFCE7" : "#FEF3C7", color: lt.is_paid ? "#166534" : "#92400E" }}>
+                        <span className="badge" style={{ background: lt.is_paid ? "var(--success-bg)" : "var(--warning-bg)", color: lt.is_paid ? "var(--success)" : "var(--warning)" }}>
                           {lt.is_paid ? "Paid" : "Unpaid"}{Number(lt.days_per_year) > 0 ? ` - ${lt.days_per_year} days/year` : ""}
                         </span>
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                        <span className="badge" style={{ background: lt.is_active ? "#DCFCE7" : "#F3F4F6", color: lt.is_active ? "#166534" : "#6B7280" }}>
+                        <span className="badge" style={{ background: lt.is_active ? "var(--success-bg)" : "var(--card-alt)", color: lt.is_active ? "var(--success)" : "var(--text-muted)" }}>
                           {lt.is_active ? "Active" : "Inactive"}
                         </span>
                       </td>
@@ -448,7 +448,7 @@ export default function LeaveTypesPage() {
                                 <><Check size={14} /> Activate</>
                               )}
                             </div>
-                            <div className="menu-item" style={{ color: "#EF4444" }} onClick={() => { handleDelete(lt.id); }}>
+                            <div className="menu-item" style={{ color: "var(--danger)" }} onClick={() => { handleDelete(lt.id); }}>
                               <Trash2 size={14} /> Delete
                             </div>
                           </div>

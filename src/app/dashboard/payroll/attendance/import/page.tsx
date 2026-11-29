@@ -225,8 +225,8 @@ export default function AttendanceImportPage() {
         .table { width: 100%; border-collapse: collapse; }
         .table th, .table td { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; text-align: left; }
         .table th { background: var(--card-hover); font-weight: 700; font-size: 11px; text-transform: uppercase; color: var(--text-muted); }
-        .table .error-row { background: #FEE2E2; }
-        .table .error-cell { color: #DC2626; font-weight: 600; }
+        .table .error-row { background: var(--danger-bg); }
+        .table .error-cell { color: var(--danger); font-weight: 600; }
         .upload-area {
           border: 2px dashed var(--border);
           border-radius: 12px;
@@ -269,8 +269,8 @@ export default function AttendanceImportPage() {
         </button>
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid #dc2626" }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid var(--danger)" }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}><CheckCircle size={16} /> {flash}</div>}
 
       {/* Upload Area */}
       <div className="upload-area" onClick={openFileDialog}>
@@ -295,12 +295,12 @@ export default function AttendanceImportPage() {
               <div style={{ fontSize: 20, fontWeight: 800 }}>{parsedRows.length}</div>
             </div>
             <div className="summary-item">
-              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#10B981" }}>Valid</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#10B981" }}>{validCount}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--success)" }}>Valid</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--success)" }}>{validCount}</div>
             </div>
             <div className="summary-item">
-              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#EF4444" }}>Errors</div>
-              <div style={{ fontSize: 20, fontWeight: 800, color: "#EF4444" }}>{errorCount}</div>
+              <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--danger)" }}>Errors</div>
+              <div style={{ fontSize: 20, fontWeight: 800, color: "var(--danger)" }}>{errorCount}</div>
             </div>
             {importSummary && (
               <div className="summary-item">

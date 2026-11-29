@@ -423,8 +423,8 @@ export default function NewEmployeePage() {
           z-index: 9998;
           animation: slideIn 0.3s ease;
         }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn {
           from { transform: translateY(20px); opacity: 0; }
           to { transform: translateY(0); opacity: 1; }

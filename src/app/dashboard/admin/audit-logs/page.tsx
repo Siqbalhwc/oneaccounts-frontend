@@ -100,10 +100,10 @@ export default function AuditLogsPage() {
     <div style={{ padding: 24, background: "#0B1120", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "#E2E8F0" }}>
       <style>{`
         .log-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-        .log-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid #334155; background: #1E293B; color: #94A3B8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+        .log-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid #334155; background: #1E293B; color: var(--text-soft); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: inherit; }
         .log-tab.active { background: #1E3A8A; color: white; border-color: #1E3A8A; }
         .log-table { background: #111827; border-radius: 10px; border: 1px solid #1E293B; overflow: hidden; }
-        .log-row-header { background: #1E293B; font-size: 9px; font-weight: 700; text-transform: uppercase; color: #94A3B8; }
+        .log-row-header { background: #1E293B; font-size: 9px; font-weight: 700; text-transform: uppercase; color: var(--text-soft); }
         .log-row { display: grid; padding: 10px 16px; border-bottom: 1px solid #1E293B; font-size: 12px; align-items: center; }
         .log-row:last-child { border-bottom: none; }
         .log-row:hover { background: #1E293B; }
@@ -113,9 +113,9 @@ export default function AuditLogsPage() {
         .badge-action {
           padding: 2px 8px; border-radius: 100px; font-size: 10px; font-weight: 700; text-transform: uppercase;
         }
-        .badge-insert { background: #064E3B; color: #6EE7B7; }
-        .badge-update { background: #1E293B; color: #FCD34D; }
-        .badge-delete { background: #1E293B; color: #FCA5A5; }
+        .badge-insert { background: #064E3B; color: var(--success); }
+        .badge-update { background: #1E293B; color: var(--warning); }
+        .badge-delete { background: #1E293B; color: var(--danger); }
         @media (max-width: 800px) {
           .data-row { grid-template-columns: 100px 60px 1fr; }
           .data-row span:nth-child(4), .data-row span:nth-child(2) { display: none; }
@@ -123,7 +123,7 @@ export default function AuditLogsPage() {
       `}</style>
 
       <h1 style={{ fontSize: 22, fontWeight: 800, color: "#F1F5F9", marginBottom: 4 }}>📋 Audit Logs</h1>
-      <p style={{ fontSize: 13, color: "#94A3B8", marginBottom: 20 }}>Track all system activity</p>
+      <p style={{ fontSize: 13, color: "var(--text-soft)", marginBottom: 20 }}>Track all system activity</p>
 
       {error && <div style={{ background: "#1E293B", color: "#FCA5A5", padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13 }}>{error}</div>}
 
@@ -136,21 +136,21 @@ export default function AuditLogsPage() {
       </div>
 
       {loading ? (
-        <div style={{ textAlign: "center", padding: 40, color: "#94A3B8" }}>Loading...</div>
+        <div style={{ textAlign: "center", padding: 40, color: "var(--text-soft)" }}>Loading...</div>
       ) : tab === "activity" ? (
         <div className="log-table">
           <div className="log-row log-row-header activity-row">
             <span>User</span><span>Action</span><span>Details</span><span>Time</span>
           </div>
           {activityLogs.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: "#94A3B8" }}>No activity logged yet.</div>
+            <div style={{ padding: 20, textAlign: "center", color: "var(--text-soft)" }}>No activity logged yet.</div>
           ) : (
             activityLogs.map(log => (
               <div key={log.id} className="log-row activity-row">
                 <span style={{ fontWeight: 600, color: "#93C5FD" }}>{log.user_id?.slice(0, 8) ?? "System"}</span>
                 <span>{log.action}</span>
-                <span style={{ color: "#94A3B8", fontSize: 11 }}>{JSON.stringify(log.details)}</span>
-                <span style={{ color: "#94A3B8" }}>{new Date(log.created_at).toLocaleString()}</span>
+                <span style={{ color: "var(--text-soft)", fontSize: 11 }}>{JSON.stringify(log.details)}</span>
+                <span style={{ color: "var(--text-soft)" }}>{new Date(log.created_at).toLocaleString()}</span>
               </div>
             ))
           )}
@@ -161,13 +161,13 @@ export default function AuditLogsPage() {
             <span>Email</span><span>Time</span><span>IP / User Agent</span>
           </div>
           {loginLogs.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: "#94A3B8" }}>No login records.</div>
+            <div style={{ padding: 20, textAlign: "center", color: "var(--text-soft)" }}>No login records.</div>
           ) : (
             loginLogs.map(log => (
               <div key={log.id} className="log-row login-row">
                 <span>{log.email}</span>
-                <span style={{ color: "#94A3B8" }}>{new Date(log.logged_in_at).toLocaleString()}</span>
-                <span style={{ color: "#94A3B8", fontSize: 10 }}>{log.ip_address ?? "—"} / {log.user_agent ?? "—"}</span>
+                <span style={{ color: "var(--text-soft)" }}>{new Date(log.logged_in_at).toLocaleString()}</span>
+                <span style={{ color: "var(--text-soft)", fontSize: 10 }}>{log.ip_address ?? "—"} / {log.user_agent ?? "—"}</span>
               </div>
             ))
           )}
@@ -182,7 +182,7 @@ export default function AuditLogsPage() {
             <span>Time</span>
           </div>
           {dataLogs.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: "#94A3B8" }}>No data changes recorded.</div>
+            <div style={{ padding: 20, textAlign: "center", color: "var(--text-soft)" }}>No data changes recorded.</div>
           ) : (
             dataLogs.map(log => {
               const summary = summarize(log)
@@ -193,7 +193,7 @@ export default function AuditLogsPage() {
                   <span className={`badge-action badge-${log.action?.toLowerCase() || "update"}`}>{log.action}</span>
                   <span style={{ fontSize: 11, color: "#E2E8F0" }}>{who}</span>
                   <span style={{ fontSize: 11, color: "#E2E8F0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={summary}>{summary}</span>
-                  <span style={{ color: "#94A3B8" }}>{new Date(log.changed_at).toLocaleString()}</span>
+                  <span style={{ color: "var(--text-soft)" }}>{new Date(log.changed_at).toLocaleString()}</span>
                 </div>
               )
             })

@@ -382,12 +382,12 @@ export default function DataManagementPage() {
     product: ["name", "category", "unit", "cost_price", "sale_price", "opening_qty"],   // ← changed
   }
 
-  if (companyId === null) return <div style={{ padding: 24, textAlign: "center", color: "#94A3B8" }}>Loading company context…</div>
-  if (!role) return <div style={{ padding: 24, textAlign: "center", color: "#94A3B8" }}>Loading...</div>
+  if (companyId === null) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-soft)" }}>Loading company context…</div>
+  if (!role) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-soft)" }}>Loading...</div>
   if (!canView) return (
     <div style={{ padding: 24, textAlign: "center", color: "#E2E8F0" }}>
       <h2>Access Denied</h2>
-      <p style={{ color: "#94A3B8" }}>You do not have permission to view this page.</p>
+      <p style={{ color: "var(--text-soft)" }}>You do not have permission to view this page.</p>
     </div>
   )
 
@@ -399,25 +399,25 @@ export default function DataManagementPage() {
 
           .dm-header { margin-bottom: 20px; }
           .dm-title { font-size: 22px; font-weight: 800; color: #F1F5F9; }
-          .dm-subtitle { font-size: 13px; color: #94A3B8; }
+          .dm-subtitle { font-size: 13px; color: var(--text-soft); }
           .dm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
           .dm-card {
             background: #111827; border: 1px solid #1E293B; border-radius: 10px;
             padding: 18px; display: flex; flex-direction: column; gap: 10px;
           }
           .dm-card-title { font-size: 14px; font-weight: 700; color: #F1F5F9; display: flex; align-items: center; gap: 6px; }
-          .dm-card-desc { font-size: 12px; color: #94A3B8; flex: 1; }
+          .dm-card-desc { font-size: 12px; color: var(--text-soft); flex: 1; }
           .dm-btn {
             display: inline-flex; align-items: center; gap: 6px;
             padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
             border: none; cursor: pointer; font-family: inherit;
           }
-          .dm-btn-primary { background: #2563EB; color: white; }
-          .dm-btn-danger { background: #EF4444; color: white; }
+          .dm-btn-primary { background: var(--primary-solid); color: white; }
+          .dm-btn-danger { background: var(--danger-solid); color: white; }
           .dm-btn-outline { background: transparent; border: 1.5px solid #334155; color: #CBD5E1; }
           .confirmation-box {
-            background: #1E293B; border: 1px solid #EF4444; border-radius: 8px; padding: 12px;
-            margin-top: 8px; font-size: 12px; color: #FCA5A5;
+            background: #1E293B; border: 1px solid var(--danger); border-radius: 8px; padding: 12px;
+            margin-top: 8px; font-size: 12px; color: var(--danger);
           }
           .confirmation-buttons { display: flex; gap: 8px; margin-top: 8px; }
           .import-section {
@@ -429,7 +429,7 @@ export default function DataManagementPage() {
             padding: 6px 10px; color: #F1F5F9; font-size: 12px;
           }
           table { width: 100%; border-collapse: collapse; color: #E2E8F0; }
-          th { background: #1E293B; color: #94A3B8; font-size: 10px; padding: 6px; text-align: left; }
+          th { background: #1E293B; color: var(--text-soft); font-size: 10px; padding: 6px; text-align: left; }
           td { border-bottom: 1px solid #1E293B; padding: 4px 6px; }
           label { color: #CBD5E1; }
 
@@ -449,13 +449,13 @@ export default function DataManagementPage() {
           }
           .import-result.success {
             background: #064E3B;
-            color: #6EE7B7;
-            border: 1px solid #065F46;
+            color: var(--success);
+            border: 1px solid var(--success);
           }
           .import-result.error {
-            background: #7F1D1D;
-            color: #FCA5A5;
-            border: 1px solid #991B1B;
+            background: var(--danger-solid);
+            color: var(--danger);
+            border: 1px solid var(--danger);
           }
         `}</style>
 
@@ -487,9 +487,9 @@ export default function DataManagementPage() {
 
         {flash && !importResult && (
           <div style={{
-            background: flash.includes("✅") ? "#064E3B" : "#1E293B",
-            border: "1px solid " + (flash.includes("✅") ? "#065F46" : "#EF4444"),
-            color: flash.includes("✅") ? "#6EE7B7" : "#FCA5A5",
+            background: flash.includes("✅") ? "var(--success-bg)" : "var(--danger-bg)",
+            border: "1px solid " + (flash.includes("✅") ? "var(--success)" : "var(--danger)"),
+            color: flash.includes("✅") ? "var(--success)" : "var(--danger)",
             padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13
           }}>
             {flash}
@@ -542,7 +542,7 @@ export default function DataManagementPage() {
 
         <div className="import-section">
           <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 10, color: "#F1F5F9" }}>📥 Import from CSV or Excel</h3>
-          <p style={{ fontSize: 12, color: "#94A3B8", marginBottom: 12 }}>
+          <p style={{ fontSize: 12, color: "var(--text-soft)", marginBottom: 12 }}>
             Upload a CSV or Excel (.xlsx) file to bulk import Customers, Suppliers, or Products. Download the template for correct format.
           </p>
 
@@ -628,7 +628,7 @@ export default function DataManagementPage() {
           )}
         </div>
 
-        <div style={{ fontSize: 12, color: "#94A3B8", marginTop: 8 }}>
+        <div style={{ fontSize: 12, color: "var(--text-soft)", marginTop: 8 }}>
           <AlertTriangle size={12} /> These actions are irreversible. Use with caution.
         </div>
       </div>

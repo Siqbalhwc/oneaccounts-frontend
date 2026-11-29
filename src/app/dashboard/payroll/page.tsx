@@ -90,7 +90,7 @@ export default function PayrollHomePage() {
         const isNext = next && next.n === s.n
         return (
           <div key={s.n} style={{ display: "flex", gap: 12, alignItems: "center", background: "var(--card)", border: `1.5px solid ${isNext ? "var(--primary)" : "var(--border)"}`, borderRadius: 12, padding: 14, marginBottom: 10, flexWrap: "wrap" }}>
-            <div style={{ width: 32, height: 32, borderRadius: "50%", background: s.done ? "#16a34a" : "var(--card-hover)", color: s.done ? "white" : "var(--text)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, flexShrink: 0 }}>
+            <div style={{ width: 32, height: 32, borderRadius: "50%", background: s.done ? "var(--success-solid)" : "var(--card-hover)", color: s.done ? "white" : "var(--text)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, flexShrink: 0 }}>
               {s.done ? "\u2713" : s.n}
             </div>
             <div style={{ flex: 1, minWidth: 220 }}>

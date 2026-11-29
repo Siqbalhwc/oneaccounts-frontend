@@ -434,12 +434,12 @@ export default function AdminUsersPage() {
           .btn:hover { background: var(--card-hover); }
           .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
           .btn-primary:hover { background: var(--primary-hover); }
-          .btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
-          .btn-danger:hover { background: #DC2626; }
+          .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
+          .btn-danger:hover { background: var(--danger-solid); }
           .badge { padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
-          .badge-admin { background: #D1FAE5; color: #065F46; }
-          .badge-accountant { background: #FEF3C7; color: #92400E; }
-          .badge-viewer { background: #FEE2E2; color: #991B1B; }
+          .badge-admin { background: var(--success-bg); color: var(--success); }
+          .badge-accountant { background: var(--warning-bg); color: var(--warning); }
+          .badge-viewer { background: var(--danger-bg); color: var(--danger); }
           .badge-custom { background: var(--card-hover); color: var(--text); border: 1px solid var(--border); }
           .perm-badge { background: var(--card-hover); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
           .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -477,12 +477,12 @@ export default function AdminUsersPage() {
           }
           .sort-btn:hover { color: var(--primary); }
           .upgrade-card {
-            background: #7F1D1D;
-            border: 1px solid #FECACA;
+            background: var(--danger-solid);
+            border: 1px solid var(--danger-border);
             border-radius: 12px;
             padding: 16px 20px;
             margin-bottom: 16px;
-            color: #FEE2E2;
+            color: var(--danger);
           }
           .upgrade-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
           .upgrade-actions { display: flex; gap: 10px; margin-top: 12px; }
@@ -557,13 +557,13 @@ export default function AdminUsersPage() {
         </div>
 
         {error && (
-          <div style={{ background: "var(--card)", color: "#FCA5A5", padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid #FECACA" }}>
+          <div style={{ background: "var(--card)", color: "var(--danger)", padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid var(--danger-border)" }}>
             {error}
           </div>
         )}
 
         {message && (
-          <div style={{ background: "var(--card)", color: "#6EE7B7", padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid #065F46" }}>
+          <div style={{ background: "var(--card)", color: "var(--success)", padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13, border: "1px solid var(--success)" }}>
             {message}
           </div>
         )}
@@ -580,7 +580,7 @@ export default function AdminUsersPage() {
                   <div key={role.id} className="badge badge-custom" style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 12px" }}>
                     <span>{role.role_name}</span>
                     <button onClick={() => startEditRole(role)} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0 }}>✏️</button>
-                    <button onClick={() => deleteRole(role.id)} style={{ background: "none", border: "none", color: "#EF4444", cursor: "pointer", padding: 0 }}><X size={12} /></button>
+                    <button onClick={() => deleteRole(role.id)} style={{ background: "none", border: "none", color: "var(--danger)", cursor: "pointer", padding: 0 }}><X size={12} /></button>
                   </div>
                 ))}
               </div>
@@ -630,11 +630,11 @@ export default function AdminUsersPage() {
           </div>
           <div className="summary-item">
             <div className="summary-label">Admins</div>
-            <div className="summary-value" style={{ color: "#10B981" }}>{filtered.filter(u => u.role === "admin").length}</div>
+            <div className="summary-value" style={{ color: "var(--success)" }}>{filtered.filter(u => u.role === "admin").length}</div>
           </div>
           <div className="summary-item">
             <div className="summary-label">Accountants</div>
-            <div className="summary-value" style={{ color: "#F59E0B" }}>{filtered.filter(u => u.role === "accountant").length}</div>
+            <div className="summary-value" style={{ color: "var(--warning)" }}>{filtered.filter(u => u.role === "accountant").length}</div>
           </div>
         </div>
 
@@ -659,7 +659,7 @@ export default function AdminUsersPage() {
               {inviting ? "Inviting..." : "Invite User"}
             </button>
             {isLimitReached && (
-              <button className="btn" onClick={() => setShowUpgradePrompt(true)} style={{ borderColor: "#F59E0B", color: "#F59E0B" }}>
+              <button className="btn" onClick={() => setShowUpgradePrompt(true)} style={{ borderColor: "var(--warning)", color: "var(--warning)" }}>
                 <AlertCircle size={14} /> Upgrade
               </button>
             )}
@@ -735,7 +735,7 @@ export default function AdminUsersPage() {
                       {canEdit && (
                         <button
                           className="btn"
-                          style={{ padding: "4px 8px", color: "#EF4444", borderColor: "#FECACA" }}
+                          style={{ padding: "4px 8px", color: "var(--danger)", borderColor: "var(--danger-border)" }}
                           onClick={() => handleRemove(u.id)}
                           title="Remove user"
                         >

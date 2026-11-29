@@ -221,8 +221,8 @@ export default function CompanySettingsPage() {
         {message && (
           <div style={{
             background: message.startsWith("✅") ? "var(--card)" : "var(--card)",
-            border: `1px solid ${message.startsWith("✅") ? "var(--primary)" : "#EF4444"}`,
-            color: message.startsWith("✅") ? "var(--primary)" : "#FCA5A5",
+            border: `1px solid ${message.startsWith("✅") ? "var(--primary)" : "var(--danger)"}`,
+            color: message.startsWith("✅") ? "var(--primary)" : "var(--danger)",
             padding: "10px 16px", borderRadius: 8, marginBottom: 16, fontSize: 13
           }}>
             {message}

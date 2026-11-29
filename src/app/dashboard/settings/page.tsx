@@ -14,14 +14,14 @@ export default function SettingsHubPage() {
       desc: "Business name, logo, contact details",
       icon: <Settings size={22} />,
       href: "/dashboard/settings/company",
-      color: "#3B82F6",
+      color: "var(--primary)",
     },
     {
       title: "Users & Roles",
       desc: "Invite team members and manage permissions",
       icon: <Users size={22} />,
       href: "/dashboard/admin/users",
-      color: "#10B981",
+      color: "var(--success)",
     },
     // Tax Settings card – only shown when tax_management is enabled
     ...(hasFeature("group_portal")
@@ -39,7 +39,7 @@ export default function SettingsHubPage() {
           desc: "Create roles and choose what each can view, create, edit and delete",
           icon: <ShieldCheck size={22} />,
           href: "/dashboard/settings/roles-access",
-          color: "#0EA5E9",
+          color: "var(--info)",
         }]
       : []),
     ...(hasFeature("multi_currency")
@@ -48,7 +48,7 @@ export default function SettingsHubPage() {
           desc: "Foreign currencies and their exchange rates (your books stay in PKR)",
           icon: <Coins size={22} />,
           href: "/dashboard/settings/currencies",
-          color: "#F59E0B",
+          color: "var(--warning)",
         }]
       : []),
     ...(hasFeature("tax_management")
@@ -58,7 +58,7 @@ export default function SettingsHubPage() {
             desc: "Manage tax codes, rates, WHT, and company tax settings",
             icon: <Settings size={22} />,
             href: "/dashboard/settings/tax",
-            color: "#EF4444",
+            color: "var(--danger)",
           },
         ]
       : []),

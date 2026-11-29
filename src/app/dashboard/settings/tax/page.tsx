@@ -198,7 +198,7 @@ function TaxSettingsContent() {
         .btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: transparent; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; font-family: inherit; }
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-danger { color: #EF4444; border-color: #FECACA; }
+        .btn-danger { color: var(--danger); border-color: var(--danger-border); }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         th { text-align: left; padding: 10px 12px; background: var(--card-hover); font-weight: 700; color: var(--text-muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
         td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); }
@@ -213,7 +213,7 @@ function TaxSettingsContent() {
       <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 20px" }}>Manage tax codes, defaults, and registration</p>
 
       {message && (
-        <div style={{ background: message.startsWith("✅") ? "#065F46" : "#7F1D1D", color: "white", padding: "8px 12px", borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
+        <div style={{ background: message.startsWith("✅") ? "var(--success-solid)" : "var(--danger-solid)", color: "white", padding: "8px 12px", borderRadius: 6, marginBottom: 16, fontSize: 13 }}>
           {message}
         </div>
       )}

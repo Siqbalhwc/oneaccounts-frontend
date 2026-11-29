@@ -80,8 +80,8 @@ export default function PayrollSettingsPage() {
         These rules decide the value of one day, which is used for absence, unpaid leave and half days.
       </p>
 
-      {flash && <div style={{ position: "fixed", bottom: 24, right: 24, background: "#16a34a", color: "white", padding: "12px 20px", borderRadius: 8, zIndex: 2000 }}>{flash}</div>}
-      {error && <div style={{ background: "var(--card)", border: "1px solid #dc2626", color: "var(--text)", padding: "10px 14px", borderRadius: 8, margin: "12px 0", fontSize: 13 }}>{error}</div>}
+      {flash && <div style={{ position: "fixed", bottom: 24, right: 24, background: "var(--success-solid)", color: "white", padding: "12px 20px", borderRadius: 8, zIndex: 2000 }}>{flash}</div>}
+      {error && <div style={{ background: "var(--card)", border: "1px solid var(--danger)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, margin: "12px 0", fontSize: 13 }}>{error}</div>}
 
       {loading ? <div style={{ color: "var(--text-muted)", padding: 16 }}>Loading...</div> : (
         <>

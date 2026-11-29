@@ -192,7 +192,7 @@ export default function EmployeesPage() {
         </div>
         <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 20px", minWidth: 120 }}>
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>Active</div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: "#10B981" }}>{activeCount}</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "var(--success)" }}>{activeCount}</div>
         </div>
         {EMPLOYMENT_TYPES.map(type => (
           <div key={type} style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 20px", minWidth: 100 }}>

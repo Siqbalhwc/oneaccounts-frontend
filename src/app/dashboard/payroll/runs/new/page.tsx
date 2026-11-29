@@ -266,7 +266,7 @@ export default function NewPayrollRunPage() {
         .preview-value { font-size: 20px; font-weight: 800; color: var(--text); }
         .preview-label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
         .warning-list {
-          list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; color: #F59E0B;
+          list-style: none; padding: 0; margin: 8px 0 0; font-size: 12px; color: var(--warning);
         }
         .warning-list li {
           display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
@@ -275,8 +275,8 @@ export default function NewPayrollRunPage() {
           position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px;
           color: white; font-weight: 500; z-index: 2000; animation: slideIn 0.3s;
         }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
 
@@ -343,7 +343,7 @@ export default function NewPayrollRunPage() {
                 <div className="preview-label">Employees</div>
               </div>
               <div className="preview-item">
-                <div className="preview-value" style={{ color: preview.missingStructure > 0 ? "#EF4444" : "#10B981" }}>
+                <div className="preview-value" style={{ color: preview.missingStructure > 0 ? "var(--danger)" : "var(--success)" }}>
                   {preview.missingStructure}
                 </div>
                 <div className="preview-label">Missing Structure</div>

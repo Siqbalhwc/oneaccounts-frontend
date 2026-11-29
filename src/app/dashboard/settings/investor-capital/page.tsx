@@ -354,8 +354,8 @@ export default function InvestorCapitalPage() {
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
         th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
         td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-        .pct-warn { color: #F59E0B; }
-        .pct-ok { color: #10B981; }
+        .pct-warn { color: var(--warning); }
+        .pct-ok { color: var(--success); }
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
         .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 440px; }
         .modal-header { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
@@ -367,8 +367,8 @@ export default function InvestorCapitalPage() {
         .history-table { font-size: 12px; }
         .history-table th, .history-table td { padding: 6px; }
         .status-badge { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
-        .status-posted { background: rgba(16,185,129,0.12); color: #10B981; }
-        .status-edited { background: rgba(245,158,11,0.12); color: #F59E0B; }
+        .status-posted { background: var(--success-bg); color: var(--success); }
+        .status-edited { background: var(--warning-bg); color: var(--warning); }
         @media (max-width: 640px) { .inv-row { grid-template-columns: 1fr; } }
       `}</style>
 
@@ -379,7 +379,7 @@ export default function InvestorCapitalPage() {
         </div>
 
         {flash && (
-          <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "#6EE7B7", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--success)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
             <CheckCircle size={16} /> {flash}
           </div>
         )}
@@ -408,7 +408,7 @@ export default function InvestorCapitalPage() {
 
             {showAddForm && (
               <div style={{ background: "var(--bg)", border: "1px dashed var(--border)", borderRadius: 10, padding: 14, marginBottom: 14 }}>
-                {addError && <div style={{ color: "#FCA5A5", fontSize: 12, marginBottom: 8 }}>{addError}</div>}
+                {addError && <div style={{ color: "var(--danger)", fontSize: 12, marginBottom: 8 }}>{addError}</div>}
                 <div className="inv-row">
                   <div>
                     <label className="inv-label">Investor</label>
@@ -434,7 +434,7 @@ export default function InvestorCapitalPage() {
                 <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
                   Edit Profit Share % - {editingPctFor.donors?.name}
                 </div>
-                {editPctError && <div style={{ color: "#FCA5A5", fontSize: 12, marginBottom: 8 }}>{editPctError}</div>}
+                {editPctError && <div style={{ color: "var(--danger)", fontSize: 12, marginBottom: 8 }}>{editPctError}</div>}
                 <label className="inv-label">New % (max {remainingPercentageForEdit(editingPctFor)}%)</label>
                 <input
                   className="inv-input"
@@ -579,10 +579,10 @@ export default function InvestorCapitalPage() {
               </table>
             )}
             {totalPercentage > 100 && (
-              <p style={{ fontSize: 11, color: "#F59E0B", marginTop: 8 }}>Total profit share exceeds 100% - double check these percentages.</p>
+              <p style={{ fontSize: 11, color: "var(--warning)", marginTop: 8 }}>Total profit share exceeds 100% - double check these percentages.</p>
             )}
             {totalPercentage < 100 && projectInvestors.length > 0 && (
-              <p style={{ fontSize: 11, color: "#F59E0B", marginTop: 8 }}>Site is only {totalPercentage}% allocated. {remainingPercentage}% remains before contributions can be recorded.</p>
+              <p style={{ fontSize: 11, color: "var(--warning)", marginTop: 8 }}>Site is only {totalPercentage}% allocated. {remainingPercentage}% remains before contributions can be recorded.</p>
             )}
           </div>
         )}
@@ -596,7 +596,7 @@ export default function InvestorCapitalPage() {
               <button className="inv-btn" style={{ padding: 6, border: "none" }} onClick={() => setContributingFor(null)}><X size={16} /></button>
             </div>
             <div className="modal-body">
-              {contribError && <div style={{ color: "#FCA5A5", fontSize: 12 }}>{contribError}</div>}
+              {contribError && <div style={{ color: "var(--danger)", fontSize: 12 }}>{contribError}</div>}
               <div>
                 <label className="inv-label">Amount (Rs) * - target based on {contributingFor.profit_share_percentage}% share, editable</label>
                 <input className="inv-input" type="number" value={contribAmount || ""} onChange={e => setContribAmount(Number(e.target.value))} placeholder="0" />
@@ -639,7 +639,7 @@ export default function InvestorCapitalPage() {
               <button className="inv-btn" style={{ padding: 6, border: "none" }} onClick={() => setEditingContribution(null)}><X size={16} /></button>
             </div>
             <div className="modal-body">
-              {editContribError && <div style={{ color: "#FCA5A5", fontSize: 12 }}>{editContribError}</div>}
+              {editContribError && <div style={{ color: "var(--danger)", fontSize: 12 }}>{editContribError}</div>}
               <div style={{ fontSize: 11, color: "var(--text-muted)", background: "var(--bg)", border: "1px dashed var(--border)", borderRadius: 8, padding: 10 }}>
                 Saving this will reverse the original journal entry and post a new one for the corrected details. The original entry is never deleted - full history stays visible in the ledger.
               </div>

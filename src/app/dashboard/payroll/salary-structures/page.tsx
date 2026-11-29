@@ -292,13 +292,13 @@ export default function SalaryStructuresPage() {
         .table th:hover { color: var(--text); }
         .table tr:hover td { background: var(--card-hover); }
         .badge { padding: 2px 8px; border-radius: 100px; font-size: 11px; font-weight: 600; display: inline-block; }
-        .badge-active { background: rgba(34,197,94,0.15); color: #22c55e; }
-        .badge-inactive { background: rgba(148,163,184,0.15); color: #94a3b8; }
+        .badge-active { background: var(--success-bg); color: var(--success); }
+        .badge-inactive { background: rgba(148,163,184,0.15); color: var(--text-soft); }
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
         .modal-content { background: var(--card); border-radius: 12px; padding: 24px; width: 90%; max-width: 420px; }
         .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: white; font-weight: 500; z-index: 2000; animation: slideIn 0.3s; }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
 
@@ -313,7 +313,7 @@ export default function SalaryStructuresPage() {
       {archiveTarget && (
         <div className="modal-overlay" onClick={() => setArchiveTarget(null)}>
           <div className="modal-content" onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}><AlertTriangle size={20} style={{ marginRight: 8, color: "#f59e0b", verticalAlign: "middle" }} /> Archive Structure</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}><AlertTriangle size={20} style={{ marginRight: 8, color: "var(--warning)", verticalAlign: "middle" }} /> Archive Structure</h3>
             <p style={{ margin: "12px 0", color: "var(--text-muted)" }}>
               This structure is assigned to <strong>{employeeCounts[archiveTarget.id] || 0} employees</strong>. Archiving will deactivate it.
             </p>
@@ -332,7 +332,7 @@ export default function SalaryStructuresPage() {
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Duplicate Structure</h3>
             <label className="label" style={{ marginTop: 16 }}>New Name</label>
             <input className="search-input" style={{ paddingLeft: 12, marginTop: 4 }} value={duplicateName} onChange={e => { setDuplicateName(e.target.value); setModalError("") }} />
-            {modalError && <p style={{ color: "#EF4444", fontSize: 12, margin: "4px 0 0" }}>{modalError}</p>}
+            {modalError && <p style={{ color: "var(--danger)", fontSize: 12, margin: "4px 0 0" }}>{modalError}</p>}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
               <button className="btn" onClick={() => setDuplicateTarget(null)}>Cancel</button>
               <button className="btn btn-primary" onClick={handleDuplicate}>Duplicate</button>

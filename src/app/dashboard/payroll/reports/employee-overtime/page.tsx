@@ -183,7 +183,7 @@ export default function EmployeeOvertimePage() {
         </div>
       </div>
 
-      {error && <div style={{ background: "var(--card)", border: "1px solid #dc2626", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+      {error && <div style={{ background: "var(--card)", border: "1px solid var(--danger)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
       {loading && <div style={{ color: "var(--text-muted)", padding: 12 }}>Loading...</div>}
       {noAccount && !loading && <div className="card" style={{ color: "var(--text-muted)" }}>No overtime has been posted yet. It appears here after a payroll run containing overtime is posted.</div>}
       {!loading && !noAccount && rows.length === 0 && !error && <div className="card" style={{ color: "var(--text-muted)" }}>No overtime posted between these dates.</div>}

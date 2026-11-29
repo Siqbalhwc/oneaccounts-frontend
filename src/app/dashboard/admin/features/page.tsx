@@ -243,7 +243,7 @@ export default function FeatureManagerPage() {
           box-shadow: var(--shadow);
         }
         .feature-card.enabled {
-          border-left: 4px solid #10B981;
+          border-left: 4px solid var(--success);
         }
         .feature-card.disabled {
           border-left: 4px solid var(--border);
@@ -308,8 +308,8 @@ export default function FeatureManagerPage() {
           letter-spacing: 0.04em;
         }
         .status-badge.enabled {
-          background: #065F46;
-          color: #6EE7B7;
+          background: var(--success-solid);
+          color: var(--success);
         }
         .status-badge.disabled {
           background: var(--card-hover);
@@ -352,13 +352,13 @@ export default function FeatureManagerPage() {
         }
         .message-bar.success {
           background: var(--card);
-          border: 1px solid #065F46;
-          color: #6EE7B7;
+          border: 1px solid var(--success);
+          color: var(--success);
         }
         .message-bar.error {
           background: var(--card);
-          border: 1px solid #FECACA;
-          color: #FCA5A5;
+          border: 1px solid var(--danger-border);
+          color: var(--danger);
         }
 
         @media (max-width: 500px) {
@@ -413,7 +413,7 @@ export default function FeatureManagerPage() {
           </div>
           <div>
             <div className="summary-label">Features Enabled</div>
-            <div className="summary-value" style={{ color: "#10B981" }}>
+            <div className="summary-value" style={{ color: "var(--success)" }}>
               {enabledCount} <span style={{ fontSize: 14, color: "var(--text-muted)" }}>/ {totalCount}</span>
             </div>
           </div>
@@ -424,7 +424,7 @@ export default function FeatureManagerPage() {
           </div>
           <div>
             <div className="summary-label">Status</div>
-            <div className="summary-value" style={{ fontSize: 18, color: enabledCount === totalCount ? "#10B981" : enabledCount === 0 ? "#EF4444" : "#F59E0B" }}>
+            <div className="summary-value" style={{ fontSize: 18, color: enabledCount === totalCount ? "var(--success)" : enabledCount === 0 ? "var(--danger)" : "var(--warning)" }}>
               {enabledCount === totalCount ? "All Active" : enabledCount === 0 ? "All Disabled" : "Partial"}
             </div>
           </div>
@@ -443,7 +443,7 @@ export default function FeatureManagerPage() {
             const isEnabled = featureStates[code] || false
             return (
               <div key={code} className={`feature-card ${isEnabled ? "enabled" : "disabled"}`}>
-                <div className="feature-icon" style={{ background: isEnabled ? "#065F46" : "var(--card-hover)" }}>
+                <div className="feature-icon" style={{ background: isEnabled ? "var(--success-solid)" : "var(--card-hover)" }}>
                   {info.icon}
                 </div>
                 <div className="feature-content">

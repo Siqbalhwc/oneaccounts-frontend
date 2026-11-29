@@ -549,7 +549,7 @@ export default function SuperAdminPage() {
                     </button>
                     <button
                       className="sa-btn"
-                      style={{ background: '#2563EB', color: 'white', borderColor: '#2563EB', marginLeft: 8, fontSize: 11 }}
+                      style={{ background: 'var(--primary-solid)', color: 'white', borderColor: 'var(--primary)', marginLeft: 8, fontSize: 11 }}
                       onClick={() => handleBackup(company)}
                     >
                       <Download size={12} /> Backup Excel
@@ -590,10 +590,10 @@ export default function SuperAdminPage() {
         .sa-expanded-subtext { font-size: 11px; color: var(--text-muted); }
         
         .sa-status-badge { padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; white-space: nowrap; }
-        .sa-status-active { background: #065F46; color: #A7F3D0; }
-        .sa-status-trial { background: #1D4ED8; color: #DBEAFE; }
-        .sa-status-expiring { background: #7F1D1D; color: #FEE2E2; }
-        .sa-status-expired { background: #7F1D1D; color: #FECACA; }
+        .sa-status-active { background: var(--success-solid); color: var(--success); }
+        .sa-status-trial { background: var(--primary-solid); color: var(--primary); }
+        .sa-status-expiring { background: var(--danger-solid); color: var(--danger); }
+        .sa-status-expired { background: var(--danger-solid); color: var(--danger); }
         .sa-status-no-sub { background: var(--border); color: var(--text-muted); }
         
         .sa-actions { display: flex; gap: 4px; align-items: center; }
@@ -606,7 +606,7 @@ export default function SuperAdminPage() {
         }
         .sa-btn:hover { background: var(--card-hover); }
         .sa-btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .sa-btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
+        .sa-btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         
         .sa-select-trial {
           padding: 4px 6px; border-radius: 6px; font-size: 11px; font-weight: 600;
@@ -616,7 +616,7 @@ export default function SuperAdminPage() {
         
         .feature-pill {
           display: inline-block; padding: 1px 6px; margin-right: 4px; margin-bottom: 4px;
-          background: #065F46; color: #A7F3D0; border-radius: 12px; font-size: 10px; font-weight: 600;
+          background: var(--success-solid); color: var(--success); border-radius: 12px; font-size: 10px; font-weight: 600;
         }
         
         .modal-overlay {
@@ -648,7 +648,7 @@ export default function SuperAdminPage() {
 
       {message && (
         <div style={{
-          background: message.startsWith("✅") ? "#065F46" : "#7F1D1D",
+          background: message.startsWith("✅") ? "var(--success-solid)" : "var(--danger-solid)",
           color: "white",
           padding: "8px 12px", borderRadius: 6, marginBottom: 16, fontSize: 13,
         }}>
@@ -658,19 +658,19 @@ export default function SuperAdminPage() {
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-value" style={{ color: "#3B82F6" }}>{companies.length}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>{companies.length}</div>
           <div className="kpi-label">Total Companies</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-value" style={{ color: "#10B981" }}>{activeTrials.length}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{activeTrials.length}</div>
           <div className="kpi-label">Active Trials</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-value" style={{ color: "#EF4444" }}>{expiredTrials.length}</div>
+          <div className="kpi-value" style={{ color: "var(--danger)" }}>{expiredTrials.length}</div>
           <div className="kpi-label">Expired Trials</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-value" style={{ color: "#0EA5E9" }}>{activeClients.length}</div>
+          <div className="kpi-value" style={{ color: "var(--info)" }}>{activeClients.length}</div>
           <div className="kpi-label">Active Clients</div>
         </div>
       </div>
@@ -727,7 +727,7 @@ export default function SuperAdminPage() {
                     <td>
                       {p.receipt_url ? (
                         <a href={p.receipt_url} target="_blank" rel="noopener noreferrer"
-                           style={{ color: '#3B82F6', textDecoration: 'underline' }}>
+                           style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
                           View
                         </a>
                       ) : '—'}
@@ -778,7 +778,7 @@ export default function SuperAdminPage() {
               <div style={{ fontSize: 12, color: "var(--text)", marginBottom: 12, lineHeight: 1.6 }}>
                 <div>Status: {getStatusBadge(co)}</div>
                 <div>Current last working day: <strong>{co.access_until ? fmtLongDate(co.access_until) : "none set (never blocked by date)"}</strong></div>
-                {suspended && <div style={{ color: "#DC2626" }}>Suspended: {co.suspended_reason}</div>}
+                {suspended && <div style={{ color: "var(--danger)" }}>Suspended: {co.suspended_reason}</div>}
               </div>
 
               <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Quick pick (counted from {fmtLongDate(base)})</div>

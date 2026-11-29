@@ -11,10 +11,10 @@ import {
 import { useRole } from "@/contexts/RoleContext"
 
 const STATUS_PILLS: Record<string, { bg: string; text: string; label: string }> = {
-  present:       { bg: "#DCFCE7", text: "#166534", label: "Present" },
-  absent:        { bg: "#FEE2E2", text: "#991B1B", label: "Absent" },
-  leave:         { bg: "#FEF3C7", text: "#92400E", label: "Leave" },
-  half_day:      { bg: "#DBEAFE", text: "#1D4ED8", label: "Half Day" },
+  present:       { bg: "var(--success-bg)", text: "var(--success)", label: "Present" },
+  absent:        { bg: "var(--danger-bg)", text: "var(--danger)", label: "Absent" },
+  leave:         { bg: "var(--warning-bg)", text: "var(--warning)", label: "Leave" },
+  half_day:      { bg: "var(--primary-bg)", text: "var(--primary)", label: "Half Day" },
   missing_punch: { bg: "#EDE9FE", text: "#6D28D9", label: "Missing Punch" },
 }
 
@@ -255,7 +255,7 @@ export default function UnifiedAttendancePage() {
           text-align: center; vertical-align: middle; padding: 6px 4px;
           border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
         }
-        .calendar-cell.today { background: rgba(59,130,246,0.06); }
+        .calendar-cell.today { background: var(--primary-bg); }
         .calendar-cell.weekend { background: var(--card-hover); }
         .calendar-cell:hover { background: rgba(0,0,0,0.03); }
         .sticky-col {
@@ -281,7 +281,7 @@ export default function UnifiedAttendancePage() {
         .btn.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
         .btn-primary:hover { filter: brightness(0.95); }
-        .btn-save { background: #059669; color: white; border-color: #059669; }
+        .btn-save { background: var(--success-solid); color: white; border-color: var(--success); }
         .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
         .sticky-footer {
           position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--border);
@@ -318,15 +318,15 @@ export default function UnifiedAttendancePage() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, marginBottom: 20 }}>
         <div className="summary-card">
           <div className="summary-label"><Users size={12} style={{ marginRight: 4 }} /> Present Today</div>
-          <div className="summary-value" style={{ color: "#166534" }}>{presentCount}</div>
+          <div className="summary-value" style={{ color: "var(--success)" }}>{presentCount}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label"><AlertCircle size={12} style={{ marginRight: 4 }} /> Absent</div>
-          <div className="summary-value" style={{ color: "#991B1B" }}>{absentCount}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}>{absentCount}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label"><CalendarIcon size={12} style={{ marginRight: 4 }} /> Leave</div>
-          <div className="summary-value" style={{ color: "#92400E" }}>{leaveCount}</div>
+          <div className="summary-value" style={{ color: "var(--warning)" }}>{leaveCount}</div>
         </div>
         <div className="summary-card">
           <div className="summary-label"><Clock size={12} style={{ marginRight: 4 }} /> Missing Punch</div>
@@ -334,7 +334,7 @@ export default function UnifiedAttendancePage() {
         </div>
         <div className="summary-card">
           <div className="summary-label"><Percent size={12} style={{ marginRight: 4 }} /> Attendance %</div>
-          <div className="summary-value" style={{ color: "#1D4ED8" }}>{attendancePercent}%</div>
+          <div className="summary-value" style={{ color: "var(--primary)" }}>{attendancePercent}%</div>
         </div>
       </div>
 
@@ -360,19 +360,19 @@ export default function UnifiedAttendancePage() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
           {frozen ? (
-            <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#DC2626", fontWeight: 600, fontSize: 13 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--danger)", fontWeight: 600, fontSize: 13 }}>
               <Lock size={16} /> Frozen
             </span>
           ) : (
-            <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#10B981", fontWeight: 600, fontSize: 13 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 4, color: "var(--success)", fontWeight: 600, fontSize: 13 }}>
               <CheckCircle size={16} /> Open
             </span>
           )}
         </div>
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid #dc2626", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--danger)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
 
       {/* Calendar View */}
       {viewMode === "calendar" && (
@@ -398,7 +398,7 @@ export default function UnifiedAttendancePage() {
                   const weekday = WEEK_DAYS[date.getDay()]
                   const isToday = date.toDateString() === new Date().toDateString()
                   return (
-                    <div key={day} className={`calendar-cell sticky-header`} style={{ width: 40, height: 44, fontWeight: 700, fontSize: 11, background: isToday ? "rgba(59,130,246,0.08)" : "var(--card-hover)", color: isToday ? "var(--primary)" : "var(--text-muted)" }}>
+                    <div key={day} className={`calendar-cell sticky-header`} style={{ width: 40, height: 44, fontWeight: 700, fontSize: 11, background: isToday ? "var(--primary-bg)" : "var(--card-hover)", color: isToday ? "var(--primary)" : "var(--text-muted)" }}>
                       <div>{day}</div>
                       <div style={{ fontSize: 9 }}>{weekday}</div>
                     </div>
@@ -488,7 +488,7 @@ export default function UnifiedAttendancePage() {
       {/* Sticky Save Footer */}
       {dirty && (
         <div className="sticky-footer">
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#F59E0B", fontWeight: 600 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--warning)", fontWeight: 600 }}>
             <AlertCircle size={16} /> Unsaved changes
           </div>
           <button className="btn btn-save" onClick={handleSave} disabled={saving}>

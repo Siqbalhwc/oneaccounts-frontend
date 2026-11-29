@@ -91,26 +91,26 @@ export default function PaymentSettingsPage() {
       <style>{`
         .setting-card {
           background: white;
-          border: 1px solid #E2E8F0;
+          border: 1px solid var(--border);
           border-radius: 12px;
           padding: 24px;
           max-width: 600px;
           margin-bottom: 16px;
         }
         .setting-group { margin-bottom: 16px; }
-        .setting-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+        .setting-label { display: block; font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
         .setting-input {
           width: 100%;
           padding: 8px 12px;
-          border: 1px solid #E2E8F0;
+          border: 1px solid var(--border);
           border-radius: 6px;
           font-size: 13px;
           box-sizing: border-box;
         }
-        .setting-hint { font-size: 11px; color: #94A3B8; margin-top: 2px; }
+        .setting-hint { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
         .btn-save {
           padding: 10px 24px;
-          background: #1D4ED8;
+          background: var(--primary-solid);
           color: white;
           border: none;
           border-radius: 8px;
@@ -121,15 +121,15 @@ export default function PaymentSettingsPage() {
         .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
       `}</style>
 
-      <h1 style={{ fontSize: 22, fontWeight: 800, color: "#1E293B", marginBottom: 4 }}>💳 Payment Settings</h1>
-      <p style={{ fontSize: 13, color: "#64748B", marginBottom: 24 }}>
+      <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", marginBottom: 4 }}>💳 Payment Settings</h1>
+      <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24 }}>
         Configure your JazzCash merchant account for plan payments and user billing.
       </p>
 
       {message && (
         <div style={{
-          background: message.includes("✅") ? "#F0FDF4" : "#FEF2F2",
-          color: message.includes("✅") ? "#15803D" : "#B91C1C",
+          background: message.includes("✅") ? "var(--success-bg)" : "var(--danger-bg)",
+          color: message.includes("✅") ? "var(--success)" : "var(--danger)",
           padding: "10px 16px",
           borderRadius: 8,
           marginBottom: 16,
@@ -140,7 +140,7 @@ export default function PaymentSettingsPage() {
       )}
 
       <div className="setting-card">
-        <h2 style={{ fontSize: 16, fontWeight: 700, color: "#1E293B", marginBottom: 16 }}>JazzCash Configuration</h2>
+        <h2 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 16 }}>JazzCash Configuration</h2>
 
         <div className="setting-group">
           <label className="setting-label">Merchant ID</label>
@@ -183,7 +183,7 @@ export default function PaymentSettingsPage() {
               checked={settings.sandbox_mode}
               onChange={(e) => setSettings({ ...settings, sandbox_mode: e.target.checked })}
             />
-            <span style={{ fontWeight: 600, color: "#334155" }}>Sandbox Mode (Test Environment)</span>
+            <span style={{ fontWeight: 600, color: "var(--text)" }}>Sandbox Mode (Test Environment)</span>
           </label>
           <p className="setting-hint" style={{ marginLeft: 24 }}>
             Enable for testing. Disable when you're ready for real transactions.
@@ -196,9 +196,9 @@ export default function PaymentSettingsPage() {
       </div>
 
       <div className="setting-card">
-        <h2 style={{ fontSize: 16, fontWeight: 700, color: "#1E293B", marginBottom: 8 }}>📋 How to get your credentials</h2>
-        <ol style={{ fontSize: 13, color: "#475569", lineHeight: 1.8, paddingLeft: 18 }}>
-          <li>Register as a JazzCash merchant at <a href="https://payments.jazzcash.com.pk" target="_blank" style={{ color: "#1D4ED8" }}>payments.jazzcash.com.pk</a></li>
+        <h2 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>📋 How to get your credentials</h2>
+        <ol style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8, paddingLeft: 18 }}>
+          <li>Register as a JazzCash merchant at <a href="https://payments.jazzcash.com.pk" target="_blank" style={{ color: "var(--primary)" }}>payments.jazzcash.com.pk</a></li>
           <li>After approval, log in and navigate to <strong>API Settings</strong></li>
           <li>Copy your <strong>Merchant ID</strong>, <strong>Password</strong>, and <strong>Integrity Salt</strong></li>
           <li>Paste them above and toggle <strong>Sandbox Mode</strong> off when ready</li>

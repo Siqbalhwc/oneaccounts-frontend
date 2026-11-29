@@ -191,10 +191,10 @@ export default function LeaveApplicationsPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "pending": return { bg: "#FEF3C7", text: "#92400E", label: "Pending" }
-      case "approved": return { bg: "#DCFCE7", text: "#166534", label: "Approved" }
-      case "rejected": return { bg: "#FEE2E2", text: "#991B1B", label: "Rejected" }
-      default: return { bg: "#F3F4F6", text: "#6B7280", label: status }
+      case "pending": return { bg: "var(--warning-bg)", text: "var(--warning)", label: "Pending" }
+      case "approved": return { bg: "var(--success-bg)", text: "var(--success)", label: "Approved" }
+      case "rejected": return { bg: "var(--danger-bg)", text: "var(--danger)", label: "Rejected" }
+      default: return { bg: "var(--card-alt)", text: "var(--text-muted)", label: status }
     }
   }
 
@@ -359,8 +359,8 @@ export default function LeaveApplicationsPage() {
         }
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-success { background: #10B981; color: white; border-color: #10B981; }
-        .btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
+        .btn-success { background: var(--success-solid); color: white; border-color: var(--success); }
+        .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .sticky-bar {
@@ -414,26 +414,26 @@ export default function LeaveApplicationsPage() {
         )}
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid #dc2626", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--danger)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
 
       {/* KPI Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, marginBottom: 20 }}>
         <div className="kpi-card">
           <div className="kpi-label"><Clock size={12} style={{ marginRight: 4 }} /> Pending</div>
-          <div className="kpi-value" style={{ color: "#F59E0B" }}>{pendingCount}</div>
+          <div className="kpi-value" style={{ color: "var(--warning)" }}>{pendingCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><UserCheck size={12} style={{ marginRight: 4 }} /> Approved</div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{approvedCount}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{approvedCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><UserX size={12} style={{ marginRight: 4 }} /> Rejected</div>
-          <div className="kpi-value" style={{ color: "#EF4444" }}>{rejectedCount}</div>
+          <div className="kpi-value" style={{ color: "var(--danger)" }}>{rejectedCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><Calendar size={12} style={{ marginRight: 4 }} /> This Month</div>
-          <div className="kpi-value" style={{ color: "#1D4ED8" }}>{thisMonthCount}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>{thisMonthCount}</div>
         </div>
       </div>
 
@@ -622,8 +622,8 @@ export default function LeaveApplicationsPage() {
         <div className="modal-overlay" onClick={() => setShowForm(false)}>
           <div className="modal-panel" onClick={e => e.stopPropagation()}>
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>New Leave Application</h2>
-            {formError && <div style={{ color: "#EF4444", marginBottom: 12, fontSize: 13 }}>{formError}</div>}
-            {formFlash && <div style={{ color: "#10B981", marginBottom: 12, fontSize: 13 }}>{formFlash}</div>}
+            {formError && <div style={{ color: "var(--danger)", marginBottom: 12, fontSize: 13 }}>{formError}</div>}
+            {formFlash && <div style={{ color: "var(--success)", marginBottom: 12, fontSize: 13 }}>{formFlash}</div>}
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <div>

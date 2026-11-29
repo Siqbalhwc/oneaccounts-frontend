@@ -791,7 +791,7 @@ export default function ProjectsPage() {
         .pr-table-row:hover { background: var(--card-hover); }
         .pr-icon-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 6px; color: var(--text-muted); display: inline-flex; }
         .pr-icon-btn:hover { background: var(--card-hover); color: var(--text); }
-        .pr-icon-btn.danger:hover { background: #FEE2E2; color: #EF4444; }
+        .pr-icon-btn.danger:hover { background: var(--danger-bg); color: var(--danger); }
         .pr-empty { padding: 40px; text-align: center; color: var(--text-muted); }
         .filter-row { margin-bottom: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .filter-select { height: 38px; padding: 0 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--card); color: var(--text); cursor: pointer; }
@@ -862,8 +862,8 @@ export default function ProjectsPage() {
       {flash && (
         <div className="pr-flash" style={{
           background: "var(--card)",
-          border: `1px solid ${flash.startsWith("Error") ? "#EF4444" : "#065F46"}`,
-          color: flash.startsWith("Error") ? "#FCA5A5" : "#6EE7B7",
+          border: `1px solid ${flash.startsWith("Error") ? "var(--danger)" : "var(--success)"}`,
+          color: flash.startsWith("Error") ? "var(--danger)" : "var(--success)",
         }}>
           {flash.startsWith("Error") ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
           {flash}
@@ -1009,11 +1009,11 @@ export default function ProjectsPage() {
       {deleteId && canEdit && (
         <div className="pr-modal-overlay">
           <div className="pr-modal" style={{ maxWidth: 400 }}>
-            <div className="pr-modal-header"><div className="pr-modal-title" style={{ color: "var(--text)" }}><AlertTriangle size={17} color="#EF4444" /> Delete?</div></div>
-            <div className="pr-modal-body" style={{ textAlign: "center" }}><p style={{ color: "#EF4444" }}>This cannot be undone.</p></div>
+            <div className="pr-modal-header"><div className="pr-modal-title" style={{ color: "var(--text)" }}><AlertTriangle size={17} color="var(--danger)" /> Delete?</div></div>
+            <div className="pr-modal-body" style={{ textAlign: "center" }}><p style={{ color: "var(--danger)" }}>This cannot be undone.</p></div>
             <div className="pr-modal-footer" style={{ justifyContent: "center" }}>
               <button className="pr-btn" onClick={() => setDeleteId(null)}>Cancel</button>
-              <button className="pr-btn pr-btn-primary" style={{ background: "#EF4444", borderColor: "#EF4444" }} onClick={handleDelete}>Delete</button>
+              <button className="pr-btn pr-btn-primary" style={{ background: "var(--danger-solid)", borderColor: "var(--danger)" }} onClick={handleDelete}>Delete</button>
             </div>
           </div>
         </div>
@@ -1054,14 +1054,14 @@ export default function ProjectsPage() {
               </div>
               {importErrors.length > 0 && (
                 <div style={{
-                  background: "#FEF2F2", border: "1px solid #FCA5A5", borderRadius: 8,
+                  background: "var(--danger-bg)", border: "1px solid var(--danger-border)", borderRadius: 8,
                   padding: "10px 12px", maxHeight: 180, overflowY: "auto",
                 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#B91C1C", marginBottom: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--danger)", marginBottom: 6 }}>
                     Nothing was imported. Please fix the following and try again:
                   </div>
                   {importErrors.map((err, i) => (
-                    <div key={i} style={{ fontSize: 11, color: "#B91C1C", marginBottom: 2 }}>- {err}</div>
+                    <div key={i} style={{ fontSize: 11, color: "var(--danger)", marginBottom: 2 }}>- {err}</div>
                   ))}
                 </div>
               )}

@@ -55,12 +55,12 @@ export default function NotificationSettingsPage() {
 
   return (
     <div style={{ padding: 24, background: "#EFF4FB", minHeight: "100vh", fontFamily: "Arial" }}>
-      <h1 style={{ fontSize: 22, fontWeight: 800, color: "#1E293B", marginBottom: 8 }}>🔔 Notification Settings</h1>
-      <p style={{ fontSize: 13, color: "#64748B", marginBottom: 24 }}>Enable or disable system notifications.</p>
+      <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", marginBottom: 8 }}>🔔 Notification Settings</h1>
+      <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24 }}>Enable or disable system notifications.</p>
 
-      <div style={{ background: "white", borderRadius: 10, border: "1px solid #E2E8F0", padding: 20 }}>
+      <div style={{ background: "var(--card)", borderRadius: 10, border: "1px solid var(--border)", padding: 20 }}>
         {notificationTypes.map((nt) => (
-          <label key={nt.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, fontSize: 14, fontWeight: 600, color: "#334155" }}>
+          <label key={nt.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
             <input
               type="checkbox"
               checked={settings[nt.key] ?? true}

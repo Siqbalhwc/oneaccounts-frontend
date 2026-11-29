@@ -174,7 +174,7 @@ function InvoiceAutomationContent() {
           transition: background 0.2s;
         }
         .toggle-switch.active {
-          background: #10B981;
+          background: var(--success-solid);
         }
         .toggle-switch::after {
           content: '';
@@ -236,11 +236,11 @@ function InvoiceAutomationContent() {
         }
         .btn-primary:hover { background: var(--primary-hover); }
         .btn-danger {
-          color: #EF4444;
-          border-color: #FECACA;
+          color: var(--danger);
+          border-color: var(--danger-border);
         }
         .btn-danger:hover {
-          background: #FEF2F2;
+          background: var(--danger-bg);
         }
         .message-bar {
           padding: 10px 16px;
@@ -250,13 +250,13 @@ function InvoiceAutomationContent() {
         }
         .message-bar.success {
           background: var(--card);
-          border: 1px solid #065F46;
-          color: #6EE7B7;
+          border: 1px solid var(--success);
+          color: var(--success);
         }
         .message-bar.error {
           background: var(--card);
-          border: 1px solid #FECACA;
-          color: #FCA5A5;
+          border: 1px solid var(--danger-border);
+          color: var(--danger);
         }
         .back-btn {
           display: inline-flex;

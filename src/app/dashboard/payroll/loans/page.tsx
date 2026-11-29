@@ -293,8 +293,8 @@ export default function EmployeeLoansPage() {
         .btn { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); transition: all 0.2s; }
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-success { background: #10B981; color: white; border-color: #10B981; }
-        .btn-danger { background: #EF4444; color: white; border-color: #EF4444; }
+        .btn-success { background: var(--success-solid); color: white; border-color: var(--success); }
+        .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .menu-popup { position: absolute; right: 0; top: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 10; min-width: 140px; }
@@ -329,8 +329,8 @@ export default function EmployeeLoansPage() {
         )}
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid #dc2626", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
-      {flash && <div style={{ background: "var(--card)", border: "1px solid #065F46", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--danger)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>}
+      {flash && <div style={{ background: "var(--card)", border: "1px solid var(--success)", color: "var(--text)", padding: 10, borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{flash}</div>}
 
       {/* KPI Cards */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 20 }}>
@@ -340,15 +340,15 @@ export default function EmployeeLoansPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><DollarSign size={12} style={{ marginRight: 4 }} /> Outstanding</div>
-          <div className="kpi-value" style={{ color: "#F59E0B" }}>PKR {totalOutstanding.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "var(--warning)" }}>PKR {totalOutstanding.toLocaleString()}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><Calculator size={12} style={{ marginRight: 4 }} /> Monthly Recovery</div>
-          <div className="kpi-value" style={{ color: "#1D4ED8" }}>PKR {totalMonthlyRecovery.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>PKR {totalMonthlyRecovery.toLocaleString()}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><TrendingUp size={12} style={{ marginRight: 4 }} /> Closing This Month</div>
-          <div className="kpi-value" style={{ color: "#10B981" }}>{closingThisMonth}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{closingThisMonth}</div>
         </div>
       </div>
 
@@ -415,18 +415,18 @@ export default function EmployeeLoansPage() {
                       <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{emp?.employee_code} · {emp?.departments?.name || "—"}</div>
                     </td>
                     <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}>PKR {Number(loan.principal_amount).toLocaleString()}</td>
-                    <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13, color: "#10B981" }}>PKR {recovered.toLocaleString()}</td>
+                    <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--success)" }}>PKR {recovered.toLocaleString()}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center" }}>
                       <div style={{ fontWeight: 600 }}>PKR {Number(loan.balance).toLocaleString()}</div>
                       <div className="progress-bar" style={{ marginTop: 4, width: 80, margin: "4px auto" }}>
-                        <div className="progress-fill" style={{ width: `${progress}%`, background: progress > 80 ? "#10B981" : progress > 40 ? "#F59E0B" : "#EF4444" }} />
+                        <div className="progress-fill" style={{ width: `${progress}%`, background: progress > 80 ? "var(--success-solid)" : progress > 40 ? "#F59E0B" : "var(--danger-solid)" }} />
                       </div>
                       <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{progress}%</div>
                     </td>
                     <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}>PKR {Number(loan.monthly_installment).toLocaleString()}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13 }}>{remainingMonths}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                      <span className="badge" style={{ background: loan.status === "active" ? "#DCFCE7" : "#F3F4F6", color: loan.status === "active" ? "#166534" : "#6B7280" }}>
+                      <span className="badge" style={{ background: loan.status === "active" ? "var(--success-bg)" : "var(--card-alt)", color: loan.status === "active" ? "var(--success)" : "var(--text-muted)" }}>
                         {loan.status}
                       </span>
                     </td>
@@ -443,7 +443,7 @@ export default function EmployeeLoansPage() {
                             <Edit size={14} /> Edit
                           </div>
                           {loan.status === "active" && (
-                            <div className="menu-item" onClick={() => handleClose(loan.id)} style={{ color: "#EF4444" }}>
+                            <div className="menu-item" onClick={() => handleClose(loan.id)} style={{ color: "var(--danger)" }}>
                               <XCircle size={14} /> Close
                             </div>
                           )}
@@ -474,9 +474,9 @@ export default function EmployeeLoansPage() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <div><div className="kpi-label">Loan #</div><div>{getLoanNumber(drawerRecord.id)}</div></div>
-              <div><div className="kpi-label">Status</div><span className="badge" style={{ background: drawerRecord.status === "active" ? "#DCFCE7" : "#F3F4F6", color: drawerRecord.status === "active" ? "#166534" : "#6B7280" }}>{drawerRecord.status}</span></div>
+              <div><div className="kpi-label">Status</div><span className="badge" style={{ background: drawerRecord.status === "active" ? "var(--success-bg)" : "var(--card-alt)", color: drawerRecord.status === "active" ? "var(--success)" : "var(--text-muted)" }}>{drawerRecord.status}</span></div>
               <div><div className="kpi-label">Principal</div><div>PKR {Number(drawerRecord.principal_amount).toLocaleString()}</div></div>
-              <div><div className="kpi-label">Recovered</div><div style={{ color: "#10B981" }}>PKR {getRecovered(drawerRecord).toLocaleString()}</div></div>
+              <div><div className="kpi-label">Recovered</div><div style={{ color: "var(--success)" }}>PKR {getRecovered(drawerRecord).toLocaleString()}</div></div>
               <div><div className="kpi-label">Balance</div><div style={{ fontWeight: 600 }}>PKR {Number(drawerRecord.balance).toLocaleString()}</div></div>
               <div><div className="kpi-label">Monthly Deduction</div><div>PKR {Number(drawerRecord.monthly_installment).toLocaleString()}</div></div>
               <div><div className="kpi-label">Start Date</div><div>{drawerRecord.start_date}</div></div>

@@ -161,16 +161,16 @@ export default function SalaryComponentsPage() {
           <div className="kpi-value">{totalCount}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label" style={{ color: "#059669" }}>Earnings</div>
-          <div className="kpi-value" style={{ color: "#059669" }}>{earningCount}</div>
+          <div className="kpi-label" style={{ color: "var(--success)" }}>Earnings</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}>{earningCount}</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label" style={{ color: "#DC2626" }}>Deductions</div>
-          <div className="kpi-value" style={{ color: "#DC2626" }}>{deductionCount}</div>
+          <div className="kpi-label" style={{ color: "var(--danger)" }}>Deductions</div>
+          <div className="kpi-value" style={{ color: "var(--danger)" }}>{deductionCount}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Active</div>
-          <div className="kpi-value" style={{ color: "#1D4ED8" }}>{activeCount}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}>{activeCount}</div>
         </div>
       </div>
 
@@ -255,24 +255,24 @@ export default function SalaryComponentsPage() {
                 <tr key={c.id} className="table-row" onClick={() => router.push(`/dashboard/payroll/salary-components/${c.id}`)}>
                   <td style={{ padding: "12px 16px", fontWeight: 600 }}>{c.name}</td>
                   <td style={{ padding: "12px 16px" }}>
-                    <span className="badge" style={{ background: c.type === "earning" ? "#DCFCE7" : "#FEE2E2", color: c.type === "earning" ? "#166534" : "#991B1B", textTransform: "capitalize" }}>
+                    <span className="badge" style={{ background: c.type === "earning" ? "var(--success-bg)" : "var(--danger-bg)", color: c.type === "earning" ? "var(--success)" : "var(--danger)", textTransform: "capitalize" }}>
                       {c.type}
                     </span>
                   </td>
                   <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                    <span className="badge" style={{ background: c.is_taxable ? "#FEF3C7" : "#F3F4F6", color: c.is_taxable ? "#92400E" : "#6B7280" }}>
+                    <span className="badge" style={{ background: c.is_taxable ? "var(--warning-bg)" : "var(--card-alt)", color: c.is_taxable ? "var(--warning)" : "var(--text-muted)" }}>
                       {c.is_taxable ? "Taxable" : "Non‑Taxable"}
                     </span>
                   </td>
                   <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                    <span className="badge" style={{ background: c.is_active ? "#DCFCE7" : "#F3F4F6", color: c.is_active ? "#166534" : "#6B7280" }}>
+                    <span className="badge" style={{ background: c.is_active ? "var(--success-bg)" : "var(--card-alt)", color: c.is_active ? "var(--success)" : "var(--text-muted)" }}>
                       {c.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
                   <td style={{ padding: "12px 16px", textAlign: "center" }} onClick={e => e.stopPropagation()}>
                     <button
                       onClick={() => toggleActive(c.id, c.is_active)}
-                      style={{ background: "none", border: "none", cursor: "pointer", color: c.is_active ? "#10B981" : "#9CA3AF", padding: 0 }}
+                      style={{ background: "none", border: "none", cursor: "pointer", color: c.is_active ? "var(--success)" : "var(--text-soft)", padding: 0 }}
                       title={c.is_active ? "Deactivate" : "Activate"}
                     >
                       {c.is_active ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}

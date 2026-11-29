@@ -51,21 +51,21 @@ export default function PlatformAdminPage() {
       desc: "Clean, import, export, backup & restore",
       icon: <Database size={22} />,
       href: "/dashboard/settings/data-tools",
-      color: "#0EA5E9",
+      color: "var(--info)",
     },
     {
       title: "Invoice Automation",
       desc: "Configure expense rules and profit allocation",
       icon: <Cog size={22} />,
       href: "/dashboard/settings/invoice-automation",
-      color: "#F59E0B",
+      color: "var(--warning)",
     },
     {
       title: "Payment Settings",
       desc: "JazzCash merchant credentials and gateway config",
       icon: <CreditCard size={22} />,
       href: "/dashboard/settings/payments",
-      color: "#10B981",
+      color: "var(--success)",
     },
     {
       title: "Permissions Reference",
@@ -79,7 +79,7 @@ export default function PlatformAdminPage() {
       desc: "Configure reminders and alerts",
       icon: <Bell size={22} />,
       href: "/dashboard/settings/notifications",
-      color: "#EF4444",
+      color: "var(--danger)",
     },
   ]
 

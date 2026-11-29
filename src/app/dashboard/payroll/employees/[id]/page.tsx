@@ -180,7 +180,7 @@ export default function EmployeeProfilePage() {
         .btn:hover { background: var(--card-hover); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-danger { background: #dc2626; color: white; border-color: #dc2626; }
+        .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         .btn-back { padding: 6px 12px; }
         .input, .select { width: 100%; height: 38px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 12px; font-size: 13px; box-sizing: border-box; background: var(--bg); color: var(--text); }
         .table-wrap { overflow-x: auto; }
@@ -192,7 +192,7 @@ export default function EmployeeProfilePage() {
         .modal-content { background: var(--card); border-radius: 12px; padding: 24px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
       `}</style>
 
-      {flash && <div style={{ position: "fixed", bottom: 24, right: 24, background: "#16a34a", color: "white", padding: "12px 20px", borderRadius: 8, zIndex: 2000, fontWeight: 600 }}>{flash}</div>}
+      {flash && <div style={{ position: "fixed", bottom: 24, right: 24, background: "var(--success-solid)", color: "white", padding: "12px 20px", borderRadius: 8, zIndex: 2000, fontWeight: 600 }}>{flash}</div>}
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
         <BackButton fallbackHref="/dashboard/payroll/employees" className="btn btn-back" />
@@ -221,7 +221,7 @@ export default function EmployeeProfilePage() {
       </div>
 
       {error && !showStatus && (
-        <div style={{ background: "var(--card)", border: "1px solid #dc2626", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>
+        <div style={{ background: "var(--card)", border: "1px solid var(--danger)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13 }}>{error}</div>
       )}
 
       {exited && (
@@ -372,14 +372,14 @@ export default function EmployeeProfilePage() {
                   Payroll pays up to the last working day (a part month is paid for the days worked) and does not include this employee afterwards.
                 </p>
                 {(owed.loans > 0 || owed.advances > 0) && (
-                  <div style={{ background: "var(--card-hover)", border: "1px solid #F59E0B", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginTop: 8 }}>
+                  <div style={{ background: "var(--card-hover)", border: "1px solid var(--warning)", borderRadius: 8, padding: "8px 12px", fontSize: 12, marginTop: 8 }}>
                     Still owed by this employee: {owed.loans > 0 ? `loans ${owed.loans.toLocaleString()}` : ""}{owed.loans > 0 && owed.advances > 0 ? ", " : ""}{owed.advances > 0 ? `advances ${owed.advances.toLocaleString()}` : ""}.
                     The final payroll recovers one installment at most. Settle the rest separately.
                   </div>
                 )}
               </>
             )}
-            {error && <div style={{ background: "var(--card)", border: "1px solid #dc2626", color: "var(--text)", padding: "8px 12px", borderRadius: 8, marginTop: 12, fontSize: 13 }}>{error}</div>}
+            {error && <div style={{ background: "var(--card)", border: "1px solid var(--danger)", color: "var(--text)", padding: "8px 12px", borderRadius: 8, marginTop: 12, fontSize: 13 }}>{error}</div>}
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 16 }}>
               <button className="btn" onClick={() => setShowStatus(false)} disabled={saving}>Cancel</button>
               <button className={`btn ${newStatus === "active" ? "btn-primary" : "btn-danger"}`} onClick={saveStatus} disabled={saving}>

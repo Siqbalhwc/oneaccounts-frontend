@@ -172,7 +172,7 @@ export default function PayslipPage() {
         <input type="month" className="input" style={{ width: 200 }} value={month ? month.slice(0, 7) : ""} onChange={e => setMonth(e.target.value ? e.target.value + "-01" : "")} />
       </div>
 
-      {error && <div style={{ color: "#dc2626", fontSize: 13, marginBottom: 12 }}>{error}</div>}
+      {error && <div style={{ color: "var(--danger)", fontSize: 13, marginBottom: 12 }}>{error}</div>}
 
       {payslip && (
         <div className="card payslip">
@@ -186,15 +186,15 @@ export default function PayslipPage() {
             {payslip.salary_structure_snapshot?.components?.map((c: any, i: number) => (
               <div key={i} className="line">
                 <span>{c.name}</span>
-                <span style={{ fontWeight: 600, color: c.type === "earning" ? "#10B981" : "#EF4444" }}>
+                <span style={{ fontWeight: 600, color: c.type === "earning" ? "var(--success)" : "var(--danger)" }}>
                   {c.type === "earning" ? "+" : "-"} {c.amount.toLocaleString()}
                 </span>
               </div>
             ))}
           </div>
           <div className="total line"><span>Gross Pay</span><span>{payslip.gross_amount.toLocaleString()}</span></div>
-          <div className="line"><span>Deductions</span><span style={{ color: "#EF4444" }}>{payslip.total_deductions.toLocaleString()}</span></div>
-          <div className="total line" style={{ fontSize: 16 }}><span>Net Pay</span><span style={{ color: "#10B981" }}>{payslip.net_amount.toLocaleString()}</span></div>
+          <div className="line"><span>Deductions</span><span style={{ color: "var(--danger)" }}>{payslip.total_deductions.toLocaleString()}</span></div>
+          <div className="total line" style={{ fontSize: 16 }}><span>Net Pay</span><span style={{ color: "var(--success)" }}>{payslip.net_amount.toLocaleString()}</span></div>
           <button className="oa-btn oa-btn-outline" style={{ marginTop: 16, width: "100%", justifyContent: "center" }} onClick={downloadPDF}><Download size={14} /> PDF</button>
         </div>
       )}

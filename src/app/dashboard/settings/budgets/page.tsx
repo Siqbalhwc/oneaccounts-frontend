@@ -877,9 +877,9 @@ export default function BudgetsPage() {
           background: var(--card); border: 1px solid var(--border); padding: 10px 14px;
           border-radius: 8px; margin-bottom: 12px; font-size: 13px;
         }
-        .message-bar.success { border-color: #065F46; color: #6EE7B7; }
-        .message-bar.error { border-color: #EF4444; color: #FCA5A5; }
-        .warning-row td { background: #FFF5F5; color: #EF4444; font-size: 11px; font-weight: 500; text-align: left; }
+        .message-bar.success { border-color: var(--success); color: var(--success); }
+        .message-bar.error { border-color: var(--danger); color: var(--danger); }
+        .warning-row td { background: #FFF5F5; color: var(--danger); font-size: 11px; font-weight: 500; text-align: left; }
         .tfoot td { background: var(--card-hover); font-weight: 700; }
         .heading-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
         .dates-row { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -911,7 +911,7 @@ export default function BudgetsPage() {
                 )}
                 {isPendingApproval && role === "admin" && (
                   <>
-                    <button className="btn-outline" onClick={() => setShowRejectModal(true)} style={{ color: "#EF4444", borderColor: "#EF4444" }}>
+                    <button className="btn-outline" onClick={() => setShowRejectModal(true)} style={{ color: "var(--danger)", borderColor: "var(--danger)" }}>
                       <X size={14} /> Reject
                     </button>
                     <button className="btn-primary" onClick={handleApprove}>
@@ -921,7 +921,7 @@ export default function BudgetsPage() {
                 )}
               </div>
               {budgetStatus === "draft" && !monthlyVerified && (
-                <span style={{ fontSize: 11, color: "#F59E0B", fontWeight: 600, maxWidth: 260, textAlign: "right" }}>
+                <span style={{ fontSize: 11, color: "var(--warning)", fontWeight: 600, maxWidth: 260, textAlign: "right" }}>
                   Please review and confirm the monthly budget split (View by: Month) before submitting for approval.
                 </span>
               )}
@@ -1000,8 +1000,8 @@ export default function BudgetsPage() {
                   ({projectDuration} month{projectDuration !== 1 ? "s" : ""})
                 </span>
               )}
-              {isApproved && <span style={{ fontSize: 12, fontWeight: 600, color: "#10B981" }}>✓ Approved</span>}
-              {isPendingApproval && <span style={{ fontSize: 12, fontWeight: 600, color: "#F59E0B" }}>⏳ Pending Approval</span>}
+              {isApproved && <span style={{ fontSize: 12, fontWeight: 600, color: "var(--success)" }}>✓ Approved</span>}
+              {isPendingApproval && <span style={{ fontSize: 12, fontWeight: 600, color: "var(--warning)" }}>⏳ Pending Approval</span>}
               {!isApproved && !isPendingApproval && budgetStatus === "draft" && (
                 <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>Draft</span>
               )}
@@ -1112,13 +1112,13 @@ export default function BudgetsPage() {
                                   <Fragment key={acc.id}>
                                     <td><input className="input-budget" type="number" min="0" step="100" value={cell.budget || ""} onChange={e => updateCell(String(acc.id), act.id, lid, Number(e.target.value))} disabled={!canEditBudget || !editMode} placeholder="0" /></td>
                                     <td style={{ fontSize: 10, color: "var(--text)" }}>{cell.actual.toLocaleString()}</td>
-                                    <td style={{ fontSize: 10, fontWeight: 600, color: variance < 0 ? "#EF4444" : variance > 0 ? "#10B981" : "var(--text-muted)" }}>{variance === 0 ? "-" : (variance > 0 ? "+" : "") + variance.toLocaleString()}</td>
+                                    <td style={{ fontSize: 10, fontWeight: 600, color: variance < 0 ? "var(--danger)" : variance > 0 ? "var(--success)" : "var(--text-muted)" }}>{variance === 0 ? "-" : (variance > 0 ? "+" : "") + variance.toLocaleString()}</td>
                                   </Fragment>
                                 )
                               })}
                               <td style={{ fontWeight: 600 }}>{rowBudget.toLocaleString()}</td>
                               <td style={{ fontWeight: 600 }}>{rowActual.toLocaleString()}</td>
-                              <td style={{ fontWeight: 600, color: (rowBudget - rowActual) < 0 ? "#EF4444" : (rowBudget - rowActual) > 0 ? "#10B981" : "var(--text-muted)" }}>{(rowBudget - rowActual) === 0 ? "-" : (rowBudget - rowActual > 0 ? "+" : "") + (rowBudget - rowActual).toLocaleString()}</td>
+                              <td style={{ fontWeight: 600, color: (rowBudget - rowActual) < 0 ? "var(--danger)" : (rowBudget - rowActual) > 0 ? "var(--success)" : "var(--text-muted)" }}>{(rowBudget - rowActual) === 0 ? "-" : (rowBudget - rowActual > 0 ? "+" : "") + (rowBudget - rowActual).toLocaleString()}</td>
                             </tr>
                           )
                         })}
@@ -1146,12 +1146,12 @@ export default function BudgetsPage() {
                             return (
                               <Fragment key={acc.id}>
                                 <td>{sb.toLocaleString()}</td><td>{sa.toLocaleString()}</td>
-                                <td style={{ color: sv < 0 ? "#EF4444" : sv > 0 ? "#10B981" : "var(--text-muted)" }}>{sv === 0 ? "-" : (sv > 0 ? "+" : "") + sv.toLocaleString()}</td>
+                                <td style={{ color: sv < 0 ? "var(--danger)" : sv > 0 ? "var(--success)" : "var(--text-muted)" }}>{sv === 0 ? "-" : (sv > 0 ? "+" : "") + sv.toLocaleString()}</td>
                               </Fragment>
                             )
                           })}
                           <td>{actTotalBudget.toLocaleString()}</td><td>{actTotalActual.toLocaleString()}</td>
-                          <td style={{ color: (actTotalBudget - actTotalActual) < 0 ? "#EF4444" : (actTotalBudget - actTotalActual) > 0 ? "#10B981" : "var(--text-muted)" }}>{(actTotalBudget - actTotalActual) === 0 ? "-" : (actTotalBudget - actTotalActual > 0 ? "+" : "") + (actTotalBudget - actTotalActual).toLocaleString()}</td>
+                          <td style={{ color: (actTotalBudget - actTotalActual) < 0 ? "var(--danger)" : (actTotalBudget - actTotalActual) > 0 ? "var(--success)" : "var(--text-muted)" }}>{(actTotalBudget - actTotalActual) === 0 ? "-" : (actTotalBudget - actTotalActual > 0 ? "+" : "") + (actTotalBudget - actTotalActual).toLocaleString()}</td>
                         </tr>
                       </Fragment>
                     )
@@ -1168,12 +1168,12 @@ export default function BudgetsPage() {
                       return (
                         <Fragment key={acc.id}>
                           <td>{gb.toLocaleString()}</td><td>{ga.toLocaleString()}</td>
-                          <td style={{ color: gv < 0 ? "#EF4444" : gv > 0 ? "#10B981" : "var(--text-muted)" }}>{gv === 0 ? "-" : (gv > 0 ? "+" : "") + gv.toLocaleString()}</td>
+                          <td style={{ color: gv < 0 ? "var(--danger)" : gv > 0 ? "var(--success)" : "var(--text-muted)" }}>{gv === 0 ? "-" : (gv > 0 ? "+" : "") + gv.toLocaleString()}</td>
                         </Fragment>
                       )
                     })}
                     <td>{grandBudget.toLocaleString()}</td><td>{grandActual.toLocaleString()}</td>
-                    <td style={{ color: grandVariance < 0 ? "#EF4444" : grandVariance > 0 ? "#10B981" : "var(--text-muted)" }}>{grandVariance === 0 ? "-" : (grandVariance > 0 ? "+" : "") + grandVariance.toLocaleString()}</td>
+                    <td style={{ color: grandVariance < 0 ? "var(--danger)" : grandVariance > 0 ? "var(--success)" : "var(--text-muted)" }}>{grandVariance === 0 ? "-" : (grandVariance > 0 ? "+" : "") + grandVariance.toLocaleString()}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1248,7 +1248,7 @@ export default function BudgetsPage() {
                                     )
                                   })}
                                   <td style={{ fontWeight: 600 }}>{annual.toLocaleString()}</td>
-                                  <td style={{ fontWeight: 600, color: variance === 0 ? "#10B981" : "#EF4444" }}>
+                                  <td style={{ fontWeight: 600, color: variance === 0 ? "var(--success)" : "var(--danger)" }}>
                                     {variance === 0 ? "OK" : (variance > 0 ? "+" : "") + variance.toLocaleString()}
                                   </td>
                                 </tr>
@@ -1266,12 +1266,12 @@ export default function BudgetsPage() {
                     {monthlySaving ? "Saving..." : "Save Monthly Budget"}
                   </button>
                   {getMonthlyMismatches().length > 0 && (
-                    <span style={{ fontSize: 12, color: "#EF4444", fontWeight: 600 }}>
+                    <span style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                       {getMonthlyMismatches().length} row(s) not fully allocated - resolve the variance before saving.
                     </span>
                   )}
                   {monthlyVerified && getMonthlyMismatches().length === 0 && (
-                    <span style={{ fontSize: 12, color: "#10B981", fontWeight: 600 }}>Monthly budget confirmed</span>
+                    <span style={{ fontSize: 12, color: "var(--success)", fontWeight: 600 }}>Monthly budget confirmed</span>
                   )}
                 </div>
               )}
@@ -1310,7 +1310,7 @@ export default function BudgetsPage() {
               <button className="btn-outline" onClick={() => { setShowRejectModal(false); setRejectComment("") }}>Cancel</button>
               <button
                 className="btn-primary"
-                style={{ background: "#EF4444" }}
+                style={{ background: "var(--danger-solid)" }}
                 onClick={handleReject}
                 disabled={!rejectComment.trim() || rejecting}
               >

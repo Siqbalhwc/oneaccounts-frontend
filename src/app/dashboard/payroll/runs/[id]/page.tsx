@@ -363,7 +363,7 @@ export default function PayrollRunDetailPage() {
         .btn:hover { background: var(--card-hover); }
         .btn-back { padding: 6px 12px; }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
-        .btn-danger { background: #dc2626; color: white; border-color: #dc2626; }
+        .btn-danger { background: var(--danger-solid); color: white; border-color: var(--danger); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
         .summary-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
@@ -395,8 +395,8 @@ export default function PayrollRunDetailPage() {
 
         /* Toast */
         .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: white; font-weight: 500; z-index: 2000; animation: slideIn 0.3s; }
-        .toast-success { background: #16a34a; }
-        .toast-error { background: #dc2626; }
+        .toast-success { background: var(--success-solid); }
+        .toast-error { background: var(--danger-solid); }
         @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
       `}</style>
 
@@ -440,7 +440,7 @@ export default function PayrollRunDetailPage() {
         </div>
       </div>
 
-      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid #dc2626" }}>{error}</div>}
+      {error && <div style={{ background: "var(--card)", color: "var(--text)", padding: "10px 14px", borderRadius: 8, marginBottom: 12, fontSize: 13, border: "1px solid var(--danger)" }}>{error}</div>}
 
       {/* KPI Cards */}
       <div className="summary-grid">
@@ -450,23 +450,23 @@ export default function PayrollRunDetailPage() {
         </div>
         <div className="summary-item">
           <div className="summary-label">Gross Pay</div>
-          <div className="summary-value" style={{ color: "#f59e0b" }}>PKR {totals.gross.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--warning)" }}>PKR {totals.gross.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Deductions</div>
-          <div className="summary-value" style={{ color: "#ef4444" }}>PKR {totals.deductions.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}>PKR {totals.deductions.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Net Payable</div>
-          <div className="summary-value" style={{ color: "#22c55e" }}>PKR {totals.net.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--success)" }}>PKR {totals.net.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Average Salary</div>
-          <div className="summary-value" style={{ color: "#3b82f6" }}>PKR {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+          <div className="summary-value" style={{ color: "var(--primary)" }}>PKR {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Journal Status</div>
-          <div className="summary-value" style={{ fontSize: 16, color: run?.status === "posted" || run?.status === "locked" ? "#22c55e" : "#f59e0b" }}>
+          <div className="summary-value" style={{ fontSize: 16, color: run?.status === "posted" || run?.status === "locked" ? "var(--success)" : "var(--warning)" }}>
             {run?.status === "posted" || run?.status === "locked" ? "Posted" : "Pending"}
           </div>
         </div>
@@ -515,14 +515,14 @@ export default function PayrollRunDetailPage() {
                       <td style={{ fontWeight: 600 }}>{line.employee_name}</td>
                       <td>PKR {line.gross_amount.toLocaleString()}</td>
                       <td>PKR {line.total_deductions.toLocaleString()}</td>
-                      <td style={{ fontWeight: 700, color: "#22c55e" }}>PKR {line.net_amount.toLocaleString()}</td>
+                      <td style={{ fontWeight: 700, color: "var(--success)" }}>PKR {line.net_amount.toLocaleString()}</td>
                     </tr>
                     {expandedRowId === line.id && (
                       <tr>
                         <td colSpan={5} className="component-breakdown">
                           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                             <div>
-                              <strong style={{ color: "#22c55e" }}>Earnings</strong>
+                              <strong style={{ color: "var(--success)" }}>Earnings</strong>
                               {(line.salary_structure_snapshot?.components || [])
                                 .filter((c: any) => c.type === "earning")
                                 .map((c: any, i: number) => (
@@ -533,7 +533,7 @@ export default function PayrollRunDetailPage() {
                                 ))}
                             </div>
                             <div>
-                              <strong style={{ color: "#ef4444" }}>Deductions</strong>
+                              <strong style={{ color: "var(--danger)" }}>Deductions</strong>
                               {(line.salary_structure_snapshot?.components || [])
                                 .filter((c: any) => c.type !== "earning")
                                 .map((c: any, i: number) => (
@@ -569,7 +569,7 @@ export default function PayrollRunDetailPage() {
           <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12 }}>📒 Journal Preview</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div>
-              <h4 style={{ color: "#22c55e", margin: "0 0 8px" }}>Debit</h4>
+              <h4 style={{ color: "var(--success)", margin: "0 0 8px" }}>Debit</h4>
               {journalPreview.earnings.map((e, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span>{e.account}</span>
@@ -578,7 +578,7 @@ export default function PayrollRunDetailPage() {
               ))}
             </div>
             <div>
-              <h4 style={{ color: "#ef4444", margin: "0 0 8px" }}>Credit</h4>
+              <h4 style={{ color: "var(--danger)", margin: "0 0 8px" }}>Credit</h4>
               {journalPreview.creditEntries.map((e, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span>{e.account}</span>

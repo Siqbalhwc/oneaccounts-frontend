@@ -88,9 +88,9 @@ export default function PeriodSettingsPage() {
         .btn:hover { background: var(--card-hover); }
         .btn-primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
         .status-badge { padding: 2px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; display: inline-block; }
-        .badge-open { background: rgba(34,197,94,0.15); color: #22c55e; border: 1px solid rgba(34,197,94,0.3); }
-        .badge-soft { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
-        .badge-closed { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+        .badge-open { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+        .badge-soft { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+        .badge-closed { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; text-align: left; }
         th { background: var(--card-hover); font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 10px; }
