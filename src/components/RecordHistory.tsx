@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import { diffLines, diffUpdatedLine, type LineChange } from "@/lib/lineDiff"
 
 // Which changes are shown is decided on the server (src/lib/auditFields.ts).
 // Here we only keep a second safety net for technical-looking names.
@@ -28,6 +29,13 @@ const LABELS: Record<string, string> = {
   deleted_at: "Deleted on",
   ntn: "NTN",
   strn: "STRN",
+}
+const LINE_LABELS: Record<string, string> = {
+  description: "Item", qty: "Qty", unit_price: "Rate", total: "Total",
+  tax_amount: "Tax", tax_rate: "Tax %", price: "Rate", rate: "Rate", name: "Item",
+}
+function lineLabel(key: string) {
+  return LINE_LABELS[key] || labelFor(key)
 }
 function labelFor(key: string) {
   if (LABELS[key]) return LABELS[key]
@@ -69,13 +77,13 @@ function parse(v: any) {
 
 // ---------- group raw log rows into readable events ----------
 type Change = { key: string; from: any; to: any }
-type Event = { id: string; kind: "created" | "edited" | "deleted"; who: string | null; at: string; changes: Change[] }
+type Event = { id: string; kind: "created" | "edited" | "deleted"; who: string | null; at: string; changes: Change[]; lines: LineChange[]; summary: string | null }
 
 function whoOf(r: any): string | null {
   return r.changed_by_email || (r.changed_by ? "a team member" : null)
 }
 
-function buildEvents(rows: any[]): Event[] {
+export function buildEvents(rows: any[]): Event[] {
   // oldest first; rows saved in the same moment keep their true order by log number
   const asc = [...rows].sort((a, b) => {
     const t = new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime()
@@ -85,25 +93,37 @@ function buildEvents(rows: any[]): Event[] {
   for (const r of asc) {
     const last = groups[groups.length - 1]
     const prev = last?.[last.length - 1]
-    const sameTx = prev && prev.txid != null && r.txid != null && String(prev.txid) === String(r.txid)
-    const sameWho = prev && (!prev.changed_by || !r.changed_by || prev.changed_by === r.changed_by)
-    const close = prev && Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
-    if (last && (sameTx || (sameWho && close))) last.push(r)
+    let together = false
+    if (prev) {
+      if (prev.txid != null && r.txid != null) {
+        together = String(prev.txid) === String(r.txid)          // same database transaction = same save
+      } else {
+        const sameWho = !prev.changed_by || !r.changed_by || prev.changed_by === r.changed_by
+        const close = Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
+        together = sameWho && close                               // older rows without txid
+      }
+    }
+    if (last && together) last.push(r)
     else groups.push([r])
   }
 
   const events: Event[] = []
   for (const g of groups) {
     const first = g[0]
+    const header = g.filter(r => !r.parent_table)
+    const lineRows = g.filter(r => r.parent_table)
     const kind: Event["kind"] =
-      g.some(r => r.action === "INSERT") ? "created"
-      : g.some(r => r.action === "DELETE") ? "deleted"
+      header.some(r => r.action === "INSERT") ? "created"
+      : header.some(r => r.action === "DELETE") ? "deleted"
       : "edited"
 
     const changes: Change[] = []
+    let lines: LineChange[] = []
+    let summary: string | null = null
+
     if (kind === "edited") {
       const map: Record<string, { from: any; to: any }> = {}
-      for (const r of g) {
+      for (const r of header) {
         if (r.action !== "UPDATE") continue
         const o = parse(r.old_values) || {}
         const n = parse(r.new_values) || {}
@@ -117,7 +137,33 @@ function buildEvents(rows: any[]): Event[] {
       for (const [key, v] of Object.entries(map)) {
         if (JSON.stringify(v.from) !== JSON.stringify(v.to)) changes.push({ key, from: v.from, to: v.to })
       }
-      if (changes.length === 0) continue
+      // the document total goes last, after the line changes
+      changes.sort((a, b) => (a.key === "total" ? 1 : 0) - (b.key === "total" ? 1 : 0))
+
+      const oldLines = lineRows.filter(r => r.action === "DELETE").map(r => parse(r.old_values)).filter(Boolean)
+      const newLines = lineRows.filter(r => r.action === "INSERT").map(r => parse(r.new_values)).filter(Boolean)
+      lines = diffLines(oldLines, newLines)
+      for (const r of lineRows) {
+        if (r.action !== "UPDATE") continue
+        const d = diffUpdatedLine(parse(r.old_values) || {}, parse(r.new_values) || {})
+        if (d) lines.push(d)
+      }
+      if (changes.length === 0 && lines.length === 0) continue
+    } else if (kind === "created") {
+      const ins = lineRows.filter(r => r.action === "INSERT").map(r => parse(r.new_values)).filter(Boolean)
+      const head = header.find(r => r.action === "INSERT")
+      const hv: any = {}
+      for (const r of header) {                       // the final total of the save (a later update overrides the insert)
+        const v = parse(r.new_values) || {}
+        if (v.total !== undefined) hv.total = v.total
+        if (v.amount !== undefined) hv.amount = v.amount
+      }
+      void head
+      const total = hv.total ?? hv.amount ?? (ins.length ? ins.reduce((t: number, l: any) => t + (Number(l.total) || 0), 0) : null)
+      const parts: string[] = []
+      if (ins.length) parts.push(`${ins.length} line${ins.length === 1 ? "" : "s"}`)
+      if (total !== null && total !== undefined && total !== "") parts.push(`Total ${fmtValue("total", total)}`)
+      summary = parts.length ? parts.join(" · ") : null
     }
 
     events.push({
@@ -126,6 +172,8 @@ function buildEvents(rows: any[]): Event[] {
       who: g.map(whoOf).find(Boolean) || null,
       at: first.changed_at,
       changes,
+      lines,
+      summary,
     })
   }
   return events.reverse() // newest first
@@ -199,11 +247,41 @@ export default function RecordHistory({
               {ev.who && <> by <strong>{ev.who}</strong></>}
               <span style={{ color: "var(--text-muted)" }}> · {fmtDateTime(ev.at)}</span>
             </div>
-            {ev.changes.length > 0 && (
+            {ev.summary && (
+              <div style={{ marginTop: 6, color: "var(--text-soft)" }}>{ev.summary}</div>
+            )}
+            {(ev.lines.length > 0 || ev.changes.length > 0) && (
               <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 3 }}>
+                {ev.lines.map((l, i) => (
+                  <div key={`l${i}`} style={{ color: "var(--text-soft)" }}>
+                    <strong style={{ color: "var(--text)" }}>
+                      {l.kind === "removed"
+                        ? `${l.label} (was row ${l.row})`
+                        : `${l.row > 0 ? `Row ${l.row}` : "Row"} (${l.label})`}
+                    </strong>
+                    {": "}
+                    {l.kind === "changed" && l.changes.map((c, j) => (
+                      <span key={c.key}>
+                        {j > 0 && " · "}
+                        {lineLabel(c.key)}{" "}
+                        <span style={{ color: "var(--text-muted)", textDecoration: "line-through" }}>{fmtValue(c.key, c.from)}</span>
+                        {" → "}
+                        <strong style={{ color: "var(--text)" }}>{fmtValue(c.key, c.to)}</strong>
+                      </span>
+                    ))}
+                    {l.kind !== "changed" && (
+                      <span>
+                        <strong style={{ color: l.kind === "removed" ? "var(--danger)" : "var(--success)" }}>
+                          {l.kind === "added" ? "added" : "removed"}
+                        </strong>
+                        {l.info.map(c => <span key={c.key}> · {lineLabel(c.key)} {fmtValue(c.key, c.to)}</span>)}
+                      </span>
+                    )}
+                  </div>
+                ))}
                 {ev.changes.map((c) => (
                   <div key={c.key} style={{ color: "var(--text-soft)" }}>
-                    {labelFor(c.key)}:{" "}
+                    {c.key === "total" ? "Document total" : labelFor(c.key)}:{" "}
                     <span style={{ color: "var(--text-muted)", textDecoration: "line-through" }}>
                       {fmtValue(c.key, c.from)}
                     </span>

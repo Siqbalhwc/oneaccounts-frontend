@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { collectPage } from '@/lib/auditFields'
 
+// Documents whose lines are logged too (line table -> parent table is set up in audit_stage3.sql)
+const DOCUMENT_TABLES = ['invoices', 'cash_sales', 'cash_purchases', 'purchase_orders']
+
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -101,16 +104,23 @@ export async function GET(request: NextRequest) {
   const beforeRaw = Number(searchParams.get('before'))
   const before = Number.isFinite(beforeRaw) && beforeRaw > 0 ? beforeRaw : null
 
+  const safe = /^[A-Za-z0-9_-]+$/
+  if (!safe.test(tableName) || !safe.test(recordId)) {
+    return NextResponse.json({ rows: [], next: null })
+  }
+  const withLines = DOCUMENT_TABLES.includes(tableName)
+
   try {
     const page = await collectPage(tableName, limit, before, async (cursor) => {
       let q = supabaseAdmin
         .from('data_change_logs')
-        .select('id, action, old_values, new_values, changed_at, changed_by, txid')
+        .select('id, action, old_values, new_values, changed_at, changed_by, txid, table_name, record_id, parent_table, parent_id')
         .eq('company_id', companyId)
-        .eq('table_name', tableName)
-        .eq('record_id', recordId)
         .order('id', { ascending: false })
         .limit(200)
+      q = withLines
+        ? q.or(`and(table_name.eq.${tableName},record_id.eq.${recordId}),and(parent_table.eq.${tableName},parent_id.eq.${recordId})`)
+        : q.eq('table_name', tableName).eq('record_id', recordId)
       if (cursor) q = q.lt('id', cursor)
       const { data, error } = await q
       if (error) throw new Error(error.message)
