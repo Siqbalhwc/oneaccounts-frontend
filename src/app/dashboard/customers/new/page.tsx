@@ -9,6 +9,7 @@ import { usePlan } from "@/contexts/PlanContext"
 import { useCurrencies } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
 import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
+import RecordHistory from "@/components/RecordHistory"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
@@ -408,6 +409,12 @@ export default function NewCustomerPage() {
                     {tagActivities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 </div>
+              </div>
+            )}
+            {editId && (
+              <div className="card">
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>Change History</h3>
+                <RecordHistory tableName="customers" recordId={editId} />
               </div>
             )}
           </div>

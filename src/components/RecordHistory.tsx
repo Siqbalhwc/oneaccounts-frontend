@@ -1,29 +1,16 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 
-// ---------- who ----------
-async function resolveUserEmail(userId: string): Promise<string | null> {
-  if (userId.includes("@")) return userId
-  try {
-    const res = await fetch("/api/admin/user-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId }),
-    })
-    const data = await res.json()
-    return data.email || null
-  } catch {
-    return null
-  }
-}
-
-// ---------- which fields are worth showing ----------
+// Which changes are shown is decided on the server (src/lib/auditFields.ts).
+// Here we only keep a second safety net for technical-looking names.
 const HIDDEN_FIELDS = new Set([
   "id", "company_id", "created_by", "updated_by", "deleted_by",
-  "created_at", "updated_at", "deleted_at",
+  "created_at", "updated_at",
 ])
+const SHOWN_EXCEPTIONS = new Set(["archived_at", "deleted_at"])
 function isHidden(key: string) {
+  if (SHOWN_EXCEPTIONS.has(key)) return false
   return HIDDEN_FIELDS.has(key) || key.endsWith("_id") || key.endsWith("_at")
 }
 
@@ -37,6 +24,10 @@ const LABELS: Record<string, string> = {
   opening_balance: "Opening balance",
   wht_amount: "Withholding tax",
   gross_amount: "Gross amount",
+  archived_at: "Archived on",
+  deleted_at: "Deleted on",
+  ntn: "NTN",
+  strn: "STRN",
 }
 function labelFor(key: string) {
   if (LABELS[key]) return LABELS[key]
@@ -80,15 +71,20 @@ function parse(v: any) {
 type Change = { key: string; from: any; to: any }
 type Event = { id: string; kind: "created" | "edited" | "deleted"; who: string | null; at: string; changes: Change[] }
 
+function whoOf(r: any): string | null {
+  return r.changed_by_email || (r.changed_by ? "a team member" : null)
+}
+
 function buildEvents(rows: any[]): Event[] {
-  const asc = [...rows].sort(
-    (a, b) => new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime()
-  )
+  // oldest first; rows saved in the same moment keep their true order by log number
+  const asc = [...rows].sort((a, b) => {
+    const t = new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime()
+    return t !== 0 ? t : Number(a.id) - Number(b.id)
+  })
   const groups: any[][] = []
   for (const r of asc) {
     const last = groups[groups.length - 1]
     const prev = last?.[last.length - 1]
-    // Same person, or one of the two entries has no name (database trigger run by a server route)
     const sameWho = prev && (!prev.changed_by || !r.changed_by || prev.changed_by === r.changed_by)
     const close = prev && Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
     if (last && sameWho && close) last.push(r)
@@ -120,14 +116,13 @@ function buildEvents(rows: any[]): Event[] {
       for (const [key, v] of Object.entries(map)) {
         if (JSON.stringify(v.from) !== JSON.stringify(v.to)) changes.push({ key, from: v.from, to: v.to })
       }
-      // an "edit" that only touched hidden/system fields is not shown
       if (changes.length === 0) continue
     }
 
     events.push({
       id: String(first.id),
       kind,
-      who: g.map(r => r.changed_by).find(Boolean) || null,
+      who: g.map(whoOf).find(Boolean) || null,
       at: first.changed_at,
       changes,
     })
@@ -143,49 +138,64 @@ export default function RecordHistory({
   tableName: string
   recordId: string
 }) {
-  const [events, setEvents] = useState<Event[]>([])
-  const [loading, setLoading] = useState(true)
-  const [names, setNames] = useState<Record<string, string | null>>({})
+  const [rows, setRows] = useState<any[]>([])
+  const [next, setNext] = useState<number | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const boxRef = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async (before: number | null, reset: boolean) => {
     if (!tableName || !recordId) return
-    let cancelled = false
     setLoading(true)
-
-    fetch(
-      `/api/audit-logs?tableName=${encodeURIComponent(tableName)}&recordId=${encodeURIComponent(recordId)}`
-    )
-      .then(res => res.json())
-      .then(async (data) => {
-        const rows = Array.isArray(data) ? data : []
-        const evs = buildEvents(rows)
-        const ids = [...new Set(evs.map(e => e.who).filter(Boolean))] as string[]
-        const resolved: Record<string, string | null> = {}
-        await Promise.all(ids.map(async id => { resolved[id] = await resolveUserEmail(id) }))
-        if (cancelled) return
-        setEvents(evs)
-        setNames(resolved)
-        setLoading(false)
-      })
-      .catch(() => { if (!cancelled) setLoading(false) })
-
-    return () => { cancelled = true }
+    setFailed(false)
+    try {
+      const qs = new URLSearchParams({ tableName, recordId, paged: "1", limit: "20" })
+      if (before) qs.set("before", String(before))
+      const res = await fetch(`/api/audit-logs?${qs.toString()}`)
+      const data = await res.json()
+      const got = Array.isArray(data?.rows) ? data.rows : []
+      setRows(prev => (reset ? got : [...prev, ...got]))
+      setNext(typeof data?.next === "number" ? data.next : null)
+      if (data?.error) setFailed(true)
+    } catch {
+      setFailed(true)
+    }
+    setLoading(false)
+    setLoaded(true)
   }, [tableName, recordId])
 
-  if (loading) return <p style={{ padding: 12, color: "var(--text-muted)" }}>Loading history…</p>
-  if (events.length === 0)
-    return <p style={{ padding: 12, color: "var(--text-muted)" }}>No changes recorded yet.</p>
+  // Load only when the history area comes into view (saves time when the form opens)
+  useEffect(() => {
+    setRows([]); setNext(null); setLoaded(false)
+    const el = boxRef.current
+    if (!el || typeof IntersectionObserver === "undefined") { load(null, true); return }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some(e => e.isIntersecting)) { io.disconnect(); load(null, true) }
+    }, { rootMargin: "200px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [tableName, recordId, load])
+
+  const events = buildEvents(rows)
 
   return (
-    <div style={{ fontSize: 13 }}>
+    <div ref={boxRef} style={{ fontSize: 13 }}>
+      {!loaded && loading && <p style={{ padding: 12, color: "var(--text-muted)" }}>Loading history…</p>}
+      {loaded && failed && events.length === 0 && (
+        <p style={{ padding: 12, color: "var(--danger)" }}>Could not load history. Please refresh the page.</p>
+      )}
+      {loaded && !failed && events.length === 0 && next === null && (
+        <p style={{ padding: 12, color: "var(--text-muted)" }}>No changes recorded yet.</p>
+      )}
+
       {events.map((ev) => {
         const verb = ev.kind === "created" ? "Created" : ev.kind === "deleted" ? "Deleted" : "Edited"
-        const who = ev.who ? (names[ev.who] || "a team member") : null
         return (
           <div key={ev.id} style={{ borderBottom: "1px solid var(--border)", padding: "10px 0" }}>
             <div style={{ color: "var(--text)" }}>
               <strong>{verb}</strong>
-              {who && <> by <strong>{who}</strong></>}
+              {ev.who && <> by <strong>{ev.who}</strong></>}
               <span style={{ color: "var(--text-muted)" }}> · {fmtDateTime(ev.at)}</span>
             </div>
             {ev.changes.length > 0 && (
@@ -205,6 +215,23 @@ export default function RecordHistory({
           </div>
         )
       })}
+
+      {loaded && next !== null && (
+        <div style={{ paddingTop: 10 }}>
+          <button
+            type="button"
+            onClick={() => load(next, false)}
+            disabled={loading}
+            style={{
+              padding: "7px 14px", borderRadius: 8, border: "1px solid var(--border)",
+              background: "var(--card, transparent)", color: "var(--text)", fontSize: 13,
+              fontWeight: 600, cursor: loading ? "default" : "pointer", fontFamily: "inherit",
+            }}
+          >
+            {loading ? "Loading…" : "Load older history"}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

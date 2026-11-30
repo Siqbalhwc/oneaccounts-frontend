@@ -5,6 +5,7 @@ import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle, ImagePlus, Save } from "lucide-react"
+import RecordHistory from "@/components/RecordHistory"
 
 export default function ProductFormPage() {
   const router = useRouter()
@@ -358,6 +359,12 @@ export default function ProductFormPage() {
                 )}
               </div>
             </div>
+            {editId && (
+              <div className="card">
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>Change History</h3>
+                <RecordHistory tableName="products" recordId={editId} />
+              </div>
+            )}
           </div>
 
           {/* Right: Summary card and Save button card stacked */}
