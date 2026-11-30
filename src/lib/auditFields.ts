@@ -33,6 +33,7 @@ export type LogRow = {
   new_values: any
   changed_at: string
   changed_by: string | null
+  txid?: number | string | null
   [k: string]: any
 }
 
@@ -45,7 +46,7 @@ function asObject(v: any): Record<string, any> {
 // Returns a slim version of the row, or null when the row holds nothing worth showing.
 export function slimRow(table: string, r: LogRow): LogRow | null {
   const base = {
-    id: r.id, action: r.action, changed_at: r.changed_at, changed_by: r.changed_by,
+    id: r.id, action: r.action, changed_at: r.changed_at, changed_by: r.changed_by, txid: r.txid ?? null,
   } as LogRow
   if (r.action !== 'UPDATE') return { ...base, old_values: null, new_values: null }
 
@@ -66,6 +67,8 @@ export function slimRow(table: string, r: LogRow): LogRow | null {
 
 const WINDOW_MS = 10000
 function sameEvent(a: LogRow, b: LogRow) {
+  // rows written by the same database transaction are always one save
+  if (a.txid != null && b.txid != null && String(a.txid) === String(b.txid)) return true
   const sameWho = !a.changed_by || !b.changed_by || a.changed_by === b.changed_by
   return sameWho && Math.abs(new Date(a.changed_at).getTime() - new Date(b.changed_at).getTime()) <= WINDOW_MS
 }

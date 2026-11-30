@@ -38,6 +38,22 @@ export async function logDataChange(
       return
     }
 
+    // The database trigger already logs this table, but a server route writes with the
+    // service key, so the trigger cannot know WHO did it. Put the name on that row
+    // instead of adding a second (duplicate) row.
+    const since = new Date(Date.now() - 60 * 1000).toISOString()
+    const { data: claimed, error: claimErr } = await supabaseAdmin
+      .from('data_change_logs')
+      .update({ changed_by: user.id })
+      .eq('company_id', companyId)
+      .eq('table_name', tableName)
+      .eq('record_id', recordId)
+      .is('changed_by', null)
+      .gte('changed_at', since)
+      .select('id')
+    if (!claimErr && claimed && claimed.length > 0) return
+
+    // No trigger row for this table (or the trigger found nothing to log): write our own.
     const { error } = await supabaseAdmin.from('data_change_logs').insert({
       table_name: tableName,
       record_id: recordId,

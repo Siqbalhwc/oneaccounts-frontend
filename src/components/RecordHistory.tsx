@@ -85,9 +85,10 @@ function buildEvents(rows: any[]): Event[] {
   for (const r of asc) {
     const last = groups[groups.length - 1]
     const prev = last?.[last.length - 1]
+    const sameTx = prev && prev.txid != null && r.txid != null && String(prev.txid) === String(r.txid)
     const sameWho = prev && (!prev.changed_by || !r.changed_by || prev.changed_by === r.changed_by)
     const close = prev && Math.abs(new Date(r.changed_at).getTime() - new Date(prev.changed_at).getTime()) <= 10000
-    if (last && sameWho && close) last.push(r)
+    if (last && (sameTx || (sameWho && close))) last.push(r)
     else groups.push([r])
   }
 

@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
     const page = await collectPage(tableName, limit, before, async (cursor) => {
       let q = supabaseAdmin
         .from('data_change_logs')
-        .select('id, action, old_values, new_values, changed_at, changed_by')
+        .select('id, action, old_values, new_values, changed_at, changed_by, txid')
         .eq('company_id', companyId)
         .eq('table_name', tableName)
         .eq('record_id', recordId)
