@@ -24,6 +24,7 @@ const baseNavSections: NavSection[] = [
   { section: 'MAIN', items: [{ label: 'Dashboard', icon: '📊', href: '/dashboard' }] },
   { section: 'CRM', items: [
     { label: 'Customers',      icon: '👥', href: '/dashboard/customers' },
+    { label: 'Sales Orders',   icon: '\u{1F4DD}', href: '/dashboard/sales-orders', feature: 'sales_orders' },
     { label: 'Sales Invoices', icon: '🧾', href: '/dashboard/invoices'  },
     { label: 'Recurring Billing', icon: '🔁', href: '/dashboard/recurring', feature: 'recurring_billing' },
     { label: 'Portal Access', icon: '🔑', href: '/dashboard/portal', feature: 'portal', adminOnly: true },

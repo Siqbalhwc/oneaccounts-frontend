@@ -1,0 +1,495 @@
+"use client"
+
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { createBrowserClient } from "@supabase/ssr"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Plus, Trash2, Upload, X, FileText } from "lucide-react"
+import { useRole } from "@/contexts/RoleContext"
+import { usePlan } from "@/contexts/PlanContext"
+import { useCompany } from "@/contexts/CompanyContext"
+import CurrencyTag from "@/components/CurrencyTag"
+import { fmtMoney, round2 } from "@/lib/money"
+import { searchMatches } from "@/lib/searchMatch"
+import { normBase, whtCodeUsable } from "@/lib/wht"
+import { SO_CSS } from "@/lib/salesOrder"
+
+type Line = {
+  key: string
+  product_id: number | null
+  description: string
+  qty: string
+  unit_price: string
+  tax_code_id: string
+}
+const newKey = () => Math.random().toString(36).slice(2)
+const newLine = (): Line => ({ key: newKey(), product_id: null, description: "", qty: "1", unit_price: "", tax_code_id: "" })
+const today = () => new Date().toISOString().split("T")[0]
+
+function SalesOrderFormContent() {
+  const router = useRouter()
+  const params = useSearchParams()
+  const editId = params.get("id")
+  const supabase = useMemo(() => createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  ), [])
+  const { role } = useRole()
+  const { hasFeature, loading: planLoading } = usePlan()
+  const { companyId } = useCompany()
+  const canEdit = role === "admin" || role === "accountant"
+  const featureOn = hasFeature("sales_orders")
+  const taxEnabled = hasFeature("tax_management")
+
+  const [businessType, setBusinessType] = useState<string | null>(null)
+  const [customers, setCustomers] = useState<any[]>([])
+  const [products, setProducts] = useState<any[]>([])
+  const [taxCodes, setTaxCodes] = useState<any[]>([])
+  const [loadingOrder, setLoadingOrder] = useState(!!editId)
+  const [status, setStatus] = useState("Draft")
+  const [soNo, setSoNo] = useState("")
+
+  const [customerId, setCustomerId] = useState<number | null>(null)
+  const [customerSearch, setCustomerSearch] = useState("")
+  const [showCustomers, setShowCustomers] = useState(false)
+  const [orderDate, setOrderDate] = useState(today())
+  const [deliveryDate, setDeliveryDate] = useState("")
+  const [reference, setReference] = useState("")
+  const [notes, setNotes] = useState("")
+  const [lines, setLines] = useState<Line[]>([newLine()])
+  const [openPicker, setOpenPicker] = useState<string | null>(null)
+
+  const [whtCodeId, setWhtCodeId] = useState("")
+  const [whtRate, setWhtRate] = useState(0)
+  const [whtAmount, setWhtAmount] = useState(0)
+  const [whtManual, setWhtManual] = useState(false)
+
+  const [attachments, setAttachments] = useState<any[]>([])
+  const [uploading, setUploading] = useState(false)
+  const [tempKey] = useState(() => `so-${Date.now()}-${Math.random().toString(36).slice(2)}`)
+  const [requestId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : null))
+
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+  const postingRef = useRef(false)
+  const custBoxRef = useRef<HTMLDivElement>(null)
+
+  // ---- load lookups ----
+  useEffect(() => {
+    if (!companyId) return
+    supabase.from("companies").select("business_type").eq("id", companyId).single()
+      .then(({ data }) => setBusinessType((data as any)?.business_type || ""))
+    supabase.from("customers").select("id, code, name, phone, currency_code")
+      .eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setCustomers(r.data))
+    supabase.from("products").select("id, code, name, alt_name, sale_price, qty_on_hand, default_tax_code_id")
+      .eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setProducts(r.data))
+  }, [companyId, supabase])
+
+  useEffect(() => {
+    if (!companyId || !taxEnabled) return
+    supabase.from("tax_codes")
+      .select("id, code, name, rate, tax_category_code, wht_base, is_locked, effective_from, effective_to")
+      .eq("company_id", companyId).order("code")
+      .then(r => r.data && setTaxCodes(r.data))
+  }, [companyId, taxEnabled, supabase])
+
+  // ---- load an order for editing ----
+  useEffect(() => {
+    if (!editId || !companyId) return
+    supabase.rpc("get_sales_order", { p_company_id: companyId, p_so_id: Number(editId) }).then(({ data, error: e }) => {
+      if (e || !data) { setError(e?.message || "Order not found"); setLoadingOrder(false); return }
+      const o = (data as any).order
+      setStatus(o.status); setSoNo(o.so_no)
+      setCustomerId(o.customer_id)
+      setCustomerSearch(((data as any).customer?.name) || "")
+      setOrderDate(o.order_date); setDeliveryDate(o.delivery_date || "")
+      setReference(o.reference || ""); setNotes(o.notes || "")
+      if (o.wht_tax_code_id) {
+        setWhtCodeId(String(o.wht_tax_code_id)); setWhtRate(Number(o.wht_rate || 0))
+        setWhtAmount(Number(o.wht_amount || 0)); setWhtManual(true)
+      }
+      const its = ((data as any).items || []).map((i: any) => ({
+        key: newKey(), product_id: i.product_id, description: i.description || i.product_name || "",
+        qty: String(i.qty), unit_price: String(i.unit_price), tax_code_id: i.tax_code_id ? String(i.tax_code_id) : "",
+      }))
+      setLines(its.length ? its : [newLine()])
+      setLoadingOrder(false)
+    })
+    supabase.rpc("get_sales_order_attachments", { p_company_id: companyId, p_so_id: Number(editId) })
+      .then(({ data }) => { if (Array.isArray(data)) setAttachments(data) })
+  }, [editId, companyId, supabase])
+
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (custBoxRef.current && !custBoxRef.current.contains(e.target as Node)) setShowCustomers(false)
+      if (!(e.target as HTMLElement).closest?.("[data-picker]")) setOpenPicker(null)
+    }
+    document.addEventListener("mousedown", onDoc)
+    return () => document.removeEventListener("mousedown", onDoc)
+  }, [])
+
+  // ---- calculations (same rounding as the database and the invoice) ----
+  const taxRateOf = (id: string) => Number((taxCodes.find((t: any) => String(t.id) === id) || {}).rate || 0)
+  const calc = lines.map(l => {
+    const amt = round2(Number(l.qty || 0) * Number(l.unit_price || 0))
+    const tax = taxEnabled && l.tax_code_id ? round2(amt * taxRateOf(l.tax_code_id) / 100) : 0
+    return { amt, tax, total: round2(amt + tax) }
+  })
+  const subtotal = round2(calc.reduce((s, c) => s + c.amt, 0))
+  const taxTotal = round2(calc.reduce((s, c) => s + c.tax, 0))
+  const grandTotal = round2(subtotal + taxTotal)
+
+  const lineTaxCodes = taxCodes.filter((t: any) => t.tax_category_code !== "wht")
+  const whtCodes = taxCodes.filter((t: any) => t.tax_category_code === "wht" && (whtCodeUsable(t, orderDate) || String(t.id) === whtCodeId))
+  const selWhtBase = normBase((taxCodes.find((t: any) => String(t.id) === whtCodeId) || {}).wht_base)
+  useEffect(() => {
+    if (!taxEnabled || !whtCodeId || whtManual) return
+    setWhtAmount(round2((selWhtBase === "net" ? subtotal : grandTotal) * (whtRate / 100)))
+  }, [subtotal, grandTotal, selWhtBase, whtRate, whtCodeId, whtManual, taxEnabled])
+  const whtEst = taxEnabled && whtCodeId ? Math.min(round2(whtAmount || 0), grandTotal) : 0
+
+  // stock warning (an order does not reserve stock; it is only a heads-up)
+  const wantedByProduct: Record<number, number> = {}
+  lines.forEach(l => { if (l.product_id) wantedByProduct[l.product_id] = (wantedByProduct[l.product_id] || 0) + Number(l.qty || 0) })
+  const stockWarn = (l: Line): string => {
+    if (!l.product_id) return ""
+    const p = products.find((x: any) => x.id === l.product_id)
+    if (!p) return ""
+    const need = wantedByProduct[l.product_id] || 0
+    return need > Number(p.qty_on_hand || 0) ? `In stock: ${Number(p.qty_on_hand || 0)}. Short by ${round2(need - Number(p.qty_on_hand || 0))}.` : ""
+  }
+
+  const setLine = (key: string, patch: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...patch } : l)))
+  const pickProduct = (key: string, p: any) => {
+    setLine(key, {
+      product_id: p.id, description: p.name,
+      unit_price: String(Number(p.sale_price || 0)),
+      tax_code_id: taxEnabled && p.default_tax_code_id ? String(p.default_tax_code_id) : "",
+    })
+    setOpenPicker(null)
+  }
+
+  const pickedCustomer = customers.find(c => c.id === customerId)
+  const custMatches = customers.filter(c => !customerSearch.trim() || searchMatches(customerSearch, c.code, c.name, c.phone)).slice(0, 40)
+
+  // ---- attachments ----
+  const addFiles = async (files: FileList | null) => {
+    if (!files || !companyId) return
+    setUploading(true)
+    for (const file of Array.from(files)) {
+      const path = `${companyId}/sales_orders/${Date.now()}-${file.name}`
+      const { error: upErr } = await supabase.storage.from("attachments").upload(path, file)
+      if (upErr) { setError("Upload failed: " + upErr.message); continue }
+      const { data: pub } = supabase.storage.from("attachments").getPublicUrl(path)
+      const { data: rec, error: insErr } = await supabase.rpc("insert_sales_order_attachment", {
+        p_company_id: companyId, p_so_id: editId ? Number(editId) : null, p_temp_key: editId ? null : tempKey,
+        p_file_name: file.name, p_file_url: pub.publicUrl, p_file_size: file.size, p_user_email: "system",
+      })
+      if (insErr) setError(insErr.message)
+      else if (rec) setAttachments(prev => [...prev, rec])
+    }
+    setUploading(false)
+  }
+  const removeAttachment = async (a: any) => {
+    await supabase.rpc("delete_sales_order_attachment", { p_company_id: companyId, p_attachment_id: a.id })
+    setAttachments(prev => prev.filter(x => x.id !== a.id))
+  }
+
+  // ---- save ----
+  const save = async (mode: "draft" | "confirm" | "keep") => {
+    if (postingRef.current) return
+    setError("")
+    if (!customerId) { setError("Please choose a customer."); return }
+    if (!orderDate) { setError("Please choose the order date."); return }
+    if (deliveryDate && deliveryDate < orderDate) { setError("Delivery date cannot be before the order date."); return }
+    if (lines.some(l => !l.product_id && !l.description.trim())) { setError("Choose a product or type a description on every line."); return }
+    if (lines.some(l => !(Number(l.qty) > 0))) { setError("Enter a quantity greater than zero on every line."); return }
+    if (lines.some(l => l.unit_price === "" || Number(l.unit_price) < 0)) { setError("Enter the rate on every line."); return }
+    if (whtCodeId && round2(whtAmount || 0) > grandTotal) { setError("Withholding tax cannot be more than the order total."); return }
+
+    postingRef.current = true; setSaving(true)
+    try {
+      const { data: u } = await supabase.auth.getUser()
+      const email = u.user?.email || "system"
+      const items = lines.map(l => ({
+        product_id: l.product_id, description: l.description,
+        qty: Number(l.qty), unit_price: Number(l.unit_price),
+        tax_code_id: taxEnabled && l.tax_code_id ? l.tax_code_id : null,
+      }))
+      const wht = {
+        p_wht_tax_code_id: taxEnabled && whtCodeId ? whtCodeId : null,
+        p_wht_rate: taxEnabled && whtCodeId ? whtRate : null,
+        p_wht_amount: taxEnabled && whtCodeId ? round2(whtAmount || 0) : 0,
+      }
+      if (editId) {
+        const { data, error: e } = await supabase.rpc("update_sales_order", {
+          p_company_id: companyId, p_so_id: Number(editId), p_customer_id: customerId,
+          p_order_date: orderDate, p_delivery_date: deliveryDate || null, p_items: items,
+          p_reference: reference, p_notes: notes, p_user_email: email,
+          p_confirm: mode === "confirm" ? true : mode === "draft" ? false : null, ...wht,
+        })
+        if (e) { setError(e.message); return }
+        router.push(`/dashboard/sales-orders/${(data as any).id}`)
+      } else {
+        const { data, error: e } = await supabase.rpc("create_sales_order", {
+          p_company_id: companyId, p_customer_id: customerId,
+          p_order_date: orderDate, p_delivery_date: deliveryDate || null, p_items: items,
+          p_reference: reference, p_notes: notes, p_user_email: email,
+          p_confirm: mode === "confirm", ...wht, p_request_id: requestId,
+        })
+        if (e) { setError(e.message); return }
+        const newId = (data as any).id
+        if (attachments.length > 0) {
+          await supabase.rpc("link_sales_order_attachments", { p_company_id: companyId, p_temp_key: tempKey, p_so_id: newId })
+        }
+        router.push(`/dashboard/sales-orders/${newId}`)
+      }
+    } catch (err: any) {
+      setError(err?.message || "Network error")
+    } finally {
+      postingRef.current = false; setSaving(false)
+    }
+  }
+
+  // ---- guards ----
+  if (planLoading || businessType === null || loadingOrder) {
+    return <div className="so-page"><style>{SO_CSS}</style><div className="so-muted" style={{ padding: 24, textAlign: "center" }}>Loading...</div></div>
+  }
+  if (!featureOn) {
+    return <div className="so-page"><style>{SO_CSS}</style><div className="so-card" style={{ textAlign: "center" }}><h3>Sales Orders are not enabled</h3></div></div>
+  }
+  if (businessType !== "trading") {
+    return <div className="so-page"><style>{SO_CSS}</style><div className="so-card" style={{ textAlign: "center" }}><h3>Sales Orders are available for Trading companies</h3></div></div>
+  }
+  if (!canEdit) {
+    return <div className="so-page"><style>{SO_CSS}</style><div className="so-card" style={{ textAlign: "center" }}><h3>You do not have permission to create sales orders</h3></div></div>
+  }
+  if (editId && status === "Cancelled") {
+    return <div className="so-page"><style>{SO_CSS}</style><div className="so-card" style={{ textAlign: "center" }}>
+      <h3>{soNo} is cancelled</h3><p className="so-muted" style={{ fontSize: 13 }}>Set it back to Draft from the order page before editing.</p>
+      <button className="so-btn" onClick={() => router.push(`/dashboard/sales-orders/${editId}`)}>Back to order</button></div></div>
+  }
+
+  const ActionButtons = (
+    <>
+      {editId ? (
+        <>
+          <button className="so-btn so-btn-primary so-btn-block" disabled={saving} onClick={() => save("keep")}>{saving ? "Saving..." : "Save changes"}</button>
+          {status === "Draft" && <button className="so-btn so-btn-block" disabled={saving} onClick={() => save("confirm")}>Save and confirm</button>}
+        </>
+      ) : (
+        <>
+          <button className="so-btn so-btn-primary so-btn-block" disabled={saving} onClick={() => save("confirm")}>{saving ? "Saving..." : "Confirm order"}</button>
+          <button className="so-btn so-btn-block" disabled={saving} onClick={() => save("draft")}>Save as draft</button>
+        </>
+      )}
+      <button className="so-btn so-btn-block" disabled={saving} onClick={() => router.push(editId ? `/dashboard/sales-orders/${editId}` : "/dashboard/sales-orders")}>Cancel</button>
+    </>
+  )
+
+  return (
+    <div className="so-page">
+      <style>{SO_CSS}</style>
+      <div className="so-shell">
+        <div className="so-head">
+          <div>
+            <h1 className="so-title">{editId ? `Edit ${soNo}` : "New Sales Order"}</h1>
+            <p className="so-sub">Sales / Orders / {editId ? soNo : "New"}</p>
+          </div>
+        </div>
+
+        {error && <div className="so-alert so-alert-err">{error}</div>}
+
+        <div className="so-cols">
+          {/* LEFT: the order */}
+          <div>
+            <div className="so-card">
+              <h3>Order details</h3>
+              <div className="so-grid2">
+                <div style={{ gridColumn: "1 / -1" }} ref={custBoxRef}>
+                  <label className="so-label">Customer</label>
+                  <div style={{ position: "relative" }}>
+                    <input className="so-input" placeholder="Search customer by name, code or phone" value={customerSearch}
+                      onFocus={() => setShowCustomers(true)}
+                      onChange={e => { setCustomerSearch(e.target.value); setCustomerId(null); setShowCustomers(true) }} />
+                    {showCustomers && (
+                      <div className="so-dd">
+                        {custMatches.length === 0 && <div className="so-dd-item so-muted">No customer found</div>}
+                        {custMatches.map(c => {
+                          const foreign = (c.currency_code || "PKR") !== "PKR"
+                          return (
+                            <div key={c.id} className="so-dd-item" style={foreign ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+                              onClick={() => { if (foreign) return; setCustomerId(c.id); setCustomerSearch(c.name); setShowCustomers(false) }}>
+                              <span><strong>{c.name}</strong> <span className="so-muted">{c.code}</span></span>
+                              <span className="so-muted">{foreign ? `${c.currency_code} - not supported` : c.phone || ""}</span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  {pickedCustomer && <div className="so-muted" style={{ fontSize: 11, marginTop: 4 }}>{pickedCustomer.code}</div>}
+                </div>
+                <div>
+                  <label className="so-label">Order date</label>
+                  <input className="so-input" type="date" value={orderDate} onChange={e => setOrderDate(e.target.value)} />
+                </div>
+                <div>
+                  <label className="so-label">Expected delivery</label>
+                  <input className="so-input" type="date" value={deliveryDate} min={orderDate} onChange={e => setDeliveryDate(e.target.value)} />
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <label className="so-label">Customer PO / reference</label>
+                  <input className="so-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Optional" />
+                </div>
+              </div>
+            </div>
+
+            <div className="so-card">
+              <h3>Items</h3>
+              {lines.map((l, idx) => {
+                const warn = stockWarn(l)
+                const matches = products.filter(p => !l.description.trim() || searchMatches(l.description, p.code, p.name, p.alt_name)).slice(0, 40)
+                return (
+                  <div key={l.key} className="so-line">
+                    <div className={`so-line-grid${taxEnabled ? "" : " notax"}`}>
+                      <div className="so-span2" style={{ position: "relative" }} data-picker>
+                        <label className="so-label">Item</label>
+                        <input className="so-input" placeholder="Search product or type a description" value={l.description}
+                          onFocus={() => setOpenPicker(l.key)}
+                          onChange={e => { setLine(l.key, { description: e.target.value, product_id: null }); setOpenPicker(l.key) }} />
+                        {openPicker === l.key && matches.length > 0 && (
+                          <div className="so-dd">
+                            {matches.map(p => (
+                              <div key={p.id} className="so-dd-item" onMouseDown={e => { e.preventDefault(); pickProduct(l.key, p) }}>
+                                <span><strong>{p.name}</strong> <span className="so-muted">{p.code}</span></span>
+                                <span className="so-muted">Stock {Number(p.qty_on_hand || 0)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div>
+                        <label className="so-label">Qty</label>
+                        <input className="so-input so-num" inputMode="decimal" value={l.qty} onChange={e => setLine(l.key, { qty: e.target.value })} />
+                      </div>
+                      <div>
+                        <label className="so-label">Rate</label>
+                        <input className="so-input so-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(l.key, { unit_price: e.target.value })} />
+                      </div>
+                      {taxEnabled && (
+                        <div>
+                          <label className="so-label">Tax</label>
+                          <select className="so-select" value={l.tax_code_id} onChange={e => setLine(l.key, { tax_code_id: e.target.value })}>
+                            <option value="">No tax</option>
+                            {lineTaxCodes.map((t: any) => <option key={t.id} value={String(t.id)}>{t.code} ({t.rate}%)</option>)}
+                          </select>
+                        </div>
+                      )}
+                      <div>
+                        <label className="so-label">Amount</label>
+                        <div className="so-input so-num" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", fontWeight: 700 }}>{fmtMoney(calc[idx].total)}</div>
+                      </div>
+                      <div>
+                        <button className="so-btn" style={{ padding: 0, width: 34 }} aria-label="Remove line" disabled={lines.length === 1}
+                          onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={15} /></button>
+                      </div>
+                    </div>
+                    {warn && <div className="so-alert so-alert-warn" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{warn} The order does not reserve stock.</div>}
+                  </div>
+                )
+              })}
+              <button className="so-btn" onClick={() => setLines(ls => [...ls, newLine()])}><Plus size={15} /> Add item</button>
+            </div>
+
+            <div className="so-card">
+              <h3>Notes</h3>
+              <textarea className="so-textarea" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Delivery instructions, terms or internal notes" />
+            </div>
+          </div>
+
+          {/* RIGHT: summary, WHT, attachments, actions */}
+          <div className="so-side">
+            <div className="so-card">
+              <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
+              <div className="so-row"><span className="so-muted">Subtotal</span><span className="so-num">{fmtMoney(subtotal)}</span></div>
+              {taxEnabled && <div className="so-row"><span className="so-muted">Tax</span><span className="so-num">{fmtMoney(taxTotal)}</span></div>}
+              <div className="so-row total"><span>Total</span><span className="so-num">{fmtMoney(grandTotal)}</span></div>
+              {whtEst > 0 && (
+                <>
+                  <div className="so-row"><span className="so-muted">WHT (estimate)</span><span className="so-num">- {fmtMoney(whtEst)}</span></div>
+                  <div className="so-row"><span className="so-muted">Expected receivable</span><span className="so-num">{fmtMoney(round2(grandTotal - whtEst))}</span></div>
+                </>
+              )}
+            </div>
+
+            {taxEnabled && (
+              <div className="so-card">
+                <h3>Withholding tax</h3>
+                <label className="so-label">Tax code</label>
+                <select className="so-select" value={whtCodeId} onChange={e => {
+                  const id = e.target.value; setWhtCodeId(id); setWhtManual(false)
+                  const tc = whtCodes.find((c: any) => String(c.id) === id)
+                  setWhtRate(tc ? Number(tc.rate || 0) : 0)
+                  if (!id) setWhtAmount(0)
+                }}>
+                  <option value="">No WHT</option>
+                  {whtCodes.map((t: any) => <option key={t.id} value={String(t.id)}>{t.code} ({t.rate}%{t.wht_base === "net" ? " on net" : ""})</option>)}
+                </select>
+                <div className="so-grid2" style={{ marginTop: 10 }}>
+                  <div>
+                    <label className="so-label">Rate %</label>
+                    <input className="so-input so-num" type="number" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
+                      onChange={e => { setWhtRate(Number(e.target.value) || 0); setWhtManual(false) }} />
+                  </div>
+                  <div>
+                    <label className="so-label">Expected WHT</label>
+                    <input className="so-input so-num" type="number" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
+                      onChange={e => { setWhtAmount(Number(e.target.value) || 0); setWhtManual(true) }} />
+                  </div>
+                </div>
+                <p className="so-muted" style={{ fontSize: 11, margin: "8px 0 0" }}>
+                  Only an estimate. It is copied to the invoice, and the actual tax withheld is entered on the receipt.
+                </p>
+              </div>
+            )}
+
+            <div className="so-card">
+              <h3>Attachments</h3>
+              <input id="so-files" type="file" multiple style={{ display: "none" }} onChange={e => { addFiles(e.target.files); e.currentTarget.value = "" }} />
+              <label htmlFor="so-files" style={{ display: "block", border: "1.5px dashed var(--border-strong)", borderRadius: 10, padding: 14, textAlign: "center", cursor: "pointer", color: "var(--text-muted)", fontSize: 12 }}>
+                <Upload size={18} style={{ display: "block", margin: "0 auto 4px" }} />
+                {uploading ? "Uploading..." : "Click to attach customer PO, quotation or other documents"}
+              </label>
+              {attachments.map(a => (
+                <div key={a.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)", fontSize: 13 }}>
+                  <a href={a.file_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)", display: "flex", gap: 6, alignItems: "center", minWidth: 0, overflow: "hidden" }}>
+                    <FileText size={14} /> <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.file_name}</span>
+                  </a>
+                  <button className="so-btn" style={{ padding: 4, minHeight: 28 }} aria-label="Remove attachment" onClick={() => removeAttachment(a)}><X size={14} /></button>
+                </div>
+              ))}
+            </div>
+
+            <div className="so-actions-desktop" style={{ display: "flex", flexDirection: "column", gap: 8 }}>{ActionButtons}</div>
+          </div>
+        </div>
+
+        <div className="so-mobilebar">
+          <button className="so-btn" disabled={saving} onClick={() => router.push(editId ? `/dashboard/sales-orders/${editId}` : "/dashboard/sales-orders")}>Cancel</button>
+          {!editId && <button className="so-btn" disabled={saving} onClick={() => save("draft")}>Draft</button>}
+          <button className="so-btn so-btn-primary" disabled={saving} onClick={() => save(editId ? "keep" : "confirm")}>{saving ? "Saving..." : editId ? "Save" : "Confirm"}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function NewSalesOrderPage() {
+  return (
+    <Suspense fallback={<div className="so-page"><div className="so-muted" style={{ padding: 24, textAlign: "center" }}>Loading...</div></div>}>
+      <SalesOrderFormContent />
+    </Suspense>
+  )
+}

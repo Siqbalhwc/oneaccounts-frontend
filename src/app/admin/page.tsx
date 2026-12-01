@@ -16,7 +16,7 @@ const FEATURE_CODES = [
   "invoice_automation","profit_allocation","inventory","investors",
   "balance_sheet","whatsapp_invoice","payment_reminders",
   "csv_import_export","email_reports","purchase_orders","tax_management",
-  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no",
+  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no","sales_orders",
 ]
 const FEATURE_LABELS: Record<string, string> = {
   asset_management: "Fixed Asset Management",   // ← added
@@ -35,6 +35,7 @@ const FEATURE_LABELS: Record<string, string> = {
   hide_invoice_logo: "Hide our logo, company name and address on customer invoice PDF (company uses its own letterhead)",
   show_ntn_strn: "Show NTN / STRN on invoice PDF (company, customers, vendors)",
   manual_invoice_no: "Allow manual invoice / bill number",
+  sales_orders: "Sales Orders (order, invoice and return in one connected flow; Trading)",
 }
 const ADDON_FEATURES = ["whatsapp_invoice", "inventory", "purchase_orders"]
 const ADDON_LABELS: Record<string, string> = {

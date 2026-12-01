@@ -4,7 +4,7 @@ import { createClient as createServerSupabase } from '@/lib/supabase/server'
 import { collectPage } from '@/lib/auditFields'
 
 // Documents whose lines are logged too (line table -> parent table is set up in audit_stage3.sql)
-const DOCUMENT_TABLES = ['invoices', 'cash_sales', 'cash_purchases', 'purchase_orders']
+const DOCUMENT_TABLES = ['invoices', 'cash_sales', 'cash_purchases', 'purchase_orders', 'sales_orders']
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

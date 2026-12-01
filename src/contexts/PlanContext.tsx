@@ -29,6 +29,7 @@ const FEATURE_CODES = [
   "hide_invoice_logo",
   "show_ntn_strn",
   "manual_invoice_no",
+  "sales_orders",
 ]
 
 interface PlanContextType {
