@@ -6,12 +6,14 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer } from "lucide-react"
+import { Printer, FileText } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
+import { generateCreditNotePDF } from "@/lib/pdf/salesDocsPDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 
 interface ReturnItem {
   id: number
@@ -65,6 +67,7 @@ export default function SalesReturnDetailPage() {
 
   const { hasFeature } = usePlan()
   const { companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
 
   const [ret, setRet] = useState<SalesReturn | null>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
@@ -195,6 +198,40 @@ export default function SalesReturnDetailPage() {
   const totalDebit  = journalLines.reduce((s: number, l: JournalLine) => s + l.debit,  0)
   const totalCredit = journalLines.reduce((s: number, l: JournalLine) => s + l.credit, 0)
 
+  const handleCreditNotePDF = async () => {
+    if (!ret) return
+    try {
+      const { data: cu } = await supabase.from("customers")
+        .select("name, code, phone, address, email, ntn, strn").eq("id", ret.party_id).maybeSingle()
+      const fmt = (d?: string) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
+      const lines = (ret.items || []).map((i: any) => ({
+        description: i.description || i.product_name || "",
+        qty: Number(i.qty || 0), unit_price: Number(i.unit_price || 0),
+        tax_rate: Number(i.tax_rate || 0), tax_amount: Number(i.tax_amount || 0), total: Number(i.total || 0),
+      }))
+      const totalTax = lines.reduce((s: number, l: any) => s + l.tax_amount, 0)
+      const note = String(ret.notes || "")
+      const m = note.match(/Reason:\s*(.*)$/)
+      const reason = m ? m[1] : (note && !/^Return of Invoice/.test(note) ? note : null)
+      const doc = await generateCreditNotePDF({
+        companyName: companyName || "", companyAddress: "", companyPhone: "", companyEmail: "",
+        companyTagline: companyTagline || "", logoUrl, hideLogo: invOpts.hideLogo,
+        showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
+        creditNoteNo: ret.invoice_no, date: fmt(ret.date),
+        originalInvoiceNo: ret.original_invoice_no || null,
+        reference: ret.reference || null,
+        customer: { name: (cu as any)?.name || ret.customer?.name || "", code: (cu as any)?.code, phone: (cu as any)?.phone, address: (cu as any)?.address, email: (cu as any)?.email, ntn: (cu as any)?.ntn, strn: (cu as any)?.strn },
+        items: lines,
+        subtotal: Number(ret.total) - totalTax, totalTax, total: Number(ret.total),
+        reason, settlement: null,
+      })
+      doc.save("CreditNote_" + String(ret.invoice_no).replace(/\//g, "-") + ".pdf")
+    } catch (e: any) {
+      window.alert(e?.message || "Could not create the credit note PDF")
+    }
+  }
+
+
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
@@ -224,6 +261,7 @@ export default function SalesReturnDetailPage() {
           </div>
         </div>
         <div className="oa-detail-actions">
+          <button className="oa-btn" onClick={handleCreditNotePDF}><FileText size={14} /> PDF</button>
           <button className="oa-btn" onClick={() => window.print()}><Printer size={14} /> Print</button>
         </div>
       </div>

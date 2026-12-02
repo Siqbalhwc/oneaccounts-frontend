@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Pencil, Upload, X, FileText } from "lucide-react"
+import { ArrowLeft, Pencil, Printer, Upload, X, FileText } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
@@ -12,6 +12,8 @@ import CurrencyTag from "@/components/CurrencyTag"
 import { fmtMoney, round2 } from "@/lib/money"
 import { fmtQty } from "@/lib/format-number"
 import { SO_CSS, SoStatusPill, soDisplayStatus } from "@/lib/salesOrder"
+import { generateSalesOrderPDF } from "@/lib/pdf/salesDocsPDF"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 
 export default function SalesOrderDetailPage() {
   const params = useParams()
@@ -23,7 +25,8 @@ export default function SalesOrderDetailPage() {
   ), [])
   const { role } = useRole()
   const { hasFeature, loading: planLoading } = usePlan()
-  const { companyId } = useCompany()
+  const { companyId, companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
   const canEdit = role === "admin" || role === "accountant"
   const featureOn = hasFeature("sales_orders")
 
@@ -35,6 +38,7 @@ export default function SalesOrderDetailPage() {
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
   const [uploading, setUploading] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   const load = async () => {
     if (!companyId || !id) return
@@ -97,6 +101,40 @@ export default function SalesOrderDetailPage() {
     setAttachments(prev => prev.filter(x => x.id !== a.id))
   }
 
+  const fmtPdfDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
+
+  const handlePrintPDF = async () => {
+    if (!data) return
+    setPdfBusy(true); setError("")
+    try {
+      const o = data.order
+      const { data: c } = await supabase.from("customers")
+        .select("name, code, phone, address, email, ntn, strn").eq("id", o.customer_id).eq("company_id", companyId).maybeSingle()
+      const cu: any = c || data.customer || {}
+      const doc = await generateSalesOrderPDF({
+        companyName: companyName || "", companyAddress: "", companyPhone: "", companyEmail: "",
+        companyTagline: companyTagline || "", logoUrl, hideLogo: invOpts.hideLogo,
+        showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
+        soNo: o.so_no, date: fmtPdfDate(o.order_date), expectedDelivery: fmtPdfDate(o.delivery_date) || null,
+        reference: o.reference || null,
+        status: soDisplayStatus(o.status, data.progress),
+        customer: { name: cu.name || "", code: cu.code, phone: cu.phone, address: cu.address, email: cu.email, ntn: cu.ntn, strn: cu.strn },
+        items: (data.items || []).map((i: any) => ({
+          description: i.description || i.product_name || "", qty: Number(i.qty), unit_price: Number(i.unit_price),
+          tax_rate: Number(i.tax_rate || 0), tax_amount: Number(i.tax_amount || 0), total: Number(i.total),
+        })),
+        subtotal: Number(o.subtotal), totalTax: Number(o.total_tax), total: Number(o.total),
+        whtEstimate: Number(o.wht_amount || 0), whtLabel: whtName || undefined,
+        notes: o.notes || null,
+      })
+      doc.save(`SalesOrder_${String(o.so_no).replace(/\//g, "-")}.pdf`)
+    } catch (e: any) {
+      setError(e?.message || "Could not create the PDF")
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   const fmtDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-")
 
   if (planLoading || loading) {
@@ -133,16 +171,17 @@ export default function SalesOrderDetailPage() {
             </div>
             <p className="so-sub">{cust.name || "-"} · {fmtDate(o.order_date)}</p>
           </div>
-          {canEdit && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="so-btn" disabled={pdfBusy} onClick={handlePrintPDF}><Printer size={14} /> {pdfBusy ? "Preparing..." : "PDF"}</button>
+            {canEdit && (<>
               {o.status === "Draft" && <button className="so-btn so-btn-primary" disabled={busy} onClick={() => setStatus("Confirmed")}>Confirm order</button>}
               {o.status !== "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => router.push(`/dashboard/sales-orders/new?id=${o.id}`)}><Pencil size={14} /> Edit</button>}
               {o.status === "Confirmed" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Set to draft</button>}
               {o.status === "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Reopen as draft</button>}
               {o.status !== "Cancelled" && <button className="so-btn so-btn-danger" disabled={busy} onClick={() => setStatus("Cancelled")}>Cancel order</button>}
               {o.status === "Draft" && <button className="so-btn so-btn-danger" disabled={busy} onClick={remove}>Delete</button>}
-            </div>
-          )}
+            </>)}
+          </div>
         </div>
 
         {error && <div className="so-alert so-alert-err">{error}</div>}
