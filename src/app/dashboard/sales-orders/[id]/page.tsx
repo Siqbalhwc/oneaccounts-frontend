@@ -156,6 +156,12 @@ export default function SalesOrderDetailPage() {
   const stepIdx = shown === "Cancelled" ? -1 : steps.indexOf(shown)
   const whtEst = Number(o.wht_amount || 0)
   const invoices: any[] = data.invoices || []
+  // stock needed per product on this order versus what is available to it
+  const needByProduct: Record<number, number> = {}
+  items.forEach((i: any) => { if (i.product_id) needByProduct[i.product_id] = (needByProduct[i.product_id] || 0) + Number(i.pending_qty || 0) })
+  const shortItems = items.filter((i: any, idx: number) => i.product_id && items.findIndex((x: any) => x.product_id === i.product_id) === idx
+    && (needByProduct[i.product_id] || 0) > Number(i.available ?? 0) + 0.0005)
+  const anyShort = shortItems.length > 0
 
   return (
     <div className="so-page">
@@ -174,7 +180,7 @@ export default function SalesOrderDetailPage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="so-btn" disabled={pdfBusy} onClick={handlePrintPDF}><Printer size={14} /> {pdfBusy ? "Preparing..." : "PDF"}</button>
             {canEdit && (<>
-              {o.status === "Draft" && <button className="so-btn so-btn-primary" disabled={busy} onClick={() => setStatus("Confirmed")}>Confirm order</button>}
+              {o.status === "Draft" && <button className="so-btn so-btn-primary" disabled={busy || anyShort} title={anyShort ? "Not enough stock to confirm" : undefined} onClick={() => setStatus("Confirmed")}>Confirm order</button>}
               {o.status !== "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => router.push(`/dashboard/sales-orders/new?id=${o.id}`)}><Pencil size={14} /> Edit</button>}
               {o.status === "Confirmed" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Set to draft</button>}
               {o.status === "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Reopen as draft</button>}
@@ -186,6 +192,14 @@ export default function SalesOrderDetailPage() {
 
         {error && <div className="so-alert so-alert-err">{error}</div>}
         {notice && <div className="so-alert so-alert-ok">{notice}</div>}
+        {o.status === "Draft" && anyShort && (
+          <div className="so-alert so-alert-warn">
+            Not enough stock to confirm this order: {shortItems.map((i: any) => `${i.product_name || i.description} (available ${fmtQty(i.available)}, needed ${fmtQty(needByProduct[i.product_id])})`).join("; ")}.
+          </div>
+        )}
+        {o.status === "Confirmed" && (
+          <div className="so-alert so-alert-ok">Stock for this order is held for the customer. To release it, cancel the order.</div>
+        )}
 
         <div className="so-card" style={{ padding: "12px 16px" }}>
           <div className="so-steps">
@@ -218,11 +232,11 @@ export default function SalesOrderDetailPage() {
                   <thead><tr>
                     <th>Item</th><th style={{ textAlign: "right" }}>Ordered</th><th style={{ textAlign: "right" }}>Invoiced</th>
                     <th style={{ textAlign: "right" }}>Pending</th><th style={{ textAlign: "right" }}>Rate</th>
-                    <th style={{ textAlign: "right" }}>Amount</th><th style={{ textAlign: "right" }}>In stock</th>
+                    <th style={{ textAlign: "right" }}>Amount</th><th style={{ textAlign: "right" }}>Available</th>
                   </tr></thead>
                   <tbody>
                     {items.map(i => {
-                      const short = i.product_id && Number(i.pending_qty) > Number(i.stock_on_hand || 0)
+                      const short = !!i.product_id && o.status === "Draft" && (needByProduct[i.product_id] || 0) > Number(i.available ?? 0) + 0.0005
                       return (
                         <tr key={i.id}>
                           <td>{i.description || i.product_name}</td>
@@ -231,8 +245,8 @@ export default function SalesOrderDetailPage() {
                           <td className="r" style={{ fontWeight: 700 }}>{fmtQty(i.pending_qty)}</td>
                           <td className="r">{fmtMoney(i.unit_price)}</td>
                           <td className="r">{fmtMoney(i.total)}</td>
-                          <td className="r" style={short && o.status !== "Cancelled" ? { color: "var(--warning)", fontWeight: 700 } : undefined}>
-                            {i.product_id ? fmtQty(i.stock_on_hand) : "-"}
+                          <td className="r" style={short ? { color: "var(--danger)", fontWeight: 700 } : undefined}>
+                            {i.product_id ? fmtQty(i.available) : "-"}
                           </td>
                         </tr>
                       )

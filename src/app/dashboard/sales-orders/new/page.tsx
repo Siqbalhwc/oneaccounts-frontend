@@ -12,6 +12,7 @@ import { fmtMoney, round2 } from "@/lib/money"
 import { searchMatches } from "@/lib/searchMatch"
 import { normBase, whtCodeUsable } from "@/lib/wht"
 import { SO_CSS } from "@/lib/salesOrder"
+import { fmtQty } from "@/lib/format-number"
 
 type Line = {
   key: string
@@ -68,6 +69,7 @@ function SalesOrderFormContent() {
   const [tempKey] = useState(() => `so-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const [requestId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : null))
 
+  const [avail, setAvail] = useState<Record<number, { on_hand: number; reserved_others: number; available: number }>>({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const postingRef = useRef(false)
@@ -129,6 +131,27 @@ function SalesOrderFormContent() {
     return () => document.removeEventListener("mousedown", onDoc)
   }, [])
 
+
+  // ---- stock availability (on hand minus what other confirmed orders are holding) ----
+  const productKey = lines.map(l => l.product_id || "").filter(Boolean).sort().join(",")
+  useEffect(() => {
+    if (!companyId || !productKey) { setAvail({}); return }
+    const ids = Array.from(new Set(lines.map(l => l.product_id).filter(Boolean))) as number[]
+    let alive = true
+    const t = setTimeout(() => {
+      supabase.rpc("get_sales_order_availability", {
+        p_company_id: companyId, p_product_ids: ids, p_exclude_so: editId ? Number(editId) : null,
+      }).then(({ data }) => {
+        if (!alive || !Array.isArray(data)) return
+        const m: Record<number, { on_hand: number; reserved_others: number; available: number }> = {}
+        data.forEach((r: any) => { m[r.product_id] = { on_hand: Number(r.on_hand), reserved_others: Number(r.reserved_others), available: Number(r.available) } })
+        setAvail(m)
+      })
+    }, 250)
+    return () => { alive = false; clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productKey, companyId, editId, supabase])
+
   // ---- calculations (same rounding as the database and the invoice) ----
   const taxRateOf = (id: string) => Number((taxCodes.find((t: any) => String(t.id) === id) || {}).rate || 0)
   const calc = lines.map(l => {
@@ -149,15 +172,22 @@ function SalesOrderFormContent() {
   }, [subtotal, grandTotal, selWhtBase, whtRate, whtCodeId, whtManual, taxEnabled])
   const whtEst = taxEnabled && whtCodeId ? Math.min(round2(whtAmount || 0), grandTotal) : 0
 
-  // stock warning (an order does not reserve stock; it is only a heads-up)
-  const wantedByProduct: Record<number, number> = {}
-  lines.forEach(l => { if (l.product_id) wantedByProduct[l.product_id] = (wantedByProduct[l.product_id] || 0) + Number(l.qty || 0) })
+  // stock check: a CONFIRMED order holds its stock, so it cannot be confirmed when stock is short
+  const needByProduct: Record<number, number> = {}
+  lines.forEach(l => { if (l.product_id) needByProduct[l.product_id] = (needByProduct[l.product_id] || 0) + Number(l.qty || 0) })
+  const shortOf = (pid: number): number => {
+    const a = avail[pid]
+    if (!a) return 0
+    const sh = (needByProduct[pid] || 0) - a.available
+    return sh > 0.0005 ? round2(sh) : 0
+  }
+  const anyShort = Object.keys(needByProduct).some(k => shortOf(Number(k)) > 0)
   const stockWarn = (l: Line): string => {
     if (!l.product_id) return ""
-    const p = products.find((x: any) => x.id === l.product_id)
-    if (!p) return ""
-    const need = wantedByProduct[l.product_id] || 0
-    return need > Number(p.qty_on_hand || 0) ? `In stock: ${Number(p.qty_on_hand || 0)}. Short by ${round2(need - Number(p.qty_on_hand || 0))}.` : ""
+    const sh = shortOf(l.product_id)
+    if (!sh) return ""
+    const a = avail[l.product_id]
+    return `Available: ${fmtQty(a.available)}${a.reserved_others > 0 ? ` (${fmtQty(a.reserved_others)} held for other confirmed orders)` : ""}. Ordered ${fmtQty(needByProduct[l.product_id])}, short by ${fmtQty(sh)}.`
   }
 
   const setLine = (key: string, patch: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...patch } : l)))
@@ -275,12 +305,12 @@ function SalesOrderFormContent() {
     <>
       {editId ? (
         <>
-          <button className="so-btn so-btn-primary so-btn-block" disabled={saving} onClick={() => save("keep")}>{saving ? "Saving..." : "Save changes"}</button>
-          {status === "Draft" && <button className="so-btn so-btn-block" disabled={saving} onClick={() => save("confirm")}>Save and confirm</button>}
+          <button className="so-btn so-btn-primary so-btn-block" disabled={saving || (status === "Confirmed" && anyShort)} onClick={() => save("keep")}>{saving ? "Saving..." : "Save changes"}</button>
+          {status === "Draft" && <button className="so-btn so-btn-block" disabled={saving || anyShort} onClick={() => save("confirm")}>Save and confirm</button>}
         </>
       ) : (
         <>
-          <button className="so-btn so-btn-primary so-btn-block" disabled={saving} onClick={() => save("confirm")}>{saving ? "Saving..." : "Confirm order"}</button>
+          <button className="so-btn so-btn-primary so-btn-block" disabled={saving || anyShort} onClick={() => save("confirm")}>{saving ? "Saving..." : "Confirm order"}</button>
           <button className="so-btn so-btn-block" disabled={saving} onClick={() => save("draft")}>Save as draft</button>
         </>
       )}
@@ -300,6 +330,7 @@ function SalesOrderFormContent() {
         </div>
 
         {error && <div className="so-alert so-alert-err">{error}</div>}
+        {anyShort && <div className="so-alert so-alert-warn">Some items are short of stock. You can save this order as a draft, but it cannot be confirmed until the stock is available. A confirmed order holds its stock for the customer.</div>}
 
         <div className="so-cols">
           {/* LEFT: the order */}
@@ -396,7 +427,7 @@ function SalesOrderFormContent() {
                           onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={15} /></button>
                       </div>
                     </div>
-                    {warn && <div className="so-alert so-alert-warn" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{warn} The order does not reserve stock.</div>}
+                    {warn && <div className="so-alert so-alert-err" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{warn}</div>}
                   </div>
                 )
               })}
@@ -479,7 +510,7 @@ function SalesOrderFormContent() {
         <div className="so-mobilebar">
           <button className="so-btn" disabled={saving} onClick={() => router.push(editId ? `/dashboard/sales-orders/${editId}` : "/dashboard/sales-orders")}>Cancel</button>
           {!editId && <button className="so-btn" disabled={saving} onClick={() => save("draft")}>Draft</button>}
-          <button className="so-btn so-btn-primary" disabled={saving} onClick={() => save(editId ? "keep" : "confirm")}>{saving ? "Saving..." : editId ? "Save" : "Confirm"}</button>
+          <button className="so-btn so-btn-primary" disabled={saving || (editId ? (status === "Confirmed" && anyShort) : anyShort)} onClick={() => save(editId ? "keep" : "confirm")}>{saving ? "Saving..." : editId ? "Save" : "Confirm"}</button>
         </div>
       </div>
     </div>
