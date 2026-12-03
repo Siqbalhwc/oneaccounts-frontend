@@ -24,6 +24,8 @@ import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useDocCurrency } from "@/lib/useDocCurrency"
 import DocCurrencyBox from "@/components/DocCurrencyBox"
+import { useSoInvoice, soValidateItems } from "@/lib/useSoInvoice"
+import { SoInvoiceGate, SoInvoiceBanner } from "@/components/SoInvoice"
 
 // Rounding policy: tax is per line, from the rounded line total, 2 decimals (same maths as the database)
 const lineTaxOf = (qty: any, price: any, rate: any) =>
@@ -215,6 +217,8 @@ function NewInvoicePageContent() {
         if (!bill) return
         // A returned invoice is locked: send the user to its read-only page instead
         if (bill.status === "Returned") { router.replace(`/dashboard/invoices/${bill.id}`); return }
+        // An invoice made from a sales order is tied to the order: it cannot be edited (reverse it instead)
+        if (bill.so_id) { router.replace(`/dashboard/invoices/${bill.id}`); return }
         setCustomerId(bill.party_id)
         const cust = customers.find((s: any) => s.id === bill.party_id)
         if (cust) { setSelectedCustomer(cust); setCustomerSearch(cust.name) }
@@ -329,6 +333,7 @@ function NewInvoicePageContent() {
   }
 
   const selectCustomer = (c: any) => {
+    if (so.order) return   // the customer comes from the sales order
     setCustomerId(c.id)
     setSelectedCustomer(c)
     applyCustomerTags(c)
@@ -337,6 +342,7 @@ function NewInvoicePageContent() {
   }
 
   const clearCustomer = () => {
+    if (so.order) return
     setCustomerId(null)
     setSelectedCustomer(null)
     setCustomerSearch("")
@@ -349,6 +355,7 @@ function NewInvoicePageContent() {
   )
 
   const addProductItem = (prod: any) => {
+    if (so.order) { setError("The items come from the sales order and cannot be added here."); return }
     let newTaxCodeId = prod.default_tax_code_id ? String(prod.default_tax_code_id) : null
     let newTaxRate = 0
     let newTaxAmount = 0
@@ -387,6 +394,7 @@ function NewInvoicePageContent() {
   }
 
   const addManualItem = () => {
+    if (so.order) { setError("The items come from the sales order and cannot be added here."); return }
     setItems([...items, {
       product_id: null,
       description: "",
@@ -529,6 +537,21 @@ function NewInvoicePageContent() {
 
   const hasStockErrors = Object.keys(stockErrors).length > 0
 
+  // Invoice made from a sales order (?so=ID): fills the customer and items from the order
+  const so = useSoInvoice({
+    soParam: searchParams.get("so"), editId, companyId, customers, supabase,
+    onPrefill: (p) => {
+      setCustomerId(p.customer.id)
+      setSelectedCustomer(p.customer)
+      setCustomerSearch(p.customer.name)
+      setShowCustomerList(false)
+      setItems(p.items)
+      if (p.reference) setReference(p.reference)
+      if (p.notes) setNotes(p.notes)
+      if (p.wht) { setWhtCodeId(p.wht.codeId); setWhtRate(p.wht.rate); setWhtManual(false) }
+    },
+  })
+
   const uploadAttachment = async (file: File) => {
     if (!companyId) return
     setUploadingAttachment(true)
@@ -576,6 +599,8 @@ function NewInvoicePageContent() {
   const submitInvoice = async () => {
     if (!customerId) { setError("Please select a customer"); return }
     if (items.length === 0) { setError("Add at least one item"); return }
+    const soErr = soValidateItems(items, so.order)
+    if (soErr) { setError(soErr); return }
     if (items.some((i: any) => i.qty === "" || !Number(i.qty) || i.unit_price === "")) { setError("Enter Qty and Rate for every item"); return }
     if (hasStockErrors) {
       setError("Cannot save: some items have insufficient stock. Please adjust quantities.");
@@ -689,8 +714,9 @@ function NewInvoicePageContent() {
         tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
         tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
         tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
+        so_item_id: i.so_item_id || null,
       }))
-      const { data, error: rpcError } = await supabase.rpc(invOpts.manualNo && manualNo.trim() ? 'create_invoice_with_number' : 'create_invoice_transaction', {
+      const { data, error: rpcError } = await supabase.rpc(so.order ? 'create_so_invoice_transaction' : (invOpts.manualNo && manualNo.trim() ? 'create_invoice_with_number' : 'create_invoice_transaction'), {
         p_company_id: companyId,
         p_party_id: customerId,
         p_invoice_date: invoiceDate,
@@ -705,6 +731,7 @@ function NewInvoicePageContent() {
         p_business_type: businessType,
         ...dc.payload(),
         ...(invOpts.manualNo && manualNo.trim() ? { p_invoice_no: manualNo.trim() } : {}),
+        ...(so.order ? { p_so_id: so.order.id, p_request_id: so.requestId } : {}),
       })
       if (rpcError) {
         setError(rpcError.message || "Failed to save invoice")
@@ -1067,6 +1094,7 @@ function NewInvoicePageContent() {
           <button className="inv-btn" onClick={() => router.push("/dashboard/invoices")}>View List</button>
         </div>
 
+        <SoInvoiceBanner order={so.order} error={so.error} />
         {error && <div className="oa-alert oa-alert-error">{error}</div>}
         {flash && (
           <div id="inv-flash-bar" className="oa-alert oa-alert-success" style={{ flexWrap: "wrap" }}>
@@ -1426,7 +1454,9 @@ function NewInvoicePageContent() {
 export default function Page() {
   return (
     <Suspense fallback={<div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading invoice form...</div>}>
-      <NewInvoicePageContent />
+      <SoInvoiceGate>
+        <NewInvoicePageContent />
+      </SoInvoiceGate>
     </Suspense>
   )
 }

@@ -162,6 +162,8 @@ export default function SalesOrderDetailPage() {
   const shortItems = items.filter((i: any, idx: number) => i.product_id && items.findIndex((x: any) => x.product_id === i.product_id) === idx
     && (needByProduct[i.product_id] || 0) > Number(i.available ?? 0) + 0.0005)
   const anyShort = shortItems.length > 0
+  const hasInvoices = data.progress !== "Not invoiced"
+  const canInvoice = canEdit && o.status === "Confirmed" && items.some((i: any) => Number(i.pending_qty) > 0)
 
   return (
     <div className="so-page">
@@ -181,10 +183,11 @@ export default function SalesOrderDetailPage() {
             <button className="so-btn" disabled={pdfBusy} onClick={handlePrintPDF}><Printer size={14} /> {pdfBusy ? "Preparing..." : "PDF"}</button>
             {canEdit && (<>
               {o.status === "Draft" && <button className="so-btn so-btn-primary" disabled={busy || anyShort} title={anyShort ? "Not enough stock to confirm" : undefined} onClick={() => setStatus("Confirmed")}>Confirm order</button>}
-              {o.status !== "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => router.push(`/dashboard/sales-orders/new?id=${o.id}`)}><Pencil size={14} /> Edit</button>}
-              {o.status === "Confirmed" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Set to draft</button>}
+              {canInvoice && <button className="so-btn so-btn-primary" disabled={busy} onClick={() => router.push(`/dashboard/invoices/new?so=${o.id}`)}>Create invoice</button>}
+              {o.status !== "Cancelled" && !hasInvoices && <button className="so-btn" disabled={busy} onClick={() => router.push(`/dashboard/sales-orders/new?id=${o.id}`)}><Pencil size={14} /> Edit</button>}
+              {o.status === "Confirmed" && !hasInvoices && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Set to draft</button>}
               {o.status === "Cancelled" && <button className="so-btn" disabled={busy} onClick={() => setStatus("Draft")}>Reopen as draft</button>}
-              {o.status !== "Cancelled" && <button className="so-btn so-btn-danger" disabled={busy} onClick={() => setStatus("Cancelled")}>Cancel order</button>}
+              {o.status !== "Cancelled" && !hasInvoices && <button className="so-btn so-btn-danger" disabled={busy} onClick={() => setStatus("Cancelled")}>Cancel order</button>}
               {o.status === "Draft" && <button className="so-btn so-btn-danger" disabled={busy} onClick={remove}>Delete</button>}
             </>)}
           </div>
@@ -197,8 +200,15 @@ export default function SalesOrderDetailPage() {
             Not enough stock to confirm this order: {shortItems.map((i: any) => `${i.product_name || i.description} (available ${fmtQty(i.available)}, needed ${fmtQty(needByProduct[i.product_id])})`).join("; ")}.
           </div>
         )}
-        {o.status === "Confirmed" && (
+        {o.status === "Confirmed" && !hasInvoices && (
           <div className="so-alert so-alert-ok">Stock for this order is held for the customer. To release it, cancel the order.</div>
+        )}
+        {o.status === "Confirmed" && hasInvoices && (
+          <div className="so-alert so-alert-ok">
+            {data.progress === "Fully invoiced"
+              ? "This order is fully invoiced. To cancel or change it, reverse its invoice(s) first."
+              : "Stock for the part not yet invoiced is still held. To cancel or change the order, reverse its invoice(s) first."}
+          </div>
         )}
 
         <div className="so-card" style={{ padding: "12px 16px" }}>
@@ -261,8 +271,11 @@ export default function SalesOrderDetailPage() {
               {invoices.length === 0
                 ? <p className="so-muted" style={{ fontSize: 13, margin: 0 }}>No invoices have been created from this order yet.</p>
                 : invoices.map(inv => (
-                    <div key={inv.id} className="so-row">
-                      <button className="so-link" onClick={() => router.push(`/dashboard/invoices/${inv.id}`)}>{inv.invoice_no}</button>
+                    <div key={inv.id} className="so-row" style={{ alignItems: "center" }}>
+                      <span>
+                        <button className="so-link" onClick={() => router.push(`/dashboard/invoices/${inv.id}`)}>{inv.invoice_no}</button>
+                        <span className="so-muted" style={{ fontSize: 11, marginLeft: 8 }}>{fmtDate(inv.date)} · {inv.status}</span>
+                      </span>
                       <span className="so-num">{fmtMoney(inv.total)}</span>
                     </div>
                   ))}
