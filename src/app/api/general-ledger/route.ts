@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveParties, partyKey } from '@/lib/partyLookup'
 import { makeOpeningDrill } from '@/lib/openingDrill'
+import { hideSupersededPostings } from '@/lib/ledgerCleanHistory'  // LEDGER-CLEAN-HISTORY
 
 export async function GET(request: NextRequest) {
   // 1. Authenticate using standard server client
@@ -84,7 +85,9 @@ export async function GET(request: NextRequest) {
 
     // 3. Sort and compute balances -- date first, then real creation time as a
     // same-day tiebreaker so entries reflect true chronological order.
-    const sorted = [...allLines].sort((a: any, b: any) => {
+    // LEDGER-CLEAN-HISTORY: hide the superseded edit trail of payments / receipts (display only, totals unchanged)
+    const visibleLines = hideSupersededPostings(allLines)
+    const sorted = [...visibleLines].sort((a: any, b: any) => {
       const dateA = a.journal_entries?.date || ''
       const dateB = b.journal_entries?.date || ''
       const dateCompare = dateA.localeCompare(dateB)
