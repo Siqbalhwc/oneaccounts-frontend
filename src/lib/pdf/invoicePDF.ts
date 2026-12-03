@@ -159,7 +159,11 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   if (data.companyPhone && !data.hideLogo)   { doc.text("Phone: " + data.companyPhone, textX, infoY); infoY += 4 }
   if (data.companyEmail && !data.hideLogo)   { doc.text("Email: " + data.companyEmail, textX, infoY); infoY += 4 }
   const coTaxLine = data.showNtnStrn ? taxText(data.companyNtn, data.companyStrn) : ""
-  if (coTaxLine) { doc.text(coTaxLine, textX, infoY); infoY += 4 }
+  if (coTaxLine) {
+    // BILLTO-CLEAN: when our own letterhead is used, the company NTN / STRN is the only line printed here, so make it clear and readable
+    if (data.hideLogo) { doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...DARK) }
+    doc.text(coTaxLine, textX, infoY); infoY += 4
+  }
 
   // ── REPORT TITLE ─────────────────────────────────────────────────
   doc.setFont("helvetica", "bold")
@@ -221,50 +225,54 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.setFont("helvetica", "bold")
   doc.setFontSize(13)
   doc.setTextColor(...DARK)
-  doc.text(data.customerName || "", ML, Y)
+  // BILLTO-CLEAN: a long customer name wraps instead of running into AMOUNT DUE
+  const custNameLines: string[] = doc.splitTextToSize((data.customerName || "").trim(), CW * 0.58)
+  doc.text(custNameLines, ML, Y)
 
   doc.setFont("helvetica", "bold")
   doc.setFontSize(18)
   doc.setTextColor(...AMBER)
   doc.text(pkr(data.balanceDue), PW - MR, Y, { align: "right" })
 
-  Y += 5
+  Y += 5 + (custNameLines.length - 1) * 5.3
+
+  // BILLTO-CLEAN: stacked customer block - address, then phone / email, then NTN / STRN (no dash bullets)
+  const BT_GREY: [number, number, number] = [71, 85, 105]
+  const address = (data.customerAddress ?? "").replace(/\s*[\r\n]+\s*/g, ", ").replace(/\s{2,}/g, " ").replace(/,(\s*,)+/g, ",").trim()
+  if (address) {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(...BT_GREY)
+    const addrLines = doc.splitTextToSize(address, CW * 0.55)
+    doc.text(addrLines, ML, Y)
+    Y += addrLines.length * 4.4
+  }
 
   const phone = (data.customerPhone ?? "").trim()
   if (phone) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(9)
-    doc.setTextColor(...MUTED)
-    doc.text("- " + phone, ML, Y)
-    Y += 4.5
-  }
-
-  const address = (data.customerAddress ?? "").trim()
-  if (address) {
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    doc.setTextColor(...MUTED)
-    const addrLines = doc.splitTextToSize("- " + address, CW * 0.55)
-    doc.text(addrLines, ML, Y)
-    Y += addrLines.length * 4.5
+    doc.setTextColor(...BT_GREY)
+    doc.text("Phone: " + phone, ML, Y)
+    Y += 4.4
   }
 
   const email = (data.customerEmail ?? "").trim()
   if (email) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(9)
-    doc.setTextColor(...MUTED)
-    doc.text("- " + email, ML, Y)
-    Y += 4.5
+    doc.setTextColor(...BT_GREY)
+    doc.text("Email: " + email, ML, Y)
+    Y += 4.4
   }
 
   const partyTaxLine = data.showNtnStrn ? taxText(data.customerNtn, data.customerStrn) : ""
   if (partyTaxLine) {
-    doc.setFont("helvetica", "normal")
+    doc.setFont("helvetica", "bold")
     doc.setFontSize(9)
-    doc.setTextColor(...MUTED)
-    doc.text("- " + partyTaxLine, ML, Y)
-    Y += 4.5
+    doc.setTextColor(...DARK)
+    doc.text(partyTaxLine, ML, Y)
+    Y += 4.8
   }
 
   const statusText = (data.status || "Unpaid").toUpperCase()

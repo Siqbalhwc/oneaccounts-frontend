@@ -50,15 +50,11 @@ $edits = @(
   doc.text(pkr(data.balanceDue), PW - MR, Y, { align: "right" })
 
   Y += 5
-
-  const phone
 '@
      repl = @'
   doc.text(pkr(data.balanceDue), PW - MR, Y, { align: "right" })
 
   Y += 5 + (custNameLines.length - 1) * 5.3
-
-  const phone
 '@ },
   @{ f='src/lib/pdf/invoicePDF.ts'; n=1
      find = @'

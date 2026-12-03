@@ -130,6 +130,11 @@ export default function PaymentsPage() {
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [reverseTarget, setReverseTarget] = useState<any>(null)
   const [reversing, setReversing] = useState(false)
+  // REVERSAL-DATE: the user chooses the date the reversal is posted on (default = date of the document)
+  const [reverseDate, setReverseDate] = useState("")
+  const reverseToday = () => new Date().toLocaleDateString("en-CA")
+  const reverseMax = (docDate: string) => (docDate > reverseToday() ? docDate : reverseToday())
+  const reverseDateBad = (docDate: string) => !/^\d{4}-\d{2}-\d{2}$/.test(reverseDate) || reverseDate < docDate || reverseDate > reverseMax(docDate)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
@@ -162,7 +167,7 @@ export default function PaymentsPage() {
 
   const handleReverse = (paymentId: number) => {
     const pay = payments.find(p => p.id === paymentId)
-    if (pay) setReverseTarget(pay)
+    if (pay) { setReverseTarget(pay); setReverseDate(String(pay.payment_date || "").slice(0, 10)) }
   }
 
   const friendlyReverseError = (msg: string) => {
@@ -176,8 +181,9 @@ export default function PaymentsPage() {
   const confirmReverse = async () => {
     if (!reverseTarget || reversing) return
     const pay = reverseTarget
+    if (reverseDateBad(String(pay.payment_date || "").slice(0, 10))) return
     setReversing(true)
-    const { error } = await supabase.rpc('reverse_vendor_payment', { p_payment_id: pay.id, p_company_id: companyId })
+    const { error } = await supabase.rpc('reverse_vendor_payment', { p_payment_id: pay.id, p_company_id: companyId, p_reversal_date: reverseDate })
     setReversing(false)
     setReverseTarget(null)
     if (error) {
@@ -470,9 +476,13 @@ export default function PaymentsPage() {
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
               A reversing journal entry will be posted, and the supplier balance and any bills paid by this payment will be restored. The original entry is kept for audit.
             </p>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--text-muted)", margin: "0 0 6px 0" }}>Reversal date</label>
+            <input type="date" value={reverseDate} min={String(reverseTarget.payment_date || "").slice(0, 10)} max={reverseMax(String(reverseTarget.payment_date || "").slice(0, 10))} onChange={(e) => setReverseDate(e.target.value)} disabled={reversing}
+              style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", fontSize: 16, border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", color: "var(--text)", marginBottom: 6 }} />
+            <p style={{ fontSize: 11.5, color: "var(--text-muted)", margin: "0 0 18px 0", lineHeight: 1.4 }}>The reversal is posted on this date. It starts at the payment date; change it only if the reversal belongs to a later date.</p>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button className="oa-btn" onClick={() => setReverseTarget(null)} disabled={reversing}>Cancel</button>
-              <button className="oa-btn oa-btn-primary" onClick={confirmReverse} disabled={reversing}>{reversing ? "Reversing..." : "Reverse Payment"}</button>
+              <button className="oa-btn oa-btn-primary" onClick={confirmReverse} disabled={reversing || reverseDateBad(String(reverseTarget.payment_date || "").slice(0, 10))}>{reversing ? "Reversing..." : "Reverse Payment"}</button>
             </div>
           </div>
         </div>
