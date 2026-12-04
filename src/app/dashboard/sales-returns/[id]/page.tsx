@@ -203,6 +203,7 @@ export default function SalesReturnDetailPage() {
     try {
       const { data: cu } = await supabase.from("customers")
         .select("name, code, phone, address, email, ntn, strn").eq("id", ret.party_id).maybeSingle()
+      const { data: stl } = await supabase.from("sales_return_settlements").select("applied_to_invoice, freed_to_advance").eq("return_id", ret.id).maybeSingle()
       const fmt = (d?: string) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
       const lines = (ret.items || []).map((i: any) => ({
         description: i.description || i.product_name || "",
@@ -223,7 +224,7 @@ export default function SalesReturnDetailPage() {
         customer: { name: (cu as any)?.name || ret.customer?.name || "", code: (cu as any)?.code, phone: (cu as any)?.phone, address: (cu as any)?.address, email: (cu as any)?.email, ntn: (cu as any)?.ntn, strn: (cu as any)?.strn },
         items: lines,
         subtotal: Number(ret.total) - totalTax, totalTax, total: Number(ret.total),
-        reason, settlement: null,
+        reason, settlement: stl ? { appliedToInvoice: Number((stl as any).applied_to_invoice), movedToAdvance: Number((stl as any).freed_to_advance) } : null,
       })
       doc.save("CreditNote_" + String(ret.invoice_no).replace(/\//g, "-") + ".pdf")
     } catch (e: any) {

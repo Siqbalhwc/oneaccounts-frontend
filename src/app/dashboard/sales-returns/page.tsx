@@ -223,6 +223,9 @@ export default function SalesReturnsPage() {
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>To return an invoice, open it from Sales Invoices and use Return</p>
           </div>
         </div>
+        {hasFeature("sales_orders") && (
+          <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/sales-returns/create")}>New Return</button>
+        )}
       </div>
 
       <div className="summary-grid">
