@@ -141,20 +141,9 @@ export default function NewCustomerPage() {
           setDefaultActivityId((customer as any).default_activity_id ?? null)
         }
       } else {
-        const { data: codes } = await supabase
-          .from("customers")
-          .select("code")
-          .eq("company_id", cid)
-          .ilike("code", "CUST-%")
-          .order("code", { ascending: false })
-          .limit(1)
-
-        let nextNum = 1
-        if (codes && codes.length > 0) {
-          const match = codes[0].code?.match(/CUST-(\d+)/)
-          if (match) nextNum = parseInt(match[1], 10) + 1
-        }
-        setCustomerCode(`CUST-${String(nextNum).padStart(3, "0")}`)
+        const { data: nextCode, error: codeErr } = await supabase.rpc("next_party_code", { p_company_id: cid, p_kind: "customer" })
+        if (codeErr || !nextCode) setError("Could not create the customer code. Please reload the page.")
+        else setCustomerCode(nextCode as string)
       }
     }
 

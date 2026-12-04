@@ -139,20 +139,10 @@ export default function NewSupplierPage() {
         }
       } else {
         // Generate new code
-        supabase
-          .from("suppliers")
-          .select("code")
-          .eq("company_id", cid)
-          .ilike("code", "SUP-%")
-          .order("code", { ascending: false })
-          .limit(1)
-          .then(({ data }) => {
-            let nextNum = 1
-            if (data && data.length > 0) {
-              const match = data[0].code?.match(/SUP-(\d+)/)
-              if (match) nextNum = parseInt(match[1], 10) + 1
-            }
-            setSupplierCode(`SUP-${String(nextNum).padStart(3, "0")}`)
+        supabase.rpc("next_party_code", { p_company_id: cid, p_kind: "vendor" })
+          .then(({ data, error: codeErr }: any) => {
+            if (codeErr || !data) setError("Could not create the supplier code. Please reload the page.")
+            else setSupplierCode(data as string)
           })
       }
 

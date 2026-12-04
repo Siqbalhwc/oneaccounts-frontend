@@ -477,13 +477,9 @@ export default function SuppliersPage() {
         <div className="oa-list-actions">
           {showImportExport && (
             <>
-              <button className="oa-btn oa-btn-outline" onClick={downloadTemplate} title="Download CSV template">
-                <FileText size={14} /> Template
-              </button>
-              <label className="oa-btn oa-btn-outline" style={{ cursor: "pointer" }}>
+              <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/import-parties?type=vendor")} title="Import from Excel or CSV">
                 <Upload size={14} /> Import
-                <input type="file" accept=".csv" onChange={handleImport} ref={fileInputRef} style={{ display: "none" }} />
-              </label>
+              </button>
               <button className="oa-btn oa-btn-outline" onClick={handleExport} title="Export to CSV">
                 <Download size={14} /> Export
               </button>

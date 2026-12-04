@@ -63,7 +63,7 @@ export default function DataManagementPage() {
   const [companyId, setCompanyId] = useState<string | null>(null)
 
   const [importFile, setImportFile] = useState<File | null>(null)
-  const [importEntity, setImportEntity] = useState("customer")
+  const [importEntity, setImportEntity] = useState("product")
   const [importing, setImporting] = useState(false)
   const [importPreview, setImportPreview] = useState<Record<string, string>[]>([])
   const [columnMap, setColumnMap] = useState<Record<string, string>>({})
@@ -543,16 +543,16 @@ export default function DataManagementPage() {
         <div className="import-section">
           <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 10, color: "#F1F5F9" }}>📥 Import from CSV or Excel</h3>
           <p style={{ fontSize: 12, color: "var(--text-soft)", marginBottom: 12 }}>
-            Upload a CSV or Excel (.xlsx) file to bulk import Customers, Suppliers, or Products. Download the template for correct format.
+            Customers and Vendors have their own checked import (buttons below). The box underneath imports Products from CSV or Excel.
           </p>
 
           <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-            <button className="dm-btn dm-btn-outline" onClick={() => downloadTemplate("customer")}>
-              <Download size={14} /> Customer Template
-            </button>
-            <button className="dm-btn dm-btn-outline" onClick={() => downloadTemplate("supplier")}>
-              <Download size={14} /> Supplier Template
-            </button>
+            <a className="dm-btn dm-btn-outline" href="/dashboard/import-parties?type=customer">
+              <Upload size={14} /> Import Customers
+            </a>
+            <a className="dm-btn dm-btn-outline" href="/dashboard/import-parties?type=vendor">
+              <Upload size={14} /> Import Vendors
+            </a>
             <button className="dm-btn dm-btn-outline" onClick={() => downloadTemplate("product")}>
               <Download size={14} /> Product Template
             </button>
@@ -560,8 +560,6 @@ export default function DataManagementPage() {
 
           <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
             <select value={importEntity} onChange={(e) => setImportEntity(e.target.value)}>
-              <option value="customer">Customers</option>
-              <option value="supplier">Suppliers</option>
               <option value="product">Products</option>
             </select>
             <input type="file" accept=".csv,.xlsx" onChange={handleFileChange} />
