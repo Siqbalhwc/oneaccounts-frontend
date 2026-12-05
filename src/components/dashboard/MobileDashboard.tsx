@@ -38,6 +38,7 @@ export default function MobileDashboard({
   const [greeting, setGreeting] = useState("")
   const [userName, setUserName] = useState("")
   const [loading, setLoading] = useState(true)
+  const [period, setPeriod] = useState<"this_month" | "all">("this_month") // MONTH-DEFAULT
   const [revenueTotal, setRevenueTotal] = useState(0)
   const [expenseTotal, setExpenseTotal] = useState(0)
   const [cashBalance, setCashBalance] = useState(0)
@@ -65,29 +66,45 @@ export default function MobileDashboard({
   // ── Dashboard metrics ──
   useEffect(() => {
     if (!companyId) return
+    let cancelled = false
     const fetchData = async () => {
       setLoading(true)
       try {
-        const { data, error } = await supabase.rpc("get_dashboard_metrics", {
-          p_company_id: companyId,
-        })
+        const now = new Date()
+        const pad = (n: number) => String(n).padStart(2, "0")
+        const ym = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+        const all = supabase.rpc("get_dashboard_metrics", { p_company_id: companyId })
+        const chosen = period === "all"
+          ? all
+          : supabase.rpc("get_dashboard_metrics", {
+              p_company_id: companyId,
+              p_date_from: `${ym}-01`,
+              p_date_to: `${ym}-${pad(lastDay)}`,
+            })
+        // The profit graph always shows recent months, so it uses the unfiltered figures
+        const [main, trend] = period === "all"
+          ? await all.then((x: any) => [x, x])
+          : await Promise.all([chosen, all])
+        if (cancelled) return
 
-        if (!error && data) {
-          setRevenueTotal(data.revenueTotal || 0)
-          setExpenseTotal(data.expenseTotal || 0)
-          setCashBalance(data.cashBalance || 0)
-          setTotalReceivables(data.totalReceivables || 0)
-          setTotalPayables(data.totalPayables || 0)
-          setMonthlyProfit(data.monthlyProfit || [])
+        if (!main.error && main.data) {
+          setRevenueTotal(main.data.revenueTotal || 0)
+          setExpenseTotal(main.data.expenseTotal || 0)
+          setCashBalance(main.data.cashBalance || 0)
+          setTotalReceivables(main.data.totalReceivables || 0)
+          setTotalPayables(main.data.totalPayables || 0)
         }
+        if (!trend.error && trend.data) setMonthlyProfit(trend.data.monthlyProfit || [])
       } catch (err) {
         console.error("Mobile dashboard fetch error:", err)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
     fetchData()
-  }, [companyId])
+    return () => { cancelled = true }
+  }, [companyId, period])
 
   const grossProfit = revenueTotal - expenseTotal
 
@@ -130,6 +147,18 @@ export default function MobileDashboard({
         <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
           {businessType === "trading" ? "Trading Dashboard" : "Service Dashboard"}
         </div>
+        <select
+          aria-label="Dashboard period"
+          value={period}
+          onChange={(e) => setPeriod(e.target.value as "this_month" | "all")}
+          style={{
+            marginTop: 8, minHeight: 40, padding: "6px 10px", fontSize: 16, fontFamily: "inherit",
+            background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 8,
+          }}
+        >
+          <option value="this_month">This Month</option>
+          <option value="all">All Time</option>
+        </select>
       </div>
 
       {/* ── KPI Summary Cards ── */}

@@ -52,7 +52,7 @@ function getPeriodDates(key: PeriodKey): { start: string | null; end: string | n
   const y     = now.getFullYear()
   const m     = now.getMonth()
   const pad   = (n: number) => String(n).padStart(2, "0")
-  const ymd   = (d: Date)   => d.toISOString().split("T")[0]
+  const ymd   = (d: Date)   => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` // MONTH-DEFAULT: local date, not UTC
   const qStart = (q: number, yr: number) => new Date(yr, q * 3, 1)
   const qEnd   = (q: number, yr: number) => new Date(yr, q * 3 + 3, 0)
   const cq     = Math.floor(m / 3)
@@ -91,7 +91,7 @@ function getPreviousPeriodDates(key: PeriodKey): { start: string | null; end: st
   const y     = now.getFullYear()
   const m     = now.getMonth()
   const pad   = (n: number) => String(n).padStart(2, "0")
-  const ymd   = (d: Date)   => d.toISOString().split("T")[0]
+  const ymd   = (d: Date)   => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` // MONTH-DEFAULT: local date, not UTC
   const qStart = (q: number, yr: number) => new Date(yr, q * 3, 1)
   const qEnd   = (q: number, yr: number) => new Date(yr, q * 3 + 3, 0)
   const cq     = Math.floor(m / 3)
@@ -754,7 +754,7 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
   const [businessType,    setBusinessType]       = useState("")
   const [loading,         setLoading]            = useState(true)   // first-ever load only
   const [refreshing,      setRefreshing]         = useState(false)  // subsequent period/refresh fetches
-  const [selectedPeriod,  setSelectedPeriod]     = useState<PeriodKey>("all")
+  const [selectedPeriod,  setSelectedPeriod]     = useState<PeriodKey>("this_month")
   const [isNewCompany,    setIsNewCompany]        = useState(false)
   const [lastUpdated,     setLastUpdated]         = useState<Date | null>(null)
   const hasLoadedOnce = useRef(false)
@@ -808,13 +808,13 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
     else setRefreshing(true)
 
     let finished = false
+    // LOAD-FIX: after 15s stop the loading animation, but still accept the figures if they arrive later
     const safetyTimer = setTimeout(() => {
       if (!finished) {
-        finished = true
         setLoading(false)
         setRefreshing(false)
       }
-    }, 8000)
+    }, 15000)
 
     try {
       const { data, error } = await supabase.rpc("get_dashboard_metrics", {

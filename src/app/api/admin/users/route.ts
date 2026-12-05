@@ -88,6 +88,12 @@ async function getCurrentUserCount(companyId: string): Promise<number> {
   return count || 0
 }
 
+// LOAD-FIX: many screens read the company from the login itself, so an added user must carry it
+async function tagLoginWithCompany(userId: string, companyId: string) {
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { app_metadata: { company_id: companyId } })
+  if (error) console.error('Could not tag login with company:', error.message)
+}
+
 // ── GET (list users who have a role in this company) ──
 export async function GET() {
   const { error, status, companyId } = await requireAdmin()
@@ -199,7 +205,7 @@ export async function POST(request: Request) {
 
   // If invite succeeded, store the role and we're done
   if (!inviteError && inviteData.user) {
-    await supabaseAdmin
+    const { error: roleError } = await supabaseAdmin
       .from('user_roles')
       .upsert({
         user_id: inviteData.user.id,
@@ -207,6 +213,7 @@ export async function POST(request: Request) {
         role,
         is_active: true,
       })
+    if (!roleError) await tagLoginWithCompany(inviteData.user.id, companyId as string)
 
     return NextResponse.json({
       success: true,
@@ -240,12 +247,13 @@ export async function POST(request: Request) {
       .maybeSingle()
 
     if (existingRole) {
-      await supabaseAdmin
+      const { error: roleError } = await supabaseAdmin
         .from('user_roles')
         .update({ role, is_active: true })
         .eq('id', existingRole.id)
+      if (!roleError) await tagLoginWithCompany(userId as string, companyId as string)
     } else {
-      await supabaseAdmin
+      const { error: roleError } = await supabaseAdmin
         .from('user_roles')
         .insert({
           user_id: userId,
@@ -253,6 +261,7 @@ export async function POST(request: Request) {
           role,
           is_active: true,
         })
+      if (!roleError) await tagLoginWithCompany(userId as string, companyId as string)
     }
 
     return NextResponse.json({
