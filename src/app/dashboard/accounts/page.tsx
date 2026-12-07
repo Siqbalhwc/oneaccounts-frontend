@@ -4,8 +4,9 @@ import { useState, useEffect, useMemo } from "react"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Plus, ArrowUpDown, ArrowUp, ArrowDown, Search, Edit, Trash2, X } from "lucide-react"
+import { Plus, ArrowUpDown, ArrowUp, ArrowDown, Search, Edit, Trash2, X, Upload } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
+import { usePlan } from "@/contexts/PlanContext"
 
 // Predefined categories (same as New Account page)
 const PREDEFINED_CATEGORIES = [
@@ -66,6 +67,7 @@ export default function AccountsPage() {
   const { role } = useRole()
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin"
+  const { hasFeature } = usePlan()
 
   const [accounts, setAccounts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -355,9 +357,16 @@ export default function AccountsPage() {
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Manage your general ledger accounts</p>
         </div>
         {canEdit && (
-          <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/accounts/new")}>
-            <Plus size={16} /> Add Account
-          </button>
+          <div className="oa-list-actions">
+            {hasFeature("csv_import_export") && (
+              <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/import-accounts")} title="Import from Excel or CSV">
+                <Upload size={14} /> Import
+              </button>
+            )}
+            <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/accounts/new")}>
+              <Plus size={16} /> Add Account
+            </button>
+          </div>
         )}
       </div>
 
