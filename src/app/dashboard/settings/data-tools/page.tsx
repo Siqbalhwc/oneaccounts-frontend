@@ -553,17 +553,14 @@ export default function DataManagementPage() {
             <a className="dm-btn dm-btn-outline" href="/dashboard/import-parties?type=vendor">
               <Upload size={14} /> Import Vendors
             </a>
-            <button className="dm-btn dm-btn-outline" onClick={() => downloadTemplate("product")}>
-              <Download size={14} /> Product Template
-            </button>
+            <a className="dm-btn dm-btn-outline" href="/dashboard/import-products">
+              <Upload size={14} /> Import Products
+            </a>
           </div>
 
-          <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-            <select value={importEntity} onChange={(e) => setImportEntity(e.target.value)}>
-              <option value="product">Products</option>
-            </select>
-            <input type="file" accept=".csv,.xlsx" onChange={handleFileChange} />
-          </div>
+          <p style={{ fontSize: 12, color: "var(--text-soft)", marginBottom: 16 }}>
+            Products now have their own checked import with opening stock. Use the Import Products button above.
+          </p>
 
           {validationError && (
             <div style={{ background: "#1E293B", border: "1px solid #EF4444", color: "#FCA5A5", padding: "8px 12px", borderRadius: 6, marginBottom: 12, fontSize: 13 }}>

@@ -7,7 +7,8 @@ import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { useRole } from "@/contexts/RoleContext"
-import { Plus, Edit, Trash2, Eye, ArrowUpDown, ArrowUp, ArrowDown, Search } from "lucide-react"
+import { Plus, Edit, Trash2, Eye, ArrowUpDown, ArrowUp, ArrowDown, Search, Upload } from "lucide-react"
+import { usePlan } from "@/contexts/PlanContext"
 import ActionSlots from "@/components/ActionSlots"
 
 interface Product {
@@ -57,6 +58,7 @@ export default function StockRegisterPage() {
   )
   const router = useRouter()
   const { role, loading: roleLoading } = useRole()
+  const { hasFeature } = usePlan()
   const canEdit = role === "admin" || role === "accountant"
   const canView = role === "admin" || role === "accountant"
 
@@ -510,9 +512,16 @@ export default function StockRegisterPage() {
           </p>
         </div>
         {canEdit && (
-          <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/products/new")}>
-            <Plus size={16} /> {isConstruction ? "Add Unit / Plot" : "Add Product"}
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {!isConstruction && hasFeature("csv_import_export") && (
+              <button className="oa-btn oa-btn-outline" onClick={() => router.push("/dashboard/import-products")} title="Import from Excel or CSV">
+                <Upload size={14} /> Import
+              </button>
+            )}
+            <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/products/new")}>
+              <Plus size={16} /> {isConstruction ? "Add Unit / Plot" : "Add Product"}
+            </button>
+          </div>
         )}
       </div>
 
