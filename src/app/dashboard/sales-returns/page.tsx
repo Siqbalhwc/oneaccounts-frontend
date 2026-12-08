@@ -81,7 +81,7 @@ export default function SalesReturnsPage() {
       .select("*")
       .eq("company_id", companyId)
       .eq("type", "sale_return")
-      .is("deleted_at", null)
+      .or("deleted_at.is.null,reversed_at.not.is.null")
       .order(sortField, { ascending: sortDir === "asc" })
       .then(({ data }) => {
         setReturns(data || [])
@@ -300,7 +300,7 @@ export default function SalesReturnsPage() {
                       <td style={tdStyle}>{ret.date}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(ret.total)}</td>
-                      <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: "#3B82F6" }}>Returned</td>
+                      <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: ret.reversed_at ? "var(--danger)" : "#3B82F6" }} title={ret.reversed_at ? `Reversed: ${ret.reversal_reason || ""}` : undefined}>{ret.reversed_at ? "Reversed" : "Returned"}</td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <button className="btn-icon" onClick={() => router.push(`/dashboard/sales-returns/${ret.id}`)} title="View">
                           <Eye size={13} />

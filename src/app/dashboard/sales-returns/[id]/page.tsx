@@ -6,7 +6,8 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer, FileText } from "lucide-react"
+import { Printer, FileText, Undo2, AlertTriangle, X } from "lucide-react"
+import { useRole } from "@/contexts/RoleContext"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -35,6 +36,9 @@ interface SalesReturn {
   total: number
   paid: number
   status: string
+  reversed_at?: string | null
+  reversed_by?: string | null
+  reversal_reason?: string | null
   reference?: string
   notes?: string
   party_id: number
@@ -75,6 +79,26 @@ export default function SalesReturnDetailPage() {
   const [loading, setLoading] = useState(true)
   const [companyId, setCompanyId] = useState("")
   const [journalLines, setJournalLines] = useState<JournalLine[]>([])
+  const { role } = useRole()
+  const canReverse = role === "admin" || role === "accountant"
+  const [showRev, setShowRev] = useState(false)
+  const [revReason, setRevReason] = useState("")
+  const [revDate, setRevDate] = useState(new Date().toLocaleDateString("en-CA"))
+  const [revBusy, setRevBusy] = useState(false)
+  const [revErr, setRevErr] = useState("")
+
+  const doReverse = async () => {
+    if (!ret || revBusy) return
+    if (revReason.trim().length < 3) { setRevErr("Please write the reason for reversing this return."); return }
+    setRevBusy(true); setRevErr("")
+    const { data: { user } } = await supabase.auth.getUser()
+    const { error } = await supabase.rpc("reverse_sales_return", {
+      p_company_id: companyId, p_return_id: ret.id, p_reason: revReason.trim(),
+      p_user_email: user?.email || "", p_reversal_date: revDate || null,
+    })
+    if (error) { setRevErr(error.message); setRevBusy(false); return }
+    window.location.reload()
+  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -262,10 +286,24 @@ export default function SalesReturnDetailPage() {
           </div>
         </div>
         <div className="oa-detail-actions">
+          {canReverse && !ret.reversed_at && (
+            <button className="oa-btn" style={{ color: "var(--danger)", borderColor: "var(--danger)" }} onClick={() => { setRevErr(""); setShowRev(true) }}><Undo2 size={14} /> Reverse return</button>
+          )}
           <button className="oa-btn" onClick={handleCreditNotePDF}><FileText size={14} /> PDF</button>
           <button className="oa-btn" onClick={() => window.print()}><Printer size={14} /> Print</button>
         </div>
       </div>
+
+      {ret.reversed_at && (
+        <div className="card" role="status" style={{ borderColor: "var(--danger)", background: "var(--danger-bg)", display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <Undo2 size={18} style={{ color: "var(--danger)", flexShrink: 0, marginTop: 2 }} />
+          <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5 }}>
+            <b>This return was reversed</b> on {new Date(ret.reversed_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+            {ret.reversed_by ? <> by {ret.reversed_by}</> : null}. Stock, accounts, the invoice and the customer balance were restored, and the quantity can be returned again.
+            {ret.reversal_reason && <div style={{ marginTop: 4 }}><b>Reason:</b> {ret.reversal_reason}</div>}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Return Details</h3>
@@ -277,7 +315,9 @@ export default function SalesReturnDetailPage() {
         <div className="row"><span className="label">Due</span><span className="value" style={{ color: balanceDue > 0 ? "#EF4444" : "#10B981", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(balanceDue)}</span></div>
         <div className="row">
           <span className="label">Status</span>
-          <span className={`badge badge-return`}>{ret.status}</span>
+          {ret.reversed_at
+            ? <span className="badge" style={{ background: "var(--danger-bg)", color: "var(--danger)", border: "1px solid var(--danger)" }}>Reversed</span>
+            : <span className={`badge badge-return`}>{ret.status}</span>}
         </div>
         {ret.reference && <div className="row"><span className="label">Reference</span><span className="value">{ret.reference}</span></div>}
         {ret.notes && <div className="row"><span className="label">Notes</span><span className="value">{ret.notes}</span></div>}
@@ -369,6 +409,36 @@ export default function SalesReturnDetailPage() {
           <RecordHistory tableName="invoices" recordId={String(ret.id)} />
         </div>
       </div>
+
+      {showRev && ret && (
+        <div onClick={() => { if (!revBusy) setShowRev(false) }} style={{ position: "fixed", inset: 0, background: "var(--overlay, rgba(0,0,0,0.5))", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="rev-title" onClick={e => e.stopPropagation()}
+            style={{ background: "var(--card)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, width: "100%", maxWidth: 480, padding: 20, boxShadow: "var(--shadow-lg, 0 20px 50px rgba(0,0,0,.3))" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <h3 id="rev-title" style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Reverse return {ret.invoice_no}?</h3>
+              <button type="button" className="oa-btn" onClick={() => setShowRev(false)} disabled={revBusy} aria-label="Close"><X size={14} /></button>
+            </div>
+            <div style={{ display: "flex", gap: 8, padding: "10px 12px", borderRadius: 8, border: "1px solid var(--warning)", background: "var(--warning-bg)", fontSize: 12, lineHeight: 1.5, marginBottom: 14 }}>
+              <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 1, color: "var(--warning)" }} />
+              <span>This undoes the whole return: the stock (good units leave stock again), the accounts (a counter journal entry is posted), the invoice, and the customer balance. The quantity becomes returnable again. It cannot be edited, only reversed and posted again.</span>
+            </div>
+            <label className="label" style={{ width: "auto", display: "block", marginBottom: 4 }} htmlFor="rev-date">Reversal date</label>
+            <input id="rev-date" type="date" value={revDate} min={ret.date} onChange={e => setRevDate(e.target.value)}
+              style={{ width: "100%", height: 38, borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)", padding: "0 10px", marginBottom: 12, fontFamily: "inherit" }} />
+            <label className="label" style={{ width: "auto", display: "block", marginBottom: 4 }} htmlFor="rev-reason">Reason (required)</label>
+            <textarea id="rev-reason" value={revReason} onChange={e => setRevReason(e.target.value)} rows={3} placeholder="Why is this return being reversed?"
+              style={{ width: "100%", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)", padding: 10, fontFamily: "inherit", resize: "vertical" }} />
+            {revErr && <div role="alert" style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, border: "1px solid var(--danger)", background: "var(--danger-bg)", fontSize: 12, lineHeight: 1.5 }}>{revErr}</div>}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
+              <button type="button" className="oa-btn" onClick={() => setShowRev(false)} disabled={revBusy}>Cancel</button>
+              <button type="button" className="oa-btn" disabled={revBusy || revReason.trim().length < 3}
+                style={{ background: "var(--danger)", color: "var(--card)", borderColor: "var(--danger)", fontWeight: 700 }} onClick={doReverse}>
+                {revBusy ? "Reversing..." : "Reverse return"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
