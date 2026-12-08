@@ -11,6 +11,7 @@ import CurrencyTag from "@/components/CurrencyTag"
 import { fmtMoney, round2 } from "@/lib/money"
 import { fmtQty } from "@/lib/format-number"
 import { SO_CSS } from "@/lib/salesOrder"
+import BackButton from "@/components/BackButton"
 
 const SR_CSS = `
   .sr-line-grid { display: grid; grid-template-columns: minmax(0, 1fr) 120px 200px 150px 140px; gap: 10px; align-items: end; }
@@ -21,6 +22,7 @@ const SR_CSS = `
   .sr-seg button:disabled { opacity: .5; cursor: not-allowed; }
   .sr-val { height: 38px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
   @media (max-width: 960px) { .sr-line-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sr-line-grid .sr-span2 { grid-column: span 2; } }
+  @media (max-width: 480px) { .sr-line-grid { grid-template-columns: minmax(0, 1fr); } .sr-line-grid .sr-span2 { grid-column: auto; } .sr-seg button { height: 42px; } }
 `
 
 type Ctx = {
@@ -200,9 +202,12 @@ function CreateReturnContent() {
 
   const Header = (
     <div className="so-head">
-      <div>
-        <h1 className="so-title">New Sales Return</h1>
-        <p className="so-sub">Sales / Returns / New</p>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+        <BackButton fallbackHref="/dashboard/sales-returns" className="so-btn" style={{ padding: 0, width: 38, height: 38, minHeight: 38, flexShrink: 0 }} />
+        <div style={{ minWidth: 0 }}>
+          <h1 className="so-title">New Sales Return</h1>
+          <p className="so-sub">Return goods against an invoice</p>
+        </div>
       </div>
       {ctx && (
         <div className="so-steps">

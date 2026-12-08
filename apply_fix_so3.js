@@ -1,5 +1,5 @@
 // Sales Orders Stage 3 - connects the invoice page and the Sales Returns list to the new return screen.
-// Patches 2 existing files (all-or-nothing, safe to run twice). Backups: <file>.bak_so3
+// Patches existing files (invoice page, return pages, breadcrumb) (all-or-nothing, safe to run twice). Backups: <file>.bak_so3
 const fs = require("fs")
 const path = require("path")
 
@@ -20,6 +20,14 @@ const patches = [
     find: '        reason, settlement: null,',
     repl: '        reason, settlement: stl ? { appliedToInvoice: Number((stl as any).applied_to_invoice), movedToAdvance: Number((stl as any).freed_to_advance) } : null,',
     done: 'movedToAdvance: Number((stl as any)' },
+  { file: "src/components/Breadcrumb.tsx",
+    find: '  new:             { label: "New" },\n  edit:            { label: "Edit" },\n}',
+    repl: '  "sales-orders":  { label: "Sales Orders",  module: "Sales" },\n  "sales-returns": { label: "Sales Returns", module: "Sales" },\n  create:          { label: "New Return" },\n  new:             { label: "New" },\n  edit:            { label: "Edit" },\n}',
+    done: '"sales-orders":  { label: "Sales Orders"' },
+  { file: "src/contexts/BreadcrumbContext.tsx",
+    find: '  return /\\/(new|edit|apply-advance)$/.test(path)',
+    repl: '  return /\\/(new|edit|create|apply-advance)$/.test(path)',
+    done: 'new|edit|create|apply-advance' },
   { file: "src/app/dashboard/sales-returns/page.tsx",
     find: 'use Return</p>\n          </div>\n        </div>\n      </div>\n',
     repl: 'use Return</p>\n          </div>\n        </div>\n        {hasFeature("sales_orders") && (\n          <button className="oa-btn oa-btn-primary" onClick={() => router.push("/dashboard/sales-returns/create")}>New Return</button>\n        )}\n      </div>\n',

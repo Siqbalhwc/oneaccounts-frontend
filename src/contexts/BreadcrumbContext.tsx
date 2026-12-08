@@ -37,7 +37,7 @@ const BreadcrumbContext = createContext<BreadcrumbContextType | undefined>(undef
 const MAX_TRAIL = 10
 
 function isFormPath(path: string): boolean {
-  return /\/(new|edit|apply-advance)$/.test(path)
+  return /\/(new|edit|create|apply-advance)$/.test(path)
 }
 
 function labelForPath(path: string): string {

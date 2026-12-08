@@ -41,6 +41,9 @@ export const BREADCRUMB_CONFIG: Record<string, { label: string; module?: string 
   users:           { label: "Users" },
   roles:           { label: "Roles" },
   "approval-workflow": { label: "Approval Workflow", module: "Payroll" },
+  "sales-orders":  { label: "Sales Orders",  module: "Sales" },
+  "sales-returns": { label: "Sales Returns", module: "Sales" },
+  create:          { label: "New Return" },
   new:             { label: "New" },
   edit:            { label: "Edit" },
 }

@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Pencil, Printer, Upload, X, FileText } from "lucide-react"
+import { Pencil, Printer, Upload, X, FileText } from "lucide-react"
 import RecordHistory from "@/components/RecordHistory"
+import BackButton from "@/components/BackButton"
+import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -39,6 +41,8 @@ export default function SalesOrderDetailPage() {
   const [notice, setNotice] = useState("")
   const [uploading, setUploading] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const { setCurrentLabel } = useBreadcrumbContext()
+  useEffect(() => { if (data?.order?.so_no) setCurrentLabel(String(data.order.so_no)) }, [data?.order?.so_no, setCurrentLabel])
 
   const load = async () => {
     if (!companyId || !id) return
@@ -58,6 +62,11 @@ export default function SalesOrderDetailPage() {
   useEffect(() => {
     if (!companyId || !featureOn) return
     load()
+    // refresh when the user comes back to this page or tab (an invoice or a return may have been made meanwhile)
+    const onShow = () => { if (document.visibilityState === "visible") load() }
+    document.addEventListener("visibilitychange", onShow)
+    window.addEventListener("pageshow", onShow)
+    return () => { document.removeEventListener("visibilitychange", onShow); window.removeEventListener("pageshow", onShow) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [companyId, featureOn, id])
 
@@ -162,6 +171,12 @@ export default function SalesOrderDetailPage() {
   const shortItems = items.filter((i: any, idx: number) => i.product_id && items.findIndex((x: any) => x.product_id === i.product_id) === idx
     && (needByProduct[i.product_id] || 0) > Number(i.available ?? 0) + 0.0005)
   const anyShort = shortItems.length > 0
+  // short list for the warnings: at most three names, then "and N more"
+  const shortList = (verb: string) => {
+    const f = (i: any) => `${i.product_name || i.description} (available ${fmtQty(i.available)}, ${verb} ${fmtQty(needByProduct[i.product_id])})`
+    const first = shortItems.slice(0, 3).map(f).join("; ")
+    return shortItems.length > 3 ? `${first}; and ${shortItems.length - 3} more` : first
+  }
   const hasInvoices = data.progress !== "Not invoiced"
   const canInvoice = canEdit && o.status === "Confirmed" && items.some((i: any) => Number(i.pending_qty) > 0)
 
@@ -170,14 +185,14 @@ export default function SalesOrderDetailPage() {
       <style>{SO_CSS}</style>
       <div className="so-shell">
         <div className="so-head">
-          <div>
-            <button className="so-link" onClick={() => router.push("/dashboard/sales-orders")} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 6, fontSize: 12 }}>
-              <ArrowLeft size={13} /> Sales Orders
-            </button>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <h1 className="so-title">{o.so_no}</h1><SoStatusPill label={shown} />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+            <BackButton fallbackHref="/dashboard/sales-orders" className="so-btn" style={{ padding: 0, width: 38, height: 38, minHeight: 38, flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <h1 className="so-title">{o.so_no}</h1><SoStatusPill label={shown} />
+              </div>
+              <p className="so-sub">{cust.name || "-"} · {fmtDate(o.order_date)}</p>
             </div>
-            <p className="so-sub">{cust.name || "-"} · {fmtDate(o.order_date)}</p>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="so-btn" disabled={pdfBusy} onClick={handlePrintPDF}><Printer size={14} /> {pdfBusy ? "Preparing..." : "PDF"}</button>
@@ -196,8 +211,11 @@ export default function SalesOrderDetailPage() {
         {error && <div className="so-alert so-alert-err">{error}</div>}
         {notice && <div className="so-alert so-alert-ok">{notice}</div>}
         {o.status === "Draft" && anyShort && (
+          <div className="so-alert so-alert-warn">Not enough stock to confirm this order: {shortList("needed")}.</div>
+        )}
+        {o.status === "Confirmed" && anyShort && (
           <div className="so-alert so-alert-warn">
-            Not enough stock to confirm this order: {shortItems.map((i: any) => `${i.product_name || i.description} (available ${fmtQty(i.available)}, needed ${fmtQty(needByProduct[i.product_id])})`).join("; ")}.
+            The stock no longer covers everything still to be delivered on this order (goods returned as scrap, or stock adjusted): {shortList("to deliver")}. Other sales of these items are blocked until the stock is back or the order is cancelled.
           </div>
         )}
         {o.status === "Confirmed" && !hasInvoices && (
@@ -274,7 +292,7 @@ export default function SalesOrderDetailPage() {
                     <div key={inv.id} className="so-row" style={{ alignItems: "center" }}>
                       <span>
                         <button className="so-link" onClick={() => router.push(`/dashboard/invoices/${inv.id}`)}>{inv.invoice_no}</button>
-                        <span className="so-muted" style={{ fontSize: 11, marginLeft: 8 }}>{fmtDate(inv.date)} · {inv.status}</span>
+                        <span className="so-muted" style={{ fontSize: 11, marginLeft: 8 }}>{fmtDate(inv.date)} · {inv.status}{Number(inv.returned_amount) > 0 ? ` · returned ${fmtMoney(inv.returned_amount)}` : ""}</span>
                       </span>
                       <span className="so-num">{fmtMoney(inv.total)}</span>
                     </div>

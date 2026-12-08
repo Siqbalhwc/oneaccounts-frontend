@@ -12,6 +12,7 @@ import { fmtMoney, round2 } from "@/lib/money"
 import { searchMatches } from "@/lib/searchMatch"
 import { normBase, whtCodeUsable } from "@/lib/wht"
 import { SO_CSS } from "@/lib/salesOrder"
+import BackButton from "@/components/BackButton"
 import { fmtQty } from "@/lib/format-number"
 
 type Line = {
@@ -323,9 +324,12 @@ function SalesOrderFormContent() {
       <style>{SO_CSS}</style>
       <div className="so-shell">
         <div className="so-head">
-          <div>
-            <h1 className="so-title">{editId ? `Edit ${soNo}` : "New Sales Order"}</h1>
-            <p className="so-sub">Sales / Orders / {editId ? soNo : "New"}</p>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+            <BackButton fallbackHref={editId ? `/dashboard/sales-orders/${editId}` : "/dashboard/sales-orders"} className="so-btn" style={{ padding: 0, width: 38, height: 38, minHeight: 38, flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <h1 className="so-title">{editId ? `Edit ${soNo}` : "New Sales Order"}</h1>
+              <p className="so-sub">{editId ? "Change the order details and items" : "Choose the customer and the items to sell"}</p>
+            </div>
           </div>
         </div>
 
