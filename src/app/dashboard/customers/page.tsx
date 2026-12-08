@@ -149,7 +149,7 @@ export default function CustomersPage() {
   const filtered = visibleCustomers.filter((c) => {
     if (!balanceOk(c.balance)) return false
     if (!search.trim()) return true
-    return searchMatches(search, c.code, c.name, c.phone, c.email)
+    return searchMatches(search, c.code, c.old_customer_id, c.name, c.phone, c.email)
   })
 
   // -- Sorting (already pre-sorted by DB, but we re-sort client-side for consistency) --
@@ -231,12 +231,33 @@ export default function CustomersPage() {
   // CSV Export
   const handleExport = () => {
     if (sortedFiltered.length === 0) { alert("No data to export"); return }
-    const headers = ["code", "name", "phone", "email", "address", "country_code", "payment_terms", "opening_balance", "balance"]
+    // column names match the import template, so this file can also be read by Import
+    const headers = ["code", "name", "country_code", "phone", "email", "address", "payment_terms", "ntn", "strn", "opening_balance", "currency", "exchange_rate", "old_customer_id", "balance"]
+    const codes = ["+971", "+966", "+92", "+91", "+86", "+81", "+61", "+49", "+44", "+33", "+27", "+1"]
+    const num = (n: any) => Math.round((Number(n) || 0) * 100) / 100
+    const cell = (v: any) => {
+      let s = String(v ?? "")
+      // stop Excel from running typed text as a formula
+      if (typeof v === "string" && /^[=@]|^[+-](?!\d+$)/.test(s)) s = "'" + s
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    }
     const csvRows = [headers.join(",")]
     sortedFiltered.forEach(c => {
-      csvRows.push(headers.map(h => (c[h] ?? "").toString().replace(/,/g, " ")).join(","))
+      const full = String(c.phone || "")
+      const cc = codes.find(x => full.startsWith(x)) || ""
+      const foreign = (c.currency_code || "PKR") !== "PKR"
+      const row: Record<string, any> = {
+        ...c,
+        country_code: cc,
+        phone: full.slice(cc.length).trim(),
+        opening_balance: num(foreign ? c.opening_fc : c.opening_balance),
+        currency: c.currency_code || "PKR",
+        exchange_rate: foreign ? c.opening_rate : "",
+        balance: num(c.balance),
+      }
+      csvRows.push(headers.map(h => cell(row[h])).join(","))
     })
-    const blob = new Blob([csvRows.join("\n")], { type: "text/csv" })
+    const blob = new Blob(["\uFEFF" + csvRows.join("\r\n")], { type: "text/csv;charset=utf-8" })
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement("a")
     a.href = url
@@ -550,7 +571,7 @@ export default function CustomersPage() {
         <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none" }}>
           <div className="search-box" style={{ position: "relative", maxWidth: 320, flex: 1 }}>
             <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-            <input className="input" placeholder="Search by code, name, phone, email..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input className="input" placeholder="Search by code, old ID, name, phone, email..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <select className="cust-select" value={balanceFilter} onChange={(e) => setBalanceFilter(e.target.value as any)} aria-label="Balance">
             <option value="all">All balances</option>
@@ -604,6 +625,7 @@ export default function CustomersPage() {
                       <tr key={cust.id} style={isArchived ? { opacity: 0.5 } : {}}>
                         <td style={tdStyle}>
                           <span style={{ fontWeight: 600, color: "var(--primary)" }}>{cust.code}</span>
+                          {cust.old_customer_id && <div style={{ fontSize: 11, color: "var(--text-muted)", overflowWrap: "anywhere" }}>Old: {cust.old_customer_id}</div>}
                         </td>
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {cust.name}
@@ -667,6 +689,7 @@ export default function CustomersPage() {
                         {isArchived && <span className="cust-card-badge">ARCHIVED</span>}
                       </div>
                       <div className="cust-card-code">{cust.code}</div>
+                      {cust.old_customer_id && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2, overflowWrap: "anywhere" }}>Old ID: {cust.old_customer_id}</div>}
                     </div>
                     <div className="cust-card-balance" style={{ color: balance >= 0 ? "#10B981" : "#EF4444" }}>
                       {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}

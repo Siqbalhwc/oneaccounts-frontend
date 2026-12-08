@@ -47,6 +47,7 @@ export default function NewCustomerPage() {
   const [companyId, setCompanyId] = useState("")
   const [customerName, setCustomerName] = useState("")
   const [customerCode, setCustomerCode] = useState("")
+  const [oldCustomerId, setOldCustomerId] = useState("")
   const [countryCode, setCountryCode] = useState("+92")
   const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
@@ -118,6 +119,7 @@ export default function NewCustomerPage() {
 
         if (customer) {
           setCustomerCode(customer.code)
+          setOldCustomerId(customer.old_customer_id || "")
           setCustomerName(customer.name)
           const fullPhone = customer.phone || ""
           const matchedCode = COUNTRY_CODES.slice().sort((a, b) => b.code.length - a.code.length).find(c => fullPhone.startsWith(c.code))
@@ -202,6 +204,7 @@ export default function NewCustomerPage() {
           body: JSON.stringify({
             id: editId,
             code: customerCode,
+            old_customer_id: oldCustomerId.trim() || null,
             name: customerName.trim(),
             phone: fullPhone || null,
             email: email.trim() || null,
@@ -237,6 +240,7 @@ export default function NewCustomerPage() {
       .insert({
         company_id: companyId,
         code: customerCode,
+        ...(oldCustomerId.trim() ? { old_customer_id: oldCustomerId.trim() } : {}),
         name: customerName.trim(),
         phone: fullPhone || null,
         email: email.trim() || null,
@@ -254,7 +258,9 @@ export default function NewCustomerPage() {
       .single()
 
     if (insertErr) {
-      if (insertErr.message?.includes("duplicate key")) {
+      if (insertErr.message?.includes("customers_old_id_company_unique")) {
+        setError("This Old Customer ID is already used by another customer.")
+      } else if (insertErr.message?.includes("duplicate key")) {
         setError("This code already exists. Please refresh to regenerate.")
       } else {
         setError(insertErr.message)
@@ -263,19 +269,24 @@ export default function NewCustomerPage() {
       return
     }
 
-    if (balance > 0 && data) {
+    let openingProblem = ""
+    if (balance !== 0 && data) {
       try {
-        await fetch("/api/customers/opening-entry", {
+        const res = await fetch("/api/customers/opening-entry", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split("T")[0], ...(isForeign ? { currencyCode } : {}) }),
         })
+        if (!res.ok) openingProblem = (await res.json().catch(() => null))?.error || "server error"
       } catch (err) {
         console.error("Opening entry failed:", err)
+        openingProblem = "no connection"
       }
     }
 
     setFlash(`✅ Customer ${data.code} – ${data.name} created!`)
+    if (openingProblem) setError(`Customer ${data.code} was saved, but its opening balance journal entry failed: ${openingProblem}`)
+    setOldCustomerId("")
     setCustomerName("")
     setPhoneNumber("")
     setEmail("")
@@ -321,6 +332,11 @@ export default function NewCustomerPage() {
             <div style={{ marginBottom: 16 }}>
               <label className="label">Customer Code</label>
               <input className="input" value={customerCode} disabled />
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label className="label">Old Customer ID</label>
+              <input className="input" value={oldCustomerId} maxLength={50} onChange={e => setOldCustomerId(e.target.value)} placeholder="ID in your old system (optional)" />
             </div>
 
             <div style={{ marginBottom: 16 }}>

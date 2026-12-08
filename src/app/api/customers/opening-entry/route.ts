@@ -23,7 +23,8 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { customerId, amount, date, currencyCode } = await request.json()
-  if (!customerId || !amount || amount <= 0) {
+  // a negative amount is an advance received from the customer
+  if (!customerId || !Number.isFinite(amount) || amount === 0) {
     return NextResponse.json({ error: 'Invalid data' }, { status: 400 })
   }
 
@@ -96,8 +97,8 @@ export async function POST(request: Request) {
 
   // Insert lines
   const lines = [
-    { entry_id: entry.id, account_id: arAccount.id, debit: amount, credit: 0, company_id: companyId, source_type: 'customer_opening', source_id: customerId, ...arStamp },
-    { entry_id: entry.id, account_id: equityAccount.id, debit: 0, credit: amount, company_id: companyId, source_type: 'customer_opening', source_id: customerId },
+    { entry_id: entry.id, account_id: arAccount.id, debit: Math.max(amount, 0), credit: Math.max(-amount, 0), company_id: companyId, source_type: 'customer_opening', source_id: customerId, ...arStamp },
+    { entry_id: entry.id, account_id: equityAccount.id, debit: Math.max(-amount, 0), credit: Math.max(amount, 0), company_id: companyId, source_type: 'customer_opening', source_id: customerId },
   ]
 
   const { error: linesErr } = await supabase.from('journal_lines').insert(lines)

@@ -209,7 +209,7 @@ export async function PUT(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id, ntn, strn } = await request.json()
+  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id, ntn, strn, old_customer_id } = await request.json()
 
   const phoneError = validatePhone(phone)
   if (phoneError) {
@@ -240,6 +240,7 @@ export async function PUT(request: NextRequest) {
     .update({
       code, name, phone, email, address, country_code,
       payment_terms,
+      ...(old_customer_id !== undefined ? { old_customer_id: String(old_customer_id || '').trim() || null } : {}),
       ...(ntn !== undefined ? { ntn: ntn || null } : {}),
       ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: newOpeningBalance,
@@ -251,6 +252,9 @@ export async function PUT(request: NextRequest) {
     .single()
 
   if (updateError || !updatedCustomer) {
+    if (updateError?.message?.includes('customers_old_id_company_unique')) {
+      return NextResponse.json({ error: 'This Old Customer ID is already used by another customer.' }, { status: 400 })
+    }
     return NextResponse.json({ error: updateError?.message || 'Update failed' }, { status: 500 })
   }
 

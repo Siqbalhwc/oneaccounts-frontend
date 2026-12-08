@@ -10,6 +10,7 @@ export const partyColumns = (kind: PartyKind) => [
   "code", "name", "country_code", "phone", "email", "address", "payment_terms", "ntn", "strn",
   "opening_balance", "opening_date", "currency", "exchange_rate",
   ...(kind === "vendor" ? ["project"] : []), "location", "activity",
+  ...(kind === "customer" ? ["old_customer_id"] : []),
 ]
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -44,7 +45,9 @@ const headerKey = (h: unknown) =>
 export function rowsFromTable(table: unknown[][], kind: PartyKind): { rows: ImportRow[]; error?: string } {
   if (table.length < 2) return { rows: [], error: "The file has no data rows below the header row." }
   const known = partyColumns(kind)
-  const headers = table[0].map(headerKey)
+  let headers = table[0].map(headerKey)
+  // the customer Export file also carries "balance" (current balance, for information): skip it when opening_balance is there
+  if (kind === "customer" && headers.includes("opening_balance")) headers = headers.map(h => (h === "balance" ? "" : h))
   for (const req of ["name", "phone"]) {
     if (!headers.includes(req)) return { rows: [], error: `Column "${req}" is missing. Please use the template.` }
   }
