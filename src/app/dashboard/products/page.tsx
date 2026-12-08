@@ -24,6 +24,7 @@ interface Product {
   unit: string
   total_inflow: number
   total_outflow: number
+  total_scrapped?: number
   image_path: string
   created_by?: string | null
   updated_by?: string | null
@@ -173,9 +174,11 @@ export default function StockRegisterPage() {
 
       const inflowMap: Record<number, number> = {}
       const outflowMap: Record<number, number> = {}
+      const scrapMap: Record<number, number> = {}
       ;((stockRows as any[]) || []).forEach((m: any) => {
         inflowMap[m.product_id] = Number(m.inflow) || 0
         outflowMap[m.product_id] = Number(m.outflow) || 0
+        scrapMap[m.product_id] = Number(m.scrapped) || 0
       })
 
       const enriched = data.map((p: any) => {
@@ -185,6 +188,7 @@ export default function StockRegisterPage() {
           ...p,
           total_inflow: inflow,
           total_outflow: outflow,
+          total_scrapped: scrapMap[p.id] || 0,
           qty_on_hand: (p.opening_qty || 0) + inflow - outflow,
         }
       })
@@ -244,7 +248,8 @@ export default function StockRegisterPage() {
   // accordingly so the skeleton loader and colgroup stay in sync.
   // Optional "Alt Name / SKU" column: only appears when at least one product on this page has a value.
   const hasAlt = products.some(p => !!(p.alt_name && p.alt_name.trim()))
-  const colCount = (isConstruction ? 8 : 10) + (hasAlt ? 1 : 0)
+  const showScrap = !isConstruction && products.some(p => Number(p.total_scrapped || 0) > 0)
+  const colCount = (isConstruction ? 8 : 10) + (hasAlt ? 1 : 0) + (showScrap ? 1 : 0)
 
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -601,6 +606,7 @@ export default function StockRegisterPage() {
                 <SortTh field="opening_qty" style={{ textAlign: "right" }}>{isConstruction ? "Qty" : "Opening"}</SortTh>
                 {!isConstruction && <SortTh field="total_inflow" style={{ textAlign: "right" }}>Inflow</SortTh>}
                 {!isConstruction && <SortTh field="total_outflow" style={{ textAlign: "right" }}>Outflow</SortTh>}
+                {showScrap && <th style={{ ...thStyle, textAlign: "right" }} title="Units returned by customers and scrapped. Not part of Inflow or Outflow.">Scrapped</th>}
                 <SortTh field="qty_on_hand" style={{ textAlign: "right" }}>{isConstruction ? "Available" : "Closing"}</SortTh>
                 <th style={{ ...thStyle, textAlign: "center" }}>Img</th>
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
@@ -641,6 +647,7 @@ export default function StockRegisterPage() {
                       <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fmtQty(prod.opening_qty)}</td>
                       {!isConstruction && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981" }}>{fmtQty(inflow)}</td>}
                       {!isConstruction && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444" }}>{fmtQty(outflow)}</td>}
+                      {showScrap && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{Number(prod.total_scrapped || 0) > 0 ? fmtQty(prod.total_scrapped) : "-"}</td>}
                       <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", fontWeight: 600 }}>{fmtQty(closing)} {productUnit}</td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         {prod.image_path ? (
@@ -734,6 +741,7 @@ export default function StockRegisterPage() {
                     <span>Opening: {fmtQty(prod.opening_qty)}</span>
                     <span style={{ color: "#10B981" }}>In: {fmtQty(prod.total_inflow)}</span>
                     <span style={{ color: "#EF4444" }}>Out: {fmtQty(prod.total_outflow)}</span>
+                    {Number(prod.total_scrapped || 0) > 0 && <span style={{ color: "var(--text-muted)" }}>Scrapped: {fmtQty(prod.total_scrapped)}</span>}
                   </div>
                 )}
                 {expandedCostId === prod.id && (

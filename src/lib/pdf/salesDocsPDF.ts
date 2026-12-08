@@ -122,6 +122,8 @@ interface BuildConfig {
   notesTitle: string
   notes: string
   footerLeft: string
+  noPrices?: boolean                     // quantity-only document (no rate, tax or amounts)
+  grandText?: string                     // replaces the money figure shown as the grand value
 }
 
 async function build(cfg: BuildConfig): Promise<jsPDF> {
@@ -176,7 +178,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   doc.setFont("helvetica", "bold").setFontSize(13).setTextColor(...DARK)
   doc.text(cfg.party.name || "", ML, Y)
   doc.setFontSize(18).setTextColor(...AMBER)
-  doc.text(pkr(cfg.grandValue), PW - MR, Y, { align: "right" })
+  doc.text(cfg.grandText ?? pkr(cfg.grandValue), PW - MR, Y, { align: "right" })
   Y += 5
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...MUTED)
   const pl = (t?: string) => { const s = (t ?? "").trim(); if (s) { doc.text(s, ML, Y); Y += 4.5 } }
@@ -216,17 +218,22 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   doc.setDrawColor(...BORDER).setLineWidth(0.3).line(ML, divY, PW - MR, divY)
 
   // ---- Items table (header repeats on every page) ----
-  const hasTax = cfg.items.some(i => Number(i.tax_amount) > 0)
-  const head = hasTax
+  const hasTax = !cfg.noPrices && cfg.items.some(i => Number(i.tax_amount) > 0)
+  const head = cfg.noPrices
+    ? [["#", "Description", "Qty"]]
+    : hasTax
     ? [["#", "Description", "Qty", "Rate", "Tax", cfg.amountColumnLabel]]
     : [["#", "Description", "Qty", "Rate", cfg.amountColumnLabel]]
   const body = cfg.items.map((i, idx) => {
+    if (cfg.noPrices) return [String(idx + 1), i.description || "", qtyText(i.qty)]
     const base = [String(idx + 1), i.description || "", qtyText(i.qty), money(i.unit_price)]
     return hasTax
       ? [...base, Number(i.tax_amount) > 0 ? money(i.tax_amount as number) + (i.tax_rate ? ` (${i.tax_rate}%)` : "") : "-", money(i.total)]
       : [...base, money(i.total)]
   })
-  const colStyles: any = hasTax
+  const colStyles: any = cfg.noPrices
+    ? { 0: { cellWidth: 12, halign: "center", cellPadding: { top: 3, bottom: 3, left: 1, right: 1 } }, 2: { cellWidth: 34, halign: "center", fontStyle: "bold" } }
+    : hasTax
     ? { 0: { cellWidth: 12, halign: "center", cellPadding: { top: 3, bottom: 3, left: 1, right: 1 } }, 2: { cellWidth: 16, halign: "center" }, 3: { cellWidth: 26, halign: "right" }, 4: { cellWidth: 30, halign: "right" }, 5: { cellWidth: 32, halign: "right", fontStyle: "bold" } }
     : { 0: { cellWidth: 12, halign: "center", cellPadding: { top: 3, bottom: 3, left: 1, right: 1 } }, 2: { cellWidth: 18, halign: "center" }, 3: { cellWidth: 32, halign: "right" }, 4: { cellWidth: 36, halign: "right", fontStyle: "bold" } }
 
@@ -259,7 +266,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   fillRect(doc, sumX - 2, SY - 3.5, sumW + 4, 9, NAVY, 3)
   doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(...WHITE)
   doc.text(cfg.grandLabel, sumX + 2, SY + 2)
-  doc.text(pkr(cfg.grandValue), valX - 2, SY + 2, { align: "right" })
+  doc.text(cfg.grandText ?? pkr(cfg.grandValue), valX - 2, SY + 2, { align: "right" })
   SY += 14
 
   // optional boxes (for example how a credit was used)
@@ -299,28 +306,21 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
 }
 
 export async function generateSalesOrderPDF(d: SalesOrderPDFData): Promise<jsPDF> {
+  // The Sales Order document carries quantities only: no rate, tax, amount or total is printed on it.
   const s = (d.status || "Draft")
   const badgeColor: RGB = s === "Cancelled" ? RED : s === "Invoiced" ? GREEN : s === "Draft" ? GREY : s === "Partly invoiced" ? AMBER : NAVY
   const meta: [string, string][] = [["Order No", d.soNo], ["Date", d.date]]
   if (d.expectedDelivery) meta.push(["Delivery", d.expectedDelivery])
   if (d.reference) meta.push(["Customer PO", d.reference])
-  const summary: BuildConfig["summary"] = [{ label: "Subtotal", value: pkr(d.subtotal) }]
-  if (Number(d.totalTax) > 0) summary.push({ label: "Tax", value: pkr(d.totalTax) })
-  const wht = Number(d.whtEstimate) || 0
-  const boxes: BuildConfig["boxes"] = wht > 0 ? [{
-    title: "Withholding tax (estimate only)",
-    rows: [
-      [d.whtLabel ? `WHT (${d.whtLabel})` : "WHT", pkr(wht)],
-      ["Expected receivable after WHT", pkr(Math.max(0, d.total - wht))],
-    ],
-  }] : []
+  const totalQty = d.items.reduce((t, i) => t + (Number(i.qty) || 0), 0)
+  const summary: BuildConfig["summary"] = [{ label: "Items", value: String(d.items.length) }]
   return build({
     company: d, title: "SALES ORDER", meta,
     partyLabel: "CUSTOMER", party: d.customer,
     badge: { text: s, color: badgeColor },
-    items: d.items, amountColumnLabel: "Amount (PKR)",
-    summary, grandLabel: "Order Total", grandValue: d.total,
-    boxes, notesTitle: "NOTES", notes: (d.notes || "").trim() || "Thank you for your order.",
+    items: d.items, amountColumnLabel: "", noPrices: true,
+    summary, grandLabel: "Total Quantity", grandValue: totalQty, grandText: qtyText(totalQty),
+    boxes: [], notesTitle: "NOTES", notes: (d.notes || "").trim() || "Thank you for your order.",
     footerLeft: [d.companyName, d.companyTagline].filter(Boolean).join(" - "),
   })
 }

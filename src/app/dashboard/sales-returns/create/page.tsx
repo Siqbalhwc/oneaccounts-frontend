@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Search, Upload, X, FileText } from "lucide-react"
+import { Search, Upload, X, FileText, PackageCheck, Recycle, Check, Info } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -14,15 +14,43 @@ import { SO_CSS } from "@/lib/salesOrder"
 import BackButton from "@/components/BackButton"
 
 const SR_CSS = `
-  .sr-line-grid { display: grid; grid-template-columns: minmax(0, 1fr) 120px 200px 150px 140px; gap: 10px; align-items: end; }
-  .sr-seg { display: flex; gap: 6px; }
-  .sr-seg button { flex: 1; height: 38px; border-radius: 8px; border: 1.5px solid var(--border); background: transparent; color: var(--text-muted); font-weight: 700; font-size: 12px; cursor: pointer; font-family: inherit; }
-  .sr-seg button.good { background: var(--success-bg); color: var(--text); border-color: var(--success); }
-  .sr-seg button.scrap { background: var(--warning-bg); color: var(--text); border-color: var(--warning); }
-  .sr-seg button:disabled { opacity: .5; cursor: not-allowed; }
-  .sr-val { height: 38px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
-  @media (max-width: 960px) { .sr-line-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sr-line-grid .sr-span2 { grid-column: span 2; } }
-  @media (max-width: 480px) { .sr-line-grid { grid-template-columns: minmax(0, 1fr); } .sr-line-grid .sr-span2 { grid-column: auto; } .sr-seg button { height: 42px; } }
+  .sr-item { border: 1px solid var(--border); border-radius: 12px; background: var(--card); margin-bottom: 12px; overflow: hidden; }
+  .sr-item.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  .sr-item.done { opacity: .6; }
+  .sr-item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--card-alt); border-bottom: 1px solid var(--border); }
+  .sr-name { font-size: 14px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+  .sr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .sr-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); background: var(--card); white-space: nowrap; }
+  .sr-chip.left { color: var(--text); border-color: var(--primary); }
+  .sr-value { text-align: right; flex-shrink: 0; }
+  .sr-value b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--text); }
+  .sr-value span { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+  .sr-item-body { padding: 14px; display: grid; grid-template-columns: 150px minmax(0, 1fr) 170px; gap: 14px; align-items: start; }
+  .sr-qtyrow { display: flex; gap: 6px; }
+  .sr-all { font-size: 11px; font-weight: 700; margin-top: 6px; }
+  .sr-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sr-opt { text-align: left; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--text-muted); cursor: pointer; font-family: inherit; min-height: 62px; width: 100%; transition: border-color .12s, background .12s; }
+  .sr-opt:hover:not(:disabled) { border-color: var(--border-strong); }
+  .sr-opt:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .sr-opt:disabled { opacity: .5; cursor: not-allowed; }
+  .sr-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-strong); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--card); margin-top: 1px; }
+  .sr-opt-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .sr-opt-hint { font-size: 11px; line-height: 1.35; margin-top: 2px; color: var(--text-muted); }
+  .sr-opt.sel { color: var(--text); }
+  .sr-opt.sel.good { border-color: var(--success); background: var(--success-bg); box-shadow: 0 0 0 1px var(--success); }
+  .sr-opt.sel.good .sr-radio { background: var(--success); border-color: var(--success); }
+  .sr-opt.sel.scrap { border-color: var(--warning); background: var(--warning-bg); box-shadow: 0 0 0 1px var(--warning); }
+  .sr-opt.sel.scrap .sr-radio { background: var(--warning); border-color: var(--warning); }
+  .sr-impact { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-alt); color: var(--text); font-size: 12px; line-height: 1.45; }
+  .sr-impact.good { background: var(--success-bg); border-color: var(--success); }
+  .sr-impact.scrap { background: var(--warning-bg); border-color: var(--warning); }
+  .sr-impact.bad { background: var(--danger-bg); border-color: var(--danger); }
+  .sr-impact svg { flex-shrink: 0; margin-top: 1px; }
+  .sr-val { height: 38px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
+  .sr-sec { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .sr-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+  @media (max-width: 960px) { .sr-item-body { grid-template-columns: 1fr 1fr; } .sr-item-body .sr-condcol { grid-column: 1 / -1; order: 3; } }
+  @media (max-width: 560px) { .sr-item-body { grid-template-columns: minmax(0, 1fr); } .sr-opts { grid-template-columns: 1fr; } .sr-opt { min-height: 56px; } .sr-item-head { flex-direction: column; } .sr-value { text-align: left; } }
 `
 
 type Ctx = {
@@ -136,6 +164,15 @@ function CreateReturnContent() {
     const excess = round2(R - credit)
     return { per, R, tax: round2(tax), credit: round2(credit), excess, goodUnits, scrapUnits, goodValue: round2(goodValue), scrapValue: round2(scrapValue) }
   }, [ctx, lines])
+
+  const returnAll = () => {
+    if (!ctx) return
+    setLines(ls => {
+      const n = { ...ls }
+      ctx.items.forEach((i: any) => { if (Number(i.qty_returnable) > 0) n[i.id] = { ...(n[i.id] || { disp: "good", cost: "" }), qty: String(i.qty_returnable) } })
+      return n
+    })
+  }
 
   const anyQty = !!calc && Object.keys(calc.per).length > 0
   const anyProblem = !!calc && Object.values(calc.per).some(p => p.problem)
@@ -298,47 +335,79 @@ function CreateReturnContent() {
             </div>
 
             <div className="so-card">
-              <h3>Items to return</h3>
+              <div className="sr-bar">
+                <h3 style={{ margin: 0 }}>Items to return</h3>
+                {!ctx.blocked_reason && ctx.items.some((x: any) => Number(x.qty_returnable) > 0) && (
+                  <button type="button" className="so-link" style={{ fontSize: 12 }} onClick={returnAll}>Return everything left</button>
+                )}
+              </div>
               {ctx.items.map((i: any) => {
                 const st = lines[i.id] || { qty: "", disp: "good", cost: "" }
                 const p = c.per[i.id]
+                const q = Number(st.qty || 0)
                 const done = Number(i.qty_returnable) <= 0
+                const locked = done || !!ctx.blocked_reason
+                const unit = p ? p.cost : Number(i.cost_snapshot) > 0 ? Number(i.cost_snapshot) : Number(st.cost || 0)
+                const worth = q > 0 && unit > 0 ? fmtMoney(round2(q * unit)) : null
+                const isScrap = st.disp === "scrap"
+                let impactCls = "", impactText = "", ImpactIcon: any = Info
+                if (!i.is_stock) { impactText = "Service line: only the sale and the amount due are reversed. No stock is affected." }
+                else if (!(q > 0)) { impactText = "Enter the return quantity to see the effect on stock and accounts." }
+                else if (isScrap) {
+                  impactCls = "scrap"; ImpactIcon = Recycle
+                  impactText = `Not added to stock. ${fmtQty(q)} unit(s) are written off to Recycle Scrap${worth ? ` at ${fmtMoney(unit)} each (${worth})` : ""}. Stock on hand stays the same.`
+                } else {
+                  impactCls = "good"; ImpactIcon = PackageCheck
+                  impactText = `Added back to stock: +${fmtQty(q)} unit(s)${worth ? ` at ${fmtMoney(unit)} each (${worth})` : ""}. Stock on hand goes up by ${fmtQty(q)}.`
+                }
+                if (p?.problem) { impactCls = "bad"; ImpactIcon = Info; impactText = p.problem }
                 return (
-                  <div key={i.id} className="so-line" style={done ? { opacity: 0.6 } : undefined}>
-                    <div className="sr-line-grid">
-                      <div className="sr-span2" style={{ minWidth: 0 }}>
-                        <span className="so-label">Item</span>
-                        <div style={{ fontSize: 13, fontWeight: 600 }}>{i.product_name || i.description}</div>
-                        <div className="so-muted" style={{ fontSize: 11 }}>Sold {fmtQty(i.qty_sold)} · already returned {fmtQty(i.qty_returned)} · left {fmtQty(i.qty_returnable)}</div>
+                  <div key={i.id} className={`sr-item${q > 0 ? " active" : ""}${done ? " done" : ""}`}>
+                    <div className="sr-item-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="sr-name">{i.product_name || i.description}</div>
+                        <div className="sr-chips">
+                          <span className="sr-chip">Sold {fmtQty(i.qty_sold)}</span>
+                          <span className="sr-chip">Returned {fmtQty(i.qty_returned)}</span>
+                          <span className="sr-chip left">{done ? "Fully returned" : `Can return ${fmtQty(i.qty_returnable)}`}</span>
+                        </div>
                       </div>
+                      <div className="sr-value"><span>Return value</span><b>{p ? fmtMoney(round2(p.amt + p.tax)) : "-"}</b></div>
+                    </div>
+                    <div className="sr-item-body">
                       <div>
-                        <label className="so-label">Return qty</label>
-                        <input className="so-input so-num" inputMode="decimal" value={st.qty} disabled={done || !!ctx.blocked_reason}
+                        <label className="so-label" htmlFor={`sr-q-${i.id}`}>Return qty</label>
+                        <input id={`sr-q-${i.id}`} className="so-input so-num" inputMode="decimal" value={st.qty} disabled={locked}
                           onChange={e => setLine(i.id, { qty: e.target.value })} placeholder="0" />
+                        {!locked && <button type="button" className="so-link sr-all" onClick={() => setLine(i.id, { qty: String(i.qty_returnable) })}>Return all {fmtQty(i.qty_returnable)}</button>}
                       </div>
-                      <div>
-                        <span className="so-label">Condition</span>
+                      <div className="sr-condcol">
+                        <span className="so-label" id={`sr-c-${i.id}`}>What happens to the goods</span>
                         {i.is_stock ? (
-                          <div className="sr-seg">
-                            <button type="button" className={st.disp === "good" ? "good" : ""} disabled={done} onClick={() => setLine(i.id, { disp: "good" })}>Good, to stock</button>
-                            <button type="button" className={st.disp === "scrap" ? "scrap" : ""} disabled={done} onClick={() => setLine(i.id, { disp: "scrap" })}>Scrap</button>
+                          <div className="sr-opts" role="radiogroup" aria-labelledby={`sr-c-${i.id}`}>
+                            <button type="button" role="radio" aria-checked={!isScrap} disabled={locked} className={`sr-opt good${!isScrap ? " sel" : ""}`} onClick={() => setLine(i.id, { disp: "good" })}>
+                              <span className="sr-radio">{!isScrap && <Check size={12} strokeWidth={3} />}</span>
+                              <span><span className="sr-opt-title"><PackageCheck size={15} /> Good - back to stock</span>
+                                <span className="sr-opt-hint" style={{ display: "block" }}>Resaleable. Stock goes up.</span></span>
+                            </button>
+                            <button type="button" role="radio" aria-checked={isScrap} disabled={locked} className={`sr-opt scrap${isScrap ? " sel" : ""}`} onClick={() => setLine(i.id, { disp: "scrap" })}>
+                              <span className="sr-radio">{isScrap && <Check size={12} strokeWidth={3} />}</span>
+                              <span><span className="sr-opt-title"><Recycle size={15} /> Scrap - write off</span>
+                                <span className="sr-opt-hint" style={{ display: "block" }}>Damaged. Stock does not go up.</span></span>
+                            </button>
                           </div>
-                        ) : <div className="so-muted" style={{ fontSize: 12, height: 38, display: "flex", alignItems: "center" }}>Service line (no stock)</div>}
+                        ) : <div className="so-muted" style={{ fontSize: 12, minHeight: 38, display: "flex", alignItems: "center" }}>Service line - no stock</div>}
                       </div>
                       <div>
                         <label className="so-label">Unit cost</label>
-                        {!i.is_stock ? <div className="so-muted sr-val" style={{ justifyContent: "flex-end" }}>-</div>
+                        {!i.is_stock ? <div className="so-muted sr-val">-</div>
                           : Number(i.cost_snapshot) > 0 ? <div className="sr-val">{fmtMoney(i.cost_snapshot)}</div>
-                          : <input className="so-input so-num" inputMode="decimal" placeholder="Enter cost" value={st.cost}
-                              style={Number(st.qty) > 0 && !(Number(st.cost) > 0) ? { borderColor: "var(--warning)" } : undefined}
+                          : <input className="so-input so-num" inputMode="decimal" placeholder="Enter cost" value={st.cost} disabled={locked}
+                              style={q > 0 && !(Number(st.cost) > 0) ? { borderColor: "var(--warning)" } : undefined}
                               onChange={e => setLine(i.id, { cost: e.target.value })} />}
                       </div>
-                      <div>
-                        <span className="so-label">Value</span>
-                        <div className="sr-val">{p ? fmtMoney(round2(p.amt + p.tax)) : "-"}</div>
-                      </div>
+                      {!done && <div className={`sr-impact ${impactCls}`} role="status"><ImpactIcon size={15} /><span>{impactText}</span></div>}
                     </div>
-                    {p?.problem && <div className="so-alert so-alert-warn" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{p.problem}</div>}
                   </div>
                 )
               })}
@@ -363,11 +432,22 @@ function CreateReturnContent() {
               <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
               <div className="so-row"><span className="so-muted">Return value</span><span className="so-num">{fmtMoney(c.R)}</span></div>
               {c.tax > 0 && <div className="so-row"><span className="so-muted">of which tax reversed</span><span className="so-num">{fmtMoney(c.tax)}</span></div>}
+              <div className="sr-sec">Customer account</div>
               <div className="so-row"><span className="so-muted">Invoice due now</span><span className="so-num">{fmtMoney(inv.due)}</span></div>
               <div className="so-row"><span className="so-muted">Reduces the invoice due</span><span className="so-num">{fmtMoney(c.credit)}</span></div>
               <div className="so-row total"><span>To customer advance</span><span className="so-num">{fmtMoney(c.excess)}</span></div>
-              {c.goodUnits > 0 && <div className="so-row so-muted"><span>Back to stock</span><span className="so-num">{fmtQty(c.goodUnits)} units · {fmtMoney(c.goodValue)}</span></div>}
-              {c.scrapUnits > 0 && <div className="so-row so-muted"><span>To Recycle Scrap</span><span className="so-num">{fmtQty(c.scrapUnits)} units · {fmtMoney(c.scrapValue)}</span></div>}
+              <div className="sr-sec">Stock impact</div>
+              {c.goodUnits === 0 && c.scrapUnits === 0 && <div className="so-muted" style={{ fontSize: 12 }}>No stock movement yet.</div>}
+              {c.goodUnits > 0 && <div className="so-row"><span style={{ color: "var(--text)" }}>Back to stock</span><span className="so-num">+{fmtQty(c.goodUnits)} unit(s)</span></div>}
+              {c.scrapUnits > 0 && <div className="so-row"><span style={{ color: "var(--text)" }}>Scrapped (stock unchanged)</span><span className="so-num">{fmtQty(c.scrapUnits)} unit(s)</span></div>}
+              {(c.goodUnits > 0 || c.scrapUnits > 0) && <>
+                <div className="sr-sec">Accounts</div>
+                <div className="so-row"><span className="so-muted">Sales and tax reversed</span><span className="so-num">Dr {fmtMoney(c.R)}</span></div>
+                <div className="so-row"><span className="so-muted">Accounts Receivable</span><span className="so-num">Cr {fmtMoney(c.R)}</span></div>
+                {c.goodValue > 0 && <div className="so-row"><span className="so-muted">Inventory</span><span className="so-num">Dr {fmtMoney(c.goodValue)}</span></div>}
+                {c.scrapValue > 0 && <div className="so-row"><span className="so-muted">Recycle Scrap</span><span className="so-num">Dr {fmtMoney(c.scrapValue)}</span></div>}
+                <div className="so-row"><span className="so-muted">Cost of Goods Sold</span><span className="so-num">Cr {fmtMoney(round2(c.goodValue + c.scrapValue))}</span></div>
+              </>}
               {ctx.wht_deducted > 0 && (
                 <p className="so-muted" style={{ fontSize: 11, margin: "10px 0 0" }}>
                   Tax already withheld by the customer on receipts ({fmtMoney(ctx.wht_deducted)}) stays as it is. The invoice's WHT estimate is reduced in proportion to the value returned.
