@@ -100,6 +100,7 @@ export default function InvoiceDetailPage() {
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("return") === "full") setShowReturn(true)
   }, [])
+  const [soInfo, setSoInfo] = useState<{ id: number; so_no: string } | null>(null)
   const [partyAdvance, setPartyAdvance] = useState(0)
   const [returnDoc, setReturnDoc] = useState<{ id: number; invoice_no: string } | null>(null)
 
@@ -110,6 +111,14 @@ export default function InvoiceDetailPage() {
       if (cid) setCompanyId(cid)
     })
   }, [])
+
+  // An invoice made from a Sales Order: find the order so the page can explain why it cannot be edited
+  useEffect(() => {
+    const sid = (invoice as any)?.so_id
+    if (!sid || !companyId) { setSoInfo(null); return }
+    supabase.from("sales_orders").select("id, so_no").eq("id", sid).eq("company_id", companyId).maybeSingle()
+      .then(({ data }) => setSoInfo(data ? { id: data.id, so_no: data.so_no } : { id: sid, so_no: "" }))
+  }, [(invoice as any)?.so_id, companyId])
 
   useEffect(() => {
     if (!companyId || !invoiceId) return
@@ -297,7 +306,7 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
         <div className="oa-detail-actions">
-          {!isReturned && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
+          {!isReturned && !(invoice as any).so_id && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
           {!isReturned && canReturn && !isForeignDoc(invoice) && <button className="oa-btn" onClick={() => (hasFeature("sales_orders") ? router.push(`/dashboard/sales-returns/create?invoice=${invoice.id}`) : setShowReturn(true))} title={hasFeature("sales_orders") ? "Return items from this invoice" : "Fully reverse this invoice"}><Undo2 size={14} /> Return</button>}
           {isReturned && <span className="badge badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildWaLink }) } : undefined}><Send size={14} /> WhatsApp</a>}
@@ -307,6 +316,17 @@ export default function InvoiceDetailPage() {
           {!isReturned && canReturn && partyAdvance > 0.004 && balanceDue > 0.004 && <button className="oa-btn oa-btn-primary" onClick={() => router.push(`/dashboard/receipts/apply-advance?type=customer&party=${invoice.party_id}&doc=${invoice.id}`)}><Wallet size={14} /> Apply Advance</button>}
         </div>
       </div>
+
+      {(invoice as any).so_id && (
+        <div role="status" className="card" style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid var(--primary)", background: "var(--primary-bg, var(--card-alt))", padding: "12px 14px" }}>
+          <Link2Off size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--primary)" }} />
+          <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)" }}>
+            <b>Created from Sales Order{soInfo?.so_no ? ` ${soInfo.so_no}` : ""}.</b> It is tied to the order&apos;s quantities, stock and returns, so it cannot be edited here.
+            To change it, use <b>Return</b> to take the items back, then invoice the order again.
+            {soInfo?.id ? <> <a href={`/dashboard/sales-orders/${soInfo.id}`} style={{ color: "var(--primary)", fontWeight: 700 }}>Open the order</a>.</> : null}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Invoice Details</h3>

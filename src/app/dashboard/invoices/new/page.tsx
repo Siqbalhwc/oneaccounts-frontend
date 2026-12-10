@@ -218,7 +218,7 @@ function NewInvoicePageContent() {
         // A returned invoice is locked: send the user to its read-only page instead
         if (bill.status === "Returned") { router.replace(`/dashboard/invoices/${bill.id}`); return }
         // An invoice made from a sales order is tied to the order: it cannot be edited (reverse it instead)
-        if (bill.so_id) { router.replace(`/dashboard/invoices/${bill.id}`); return }
+        if (bill.so_id) { router.replace(`/dashboard/invoices/${bill.id}?locked=so`); return }
         setCustomerId(bill.party_id)
         const cust = customers.find((s: any) => s.id === bill.party_id)
         if (cust) { setSelectedCustomer(cust); setCustomerSearch(cust.name) }

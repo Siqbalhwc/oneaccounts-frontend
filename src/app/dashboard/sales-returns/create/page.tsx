@@ -260,7 +260,7 @@ function CreateReturnContent() {
   if (!invoiceParam) {
     return (
       <div className="so-page"><style>{SO_CSS}{SR_CSS}</style>
-        <div className="so-shell" style={{ maxWidth: 820 }}>
+        <div className="so-shell">
           {Header}
           <div className="so-card">
             <h3>Choose the invoice to return</h3>

@@ -33,7 +33,7 @@ export function SoStatusPill({ label }: { label: string }) {
 
 export const SO_CSS = `
   .so-page { --so-pad: 24px; padding: var(--so-pad); background: var(--bg); min-height: 100vh; color: var(--text); font-family: inherit; width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
-  .so-shell { max-width: 1320px; margin: 0 auto; }
+  .so-shell { width: 100%; max-width: none; margin: 0 auto; }
   .so-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .so-title { font-size: 20px; font-weight: 800; margin: 0; color: var(--text); }
   .so-sub { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
@@ -50,9 +50,9 @@ export const SO_CSS = `
   .so-num { text-align: right; font-variant-numeric: tabular-nums; }
   .so-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .so-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .so-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+  .so-cols { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 440px); gap: 16px; align-items: start; }
   .so-side { position: sticky; top: 12px; }
-  @media (min-width: 961px) { .so-side { max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; } }
+  @media (min-width: 1181px) { .so-side { max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; padding-right: 2px; } }
   .so-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
     font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: transparent;
@@ -90,13 +90,15 @@ export const SO_CSS = `
   .so-steps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .so-step { font-size: 11px; font-weight: 700; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); background: transparent; }
   .so-step.on { background: var(--primary-bg); color: var(--primary); border-color: var(--primary); }
-  @media (max-width: 960px) {
-    .so-page { --so-pad: 16px; }
+  @media (max-width: 1180px) {
     .so-cols { grid-template-columns: minmax(0, 1fr); }
     .so-side { position: static; max-height: none; overflow: visible; }
     .so-actions-desktop { display: none !important; }
     .so-mobilebar { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 40; background: var(--card); border-top: 1px solid var(--border); padding: 10px var(--so-pad); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0 calc(var(--so-pad) * -1) calc(var(--so-pad) * -1); }
-    .so-mobilebar .so-btn { flex: 1; }
+    .so-mobilebar .so-btn { flex: 1; max-width: 280px; }
+  }
+  @media (max-width: 960px) {
+    .so-page { --so-pad: 16px; }
     .so-line-grid, .so-line-grid.notax { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .so-line-grid .so-span2 { grid-column: span 2; }
   }
