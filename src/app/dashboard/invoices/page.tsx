@@ -17,6 +17,8 @@ import { docAmountText } from "@/lib/fcView"
 import DocAmount from "@/components/DocAmount"
 import ListPager from "@/components/ListPager"
 import { useDocList } from "@/hooks/useDocList"
+import { useCompany } from "@/contexts/CompanyContext"
+import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
 
 type SortField = "invoice_no" | "date" | "customer" | "total" | "status"
 type SortDir = "asc" | "desc"
@@ -83,6 +85,24 @@ export default function InvoicesPage() {
     sort: sortField === "customer" ? "party" : sortField, dir: sortDir,
   })
   const invoices = list.rows
+  // Gate pass chips: only for invoices made from a Sales Order, only when that feature is on
+  const { companyId: gpCompanyId } = useCompany() as any
+  const [soInvoiceIds, setSoInvoiceIds] = useState<Set<number>>(new Set())
+  const [gpMap, setGpMap] = useState<Record<number, GatePassData>>({})
+  const loadGpList = () => {
+    const ids = invoices.map((i: any) => i.id).filter(Boolean)
+    if (!hasFeature("sales_orders") || ids.length === 0) { setSoInvoiceIds(new Set()); setGpMap({}); return }
+    Promise.all([
+      supabase.from("invoices").select("id").in("id", ids).not("so_id", "is", null),
+      supabase.from("sales_gate_passes").select("invoice_id, vehicle_no, driver_name, receiver_name, remarks, verified_by, verified_at").in("invoice_id", ids),
+    ]).then(([a, b]: any[]) => {
+      setSoInvoiceIds(new Set((a.data || []).map((r: any) => r.id)))
+      const m: Record<number, GatePassData> = {}
+      ;(b.data || []).forEach((r: any) => { m[r.invoice_id] = { vehicle: r.vehicle_no, driver: r.driver_name, receiver: r.receiver_name, remarks: r.remarks, by: r.verified_by, at: r.verified_at } })
+      setGpMap(m)
+    })
+  }
+  useEffect(loadGpList, [invoices])
   const loading = list.loading
   // Name / phone of the parties on the current page (used by the rows and the WhatsApp buttons)
   const customerMap = useMemo(() => {
@@ -441,6 +461,9 @@ export default function InvoicesPage() {
                     <tr key={inv.id}>
                       <td style={tdStyle}>
                         <span style={{ fontWeight: 600, color: "var(--primary)" }}>{inv.invoice_no}</span>
+                        {soInvoiceIds.has(inv.id) && gpCompanyId && (
+                          <div style={{ marginTop: 4 }}><GatePassChip compact kind="outward" companyId={gpCompanyId} docId={inv.id} data={gpMap[inv.id] || null} onSaved={loadGpList} /></div>
+                        )}
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{inv.date}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>

@@ -8,6 +8,7 @@ import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Printer, FileText, Undo2, AlertTriangle, X } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
+import GatePassChip from "@/components/GatePassChip"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -37,6 +38,12 @@ interface SalesReturn {
   paid: number
   status: string
   reversed_at?: string | null
+  gp_ref?: string | null
+  gp_vehicle?: string | null
+  gp_driver?: string | null
+  gp_received_by?: string | null
+  gp_verified_by?: string | null
+  gp_verified_at?: string | null
   reversed_by?: string | null
   reversal_reason?: string | null
   reference?: string
@@ -306,7 +313,11 @@ export default function SalesReturnDetailPage() {
       )}
 
       <div className="card">
-        <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Return Details</h3>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Return Details</h3>
+          {!ret.reversed_at && <GatePassChip kind="inward" companyId={companyId} docId={ret.id} onSaved={() => window.location.reload()}
+            data={ret.gp_ref ? { ref: ret.gp_ref, vehicle: ret.gp_vehicle || "", driver: ret.gp_driver || "", receiver: ret.gp_received_by, by: ret.gp_verified_by, at: ret.gp_verified_at } : null} />}
+        </div>
         <div className="row"><span className="label">Date</span><span className="value">{ret.date}</span></div>
         <div className="row"><span className="label">Due Date</span><span className="value">{ret.due_date}</span></div>
         <div className="row"><span className="label">Customer</span><span className="value">{ret.customer?.code} – {ret.customer?.name}</span></div>

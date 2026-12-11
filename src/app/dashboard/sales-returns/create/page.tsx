@@ -91,6 +91,7 @@ function CreateReturnContent() {
   const [lines, setLines] = useState<Record<number, LineState>>({})
   const [retDate, setRetDate] = useState(today())
   const [reason, setReason] = useState("")
+  const [gp, setGp] = useState({ ref: "", vehicle: "", driver: "", receivedBy: "" })
   const [attachments, setAttachments] = useState<any[]>([])
   const [uploading, setUploading] = useState(false)
   const [tempKey] = useState(() => `sr-${Date.now()}-${Math.random().toString(36).slice(2)}`)
@@ -177,7 +178,8 @@ function CreateReturnContent() {
   const anyQty = !!calc && Object.keys(calc.per).length > 0
   const anyProblem = !!calc && Object.values(calc.per).some(p => p.problem)
   const dateBad = !retDate || (!!ctx && retDate < ctx.invoice.date)
-  const canPost = !!ctx && !ctx.blocked_reason && anyQty && !anyProblem && !dateBad && !saving
+  const gpOk = gp.ref.trim() !== "" && gp.vehicle.trim() !== "" && gp.driver.trim() !== ""
+  const canPost = !!ctx && !ctx.blocked_reason && anyQty && !anyProblem && !dateBad && gpOk && !saving
 
   // attachments
   const addFiles = async (files: FileList | null) => {
@@ -213,9 +215,10 @@ function CreateReturnContent() {
         disposition: i.is_stock ? lines[i.id].disp : "good",
         unit_cost: i.is_stock && !(Number(i.cost_snapshot) > 0) ? Number(lines[i.id].cost) : null,
       }))
-      const { data, error: e } = await supabase.rpc("create_sales_return_v2", {
+      const { data, error: e } = await supabase.rpc("create_sales_return_gp", {
         p_company_id: companyId, p_invoice_id: ctx.invoice.id, p_return_date: retDate, p_items: items,
         p_reason: reason, p_user_email: u.user?.email || "system", p_request_id: requestId,
+        p_gp_ref: gp.ref.trim(), p_gp_vehicle: gp.vehicle.trim(), p_gp_driver: gp.driver.trim(), p_gp_received_by: gp.receivedBy.trim() || null,
       })
       if (e) { setError(e.message); return }
       const rid = (data as any).return_id
@@ -331,6 +334,21 @@ function CreateReturnContent() {
                   {dateBad && <div style={{ fontSize: 11, marginTop: 4, color: "var(--text)" }}>The return date cannot be before the invoice date.</div>}</div>
                 <div><label className="so-label">Reason</label>
                   <input className="so-input" value={reason} onChange={e => setReason(e.target.value)} placeholder="For example: damaged in transit" /></div>
+              </div>
+            </div>
+
+            <div className="so-card">
+              <h3>Goods received at factory</h3>
+              <p className="so-muted" style={{ fontSize: 12, margin: "0 0 12px" }}>Enter the inward gate pass details from the store register. A return cannot be posted without them.</p>
+              <div className="so-grid2">
+                <div><label className="so-label" htmlFor="gp-ref">Inward gate pass reference <span style={{ color: "var(--danger)" }}>*</span></label>
+                  <input id="gp-ref" className="so-input" value={gp.ref} onChange={e => setGp({ ...gp, ref: e.target.value })} placeholder="As written in the register" /></div>
+                <div><label className="so-label" htmlFor="gp-veh">Vehicle number <span style={{ color: "var(--danger)" }}>*</span></label>
+                  <input id="gp-veh" className="so-input" value={gp.vehicle} onChange={e => setGp({ ...gp, vehicle: e.target.value })} placeholder="For example LEA-1234" /></div>
+                <div><label className="so-label" htmlFor="gp-drv">Driver name <span style={{ color: "var(--danger)" }}>*</span></label>
+                  <input id="gp-drv" className="so-input" value={gp.driver} onChange={e => setGp({ ...gp, driver: e.target.value })} /></div>
+                <div><label className="so-label" htmlFor="gp-rcv">Received by (optional)</label>
+                  <input id="gp-rcv" className="so-input" value={gp.receivedBy} onChange={e => setGp({ ...gp, receivedBy: e.target.value })} /></div>
               </div>
             </div>
 

@@ -14,6 +14,7 @@ import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
+import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
 import { useRole } from "@/contexts/RoleContext"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -101,6 +102,14 @@ export default function InvoiceDetailPage() {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("return") === "full") setShowReturn(true)
   }, [])
   const [soInfo, setSoInfo] = useState<{ id: number; so_no: string } | null>(null)
+  const [gpData, setGpData] = useState<GatePassData>(null)
+  const loadGp = () => {
+    const iid = (invoice as any)?.id
+    if (!iid || !(invoice as any)?.so_id || !companyId) { setGpData(null); return }
+    supabase.from("sales_gate_passes").select("vehicle_no, driver_name, receiver_name, remarks, verified_by, verified_at").eq("invoice_id", iid).eq("company_id", companyId).maybeSingle()
+      .then(({ data }) => setGpData(data ? { vehicle: data.vehicle_no, driver: data.driver_name, receiver: data.receiver_name, remarks: data.remarks, by: data.verified_by, at: data.verified_at } : null))
+  }
+  useEffect(loadGp, [(invoice as any)?.id, (invoice as any)?.so_id, companyId])
   const [partyAdvance, setPartyAdvance] = useState(0)
   const [returnDoc, setReturnDoc] = useState<{ id: number; invoice_no: string } | null>(null)
 
@@ -320,11 +329,12 @@ export default function InvoiceDetailPage() {
       {(invoice as any).so_id && (
         <div role="status" className="card" style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid var(--primary)", background: "var(--primary-bg, var(--card-alt))", padding: "12px 14px" }}>
           <Link2Off size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--primary)" }} />
-          <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)" }}>
+          <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)", flex: 1, minWidth: 0 }}>
             <b>Created from Sales Order{soInfo?.so_no ? ` ${soInfo.so_no}` : ""}.</b> It is tied to the order&apos;s quantities, stock and returns, so it cannot be edited here.
             To change it, use <b>Return</b> to take the items back, then invoice the order again.
             {soInfo?.id ? <> <a href={`/dashboard/sales-orders/${soInfo.id}`} style={{ color: "var(--primary)", fontWeight: 700 }}>Open the order</a>.</> : null}
           </div>
+          {<div style={{ flexShrink: 0 }}><GatePassChip kind="outward" companyId={companyId} docId={invoice.id} data={gpData} onSaved={loadGp} /></div>}
         </div>
       )}
 
