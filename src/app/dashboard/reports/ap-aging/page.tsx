@@ -129,6 +129,8 @@ export default function APAgingPage() {
 
   const [groups, setGroups] = useState<SupplierGroup[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
+  const [reloadKey, setReloadKey] = useState(0)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
   // Local calendar date (toISOString gives the UTC date, which is "yesterday" in the early morning in Pakistan)
@@ -173,6 +175,7 @@ export default function APAgingPage() {
       return
     }
     setLoading(true)
+    setLoadError("")
 
     supabase
       // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
@@ -188,6 +191,7 @@ export default function APAgingPage() {
         if (error) {
           console.error("AP Aging RPC error:", error)
           setGroups([])
+          setLoadError(/timeout/i.test(error.message || "") ? "The report took too long to load and was stopped. Please try again, or choose fewer customers." : (error.message || "The report could not be loaded."))
           setLoading(false)
           return
         }
@@ -279,7 +283,7 @@ export default function APAgingPage() {
         setGroups(groupList)
         setLoading(false)
       })
-  }, [companyId, asOfDate, ageBasis, selectedSupplierIds])
+  }, [companyId, asOfDate, ageBasis, selectedSupplierIds, reloadKey])
 
   // Totals
   const totals = useMemo(() => {
@@ -556,7 +560,13 @@ export default function APAgingPage() {
         </div>
 
         {loading && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>}
-        {!loading && groups.length === 0 && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding payables found.</div>}
+        {!loading && groups.length === 0 && loadError && (
+          <div role="alert" style={{ margin: 16, padding: "14px 16px", borderRadius: 10, border: "1px solid var(--danger)", background: "var(--danger-bg)", color: "var(--text)", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13, lineHeight: 1.5 }}><b>This report could not be loaded.</b> {loadError}</span>
+            <button className="ap-btn" onClick={() => setReloadKey(k => k + 1)}>Retry</button>
+          </div>
+        )}
+        {!loading && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding payables found.</div>}
 
         {!loading && groups.map(g => {
           const isOpen = expanded.has(g.supplierId)
