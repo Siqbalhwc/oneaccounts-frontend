@@ -17,8 +17,35 @@ import { docAmountText } from "@/lib/fcView"
 import DocAmount from "@/components/DocAmount"
 import ListPager from "@/components/ListPager"
 import { useDocList } from "@/hooks/useDocList"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
 import { useCompany } from "@/contexts/CompanyContext"
+import { isForeignDoc } from "@/lib/fcView"
 import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
+
+// COLUMN-PICKER: columns a user can show or hide. The first five are the original columns (all ON by default).
+const INV_COLS = [
+  { key: "invoice_no", label: "Invoice #", defaultOn: true },
+  { key: "date", label: "Date", defaultOn: true },
+  { key: "party", label: "Customer", defaultOn: true },
+  { key: "total", label: "Total", defaultOn: true },
+  { key: "status", label: "Status", defaultOn: true },
+  { key: "due_date", label: "Due date", defaultOn: false },
+  { key: "subtotal", label: "Amount before tax", defaultOn: false },
+  { key: "total_tax", label: "Tax", defaultOn: false },
+  { key: "paid", label: "Paid", defaultOn: false },
+  { key: "balance", label: "Balance due", defaultOn: false },
+  { key: "reference", label: "PO / Reference", defaultOn: false },
+  { key: "notes", label: "Notes", defaultOn: false },
+  { key: "party_code", label: "Customer code", defaultOn: false },
+  { key: "phone", label: "Customer phone", defaultOn: false },
+  { key: "currency", label: "Currency", defaultOn: false },
+  { key: "total_fc", label: "Total (currency)", defaultOn: false },
+  { key: "created_by", label: "Created by", defaultOn: false },
+]
+const INV_COLS_MONEY = ["total", "subtotal", "total_tax", "paid", "balance", "total_fc"]
 
 type SortField = "invoice_no" | "date" | "customer" | "total" | "status"
 type SortDir = "asc" | "desc"
@@ -104,6 +131,61 @@ export default function InvoicesPage() {
   }
   useEffect(loadGpList, [invoices])
   const loading = list.loading
+  // COLUMN-PICKER: which columns are shown (remembered in this browser, per company)
+  const { companyId: pickCompanyId } = useCompany()
+  const colPick = useColumnPicker("invoices", INV_COLS, pickCompanyId)
+  const isOn = colPick.isOn
+  const extraOn = INV_COLS.slice(5).filter(c => isOn(c.key))
+  const colCount = INV_COLS.slice(0, 5).filter(c => isOn(c.key)).length + extraOn.length + 1
+  // value of an optional column (numbers for money columns; PKR = what is posted in the books)
+  const cellValue = (r: any, key: string): string | number => {
+    const pkrTotal = Number(r.total) || 0, tax = Number(r.total_tax) || 0, paid = Number(r.paid) || 0
+    switch (key) {
+      case "due_date": return r.due_date || ""
+      case "subtotal": return round2(pkrTotal - tax)
+      case "total_tax": return tax
+      case "paid": return paid
+      case "balance": return r.status === "Returned" ? 0 : round2(pkrTotal - paid)
+      case "reference": return r.reference || ""
+      case "notes": return r.notes || ""
+      case "party_code": return r.party_code || ""
+      case "phone": return r.party_phone || ""
+      case "currency": return r.currency_code || "PKR"
+      case "total_fc": return isForeignDoc(r) ? Number(r.total_fc ?? 0) : ""
+      case "created_by": return r.created_by || ""
+      default: return ""
+    }
+  }
+  const cellShow = (r: any, key: string): string => {
+    const val = cellValue(r, key)
+    return typeof val === "number" ? fmtMoney(val) : val
+  }
+  // EXCEL-EXPORT: every document matching search + dates + status (not only this page), ticked columns only
+  const exportExcel = async (progress: (t: string) => void) => {
+    const rows = await list.fetchAll(progress)
+    if (rows.length === 0) { alert("Nothing to export"); return }
+    const kinds: Record<string, any> = { date: "date", due_date: "date" }
+    INV_COLS_MONEY.forEach(k => { kinds[k] = "money" })
+    const cols = pickedCols(INV_COLS, isOn, kinds, INV_COLS_MONEY.filter(k => k !== "total_fc"), { total: "Total (PKR)" })
+    const parts: string[] = []
+    if (rangeFrom || rangeTo) parts.push("Period: " + (rangeFrom || "start") + " to " + (rangeTo || "today"))
+    if (statusSel !== "all") parts.push("Status: " + (statusSel === "__overdue" ? "Overdue" : statusSel))
+    if (search.trim()) parts.push("Search: " + search.trim())
+    downloadExcel({
+      fileBase: "Sales_Invoices_" + xToday(), title: "Sales Invoices", subtitle: parts.join("   |   ") || "All",
+      sheets: [{ name: "Invoices", cols, rows,
+        value: (r, k) => {
+          switch (k) {
+            case "invoice_no": return r.invoice_no
+            case "date": return r.date
+            case "party": return r.party_name || ""
+            case "total": return Number(r.total) || 0
+            case "status": return r.status || ""
+            default: return cellValue(r, k)
+          }
+        } }],
+    })
+  }
   // Name / phone of the parties on the current page (used by the rows and the WhatsApp buttons)
   const customerMap = useMemo(() => {
     const m: Record<number, { name: string; phone: string; code?: string }> = {}
@@ -412,29 +494,33 @@ export default function InvoicesPage() {
             Clear filters
           </button>
         )}
+        <ColumnPicker cols={INV_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+        <ExcelButton onExport={exportExcel} disabled={list.total === 0} />
       </div>
 
       {/* ── Table ── */}
       <div className="card desktop-table">
         <div className="table-scroll">
-          <table className="inv-table">
+          <table className="inv-table" style={{ minWidth: 650 + extraOn.length * 140 }}>
             {/* Fixed column widths — browser guarantees th & td stay in sync */}
             <colgroup>
-              <col style={{ width: 140 }} /> {/* Invoice # */}
-              <col style={{ width: 100 }} /> {/* Date */}
-              <col />                         {/* Customer — takes remaining space */}
-              <col style={{ width: 120 }} /> {/* Total */}
-              <col style={{ width: 80  }} /> {/* Status */}
+              {isOn("invoice_no") && <col style={{ width: 140 }} />}
+              {isOn("date") && <col style={{ width: 100 }} />}
+              {isOn("party") && <col />}
+              {isOn("total") && <col style={{ width: 120 }} />}
+              {isOn("status") && <col style={{ width: 80  }} />}
+              {extraOn.map(c => <col key={c.key} style={{ width: 140 }} />)}
               <col style={{ width: 110 }} /> {/* Actions */}
             </colgroup>
 
             <thead>
               <tr>
-                <SortTh field="invoice_no">Invoice #</SortTh>
-                <SortTh field="date">Date</SortTh>
-                <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>
-                <SortTh field="total" style={{ textAlign: "right" }}>Total (PKR)</SortTh>
-                <SortTh field="status" style={{ textAlign: "center" }}>Status</SortTh>
+                {isOn("invoice_no") && <SortTh field="invoice_no">Invoice #</SortTh>}
+                {isOn("date") && <SortTh field="date">Date</SortTh>}
+                {isOn("party") && <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>}
+                {isOn("total") && <SortTh field="total" style={{ textAlign: "right" }}>Total (PKR)</SortTh>}
+                {isOn("status") && <SortTh field="status" style={{ textAlign: "center" }}>Status</SortTh>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: c.key === "notes" || c.key === "reference" || c.key === "party_code" || c.key === "phone" || c.key === "created_by" || c.key === "due_date" || c.key === "currency" ? "left" : "right" }}>{c.label}</th>)}
                 {/* Plain th — not sortable */}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
@@ -445,7 +531,7 @@ export default function InvoicesPage() {
                 [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
               ) : sortedFiltered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
+                  <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                     {(search || datePreset !== "all" || statusSel !== "all") ? "No invoices match your filters." : "No invoices found."}
                   </td>
                 </tr>
@@ -459,22 +545,33 @@ export default function InvoicesPage() {
                     inv.status === "Returned" ? "#3B82F6" : "#F59E0B"
                   return (
                     <tr key={inv.id}>
-                      <td style={tdStyle}>
-                        <span style={{ fontWeight: 600, color: "var(--primary)" }}>{inv.invoice_no}</span>
-                        {soInvoiceIds.has(inv.id) && gpCompanyId && (
-                          <div style={{ marginTop: 4 }}><GatePassChip compact kind="outward" companyId={gpCompanyId} docId={inv.id} data={gpMap[inv.id] || null} onSaved={loadGpList} /></div>
-                        )}
-                      </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{inv.date}</td>
-                      <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {custName}
-                      </td>
-                      <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                        <DocAmount doc={inv} />
-                      </td>
-                      <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: statusColor, whiteSpace: "nowrap" }}>
-                        {inv.status}
-                      </td>
+                      {isOn("invoice_no") && (
+                        <td style={tdStyle}>
+                          <span style={{ fontWeight: 600, color: "var(--primary)" }}>{inv.invoice_no}</span>
+                          {soInvoiceIds.has(inv.id) && gpCompanyId && (
+                            <div style={{ marginTop: 4 }}><GatePassChip compact kind="outward" companyId={gpCompanyId} docId={inv.id} data={gpMap[inv.id] || null} onSaved={loadGpList} /></div>
+                          )}
+                        </td>
+                      )}
+                      {isOn("date") && (
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{inv.date}</td>
+                      )}
+                      {isOn("party") && (
+                        <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {custName}
+                        </td>
+                      )}
+                      {isOn("total") && (
+                        <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
+                          <DocAmount doc={inv} />
+                        </td>
+                      )}
+                      {isOn("status") && (
+                        <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: statusColor, whiteSpace: "nowrap" }}>
+                          {inv.status}
+                        </td>
+                      )}
+                      {extraOn.map(c => { const v = cellShow(inv, c.key); const left = ["notes", "reference", "party_code", "phone", "created_by", "due_date", "currency"].includes(c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: left ? "left" : "right", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "right" }}>
                         {renderActions(inv)}
                       </td>

@@ -7,6 +7,20 @@ import { useRouter } from "next/navigation"
 import { Plus, Eye, Pencil, ChevronDown, ChevronRight, ChevronLeft, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
+
+// COLUMN-PICKER: the journal list columns a user can show or hide (all ON by default)
+const JE_COLS = [
+  { key: "date", label: "Date", defaultOn: true },
+  { key: "entry_no", label: "Entry #", defaultOn: true },
+  { key: "description", label: "Description", defaultOn: true },
+  { key: "source", label: "Source", defaultOn: true },
+  { key: "total_debit", label: "Debit", defaultOn: true },
+  { key: "total_credit", label: "Credit", defaultOn: true },
+]
 
 interface JournalEntry {
   id: number
@@ -185,6 +199,63 @@ export default function JournalPage() {
     setPage(p)
     setExpandedId(null)
     setExpandedLines([])
+  }
+
+  // COLUMN-PICKER
+  const colPick = useColumnPicker("journal", JE_COLS, companyId)
+  const isOn = colPick.isOn
+  const colCount = JE_COLS.filter(c => isOn(c.key)).length + 2
+
+  // EXCEL-EXPORT: all entries matching the search (sheet 1, ticked columns) + their account lines (sheet 2)
+  const exportExcel = async (progress: (t: string) => void) => {
+    const all: JournalEntry[] = []
+    for (let i = 0; i < 1000; i++) {
+      const { data, error } = await supabase.rpc("get_journal_page", {
+        p_company_id: companyId, p_search: debouncedSearch || null, p_sort: sortField, p_dir: sortDir,
+        p_limit: 100, p_offset: all.length,
+      })
+      if (error || !data) throw new Error("Could not load journal entries")
+      const got = (data.rows || []) as JournalEntry[]
+      all.push(...got)
+      const n = Number(data.total_count) || 0
+      progress(`Exporting ${all.length} / ${n}...`)
+      if (got.length === 0 || all.length >= n) break
+    }
+    if (all.length === 0) { alert("No journal entries to export"); return }
+    const lines: any[] = []
+    const byId = new Map(all.map(e => [e.id, e]))
+    const ids = all.map(e => e.id)
+    for (let i = 0; i < ids.length; i += 150) {
+      progress(`Loading lines ${Math.min(i + 150, ids.length)} / ${ids.length}...`)
+      const { data, error } = await supabase
+        .from("journal_lines")
+        .select("id, entry_id, debit, credit, narration, accounts(code, name)")
+        .eq("company_id", companyId)
+        .in("entry_id", ids.slice(i, i + 150))
+        .is("deleted_at", null)
+        .order("id")
+      if (error) throw new Error("Could not load journal lines")
+      ;(data || []).forEach((l: any) => lines.push({ ...l, je: byId.get(l.entry_id) }))
+    }
+    const order = new Map(ids.map((id, i) => [id, i]))
+    lines.sort((a, b) => (order.get(a.entry_id)! - order.get(b.entry_id)!) || (a.id - b.id))
+    const val = (je: any, k: string) => k === "source" ? (sourceLabel(je?.source) || "") : k === "total_debit" || k === "total_credit" ? Number(je?.[k] ?? 0) : (je?.[k] ?? "")
+    downloadExcel({
+      fileBase: "Journal_Entries_" + xToday(), title: "Journal Entries",
+      subtitle: debouncedSearch ? "Search: " + debouncedSearch : "All entries",
+      sheets: [
+        { name: "Entries", rows: all, value: val,
+          cols: pickedCols(JE_COLS, isOn, { date: "date", total_debit: "money", total_credit: "money" }, ["total_debit", "total_credit"]) },
+        { name: "Lines", rows: lines,
+          cols: [
+            { key: "date", label: "Date", kind: "date" }, { key: "entry_no", label: "Entry #" }, { key: "description", label: "Description" },
+            { key: "source", label: "Source" }, { key: "code", label: "Account code" }, { key: "name", label: "Account name" },
+            { key: "debit", label: "Debit", kind: "money", total: true }, { key: "credit", label: "Credit", kind: "money", total: true },
+            { key: "narration", label: "Line narration" },
+          ],
+          value: (l, k) => k === "code" ? (l.accounts?.code || "") : k === "name" ? (l.accounts?.name || "") : k === "debit" || k === "credit" ? Number(l[k] || 0) : k === "narration" ? (l.narration || "") : val(l.je, k) },
+      ],
+    })
   }
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
@@ -368,9 +439,13 @@ export default function JournalPage() {
         <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}>{summary ? `PKR ${totalCredits.toLocaleString()}` : "…"}</div></div>
       </div>
 
-      <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
-        <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
-        <input className="search-input" placeholder="Search by entry number, description, or source..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
+        <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 320 }}>
+          <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+          <input className="search-input" placeholder="Search by entry number, description, or source..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <ColumnPicker cols={JE_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+        <ExcelButton onExport={exportExcel} disabled={totalCount === 0 || !companyId} />
       </div>
 
       {errorMsg && (
@@ -382,23 +457,23 @@ export default function JournalPage() {
           <table className="journal-table">
             <colgroup>
               <col style={{ width: 30 }} />   {/* Chevron */}
-              <col style={{ width: 100 }} />  {/* Date */}
-              <col style={{ width: 190 }} />  {/* Entry # */}
-              <col />                         {/* Description */}
-              <col style={{ width: 130 }} />  {/* Source */}
-              <col style={{ width: 110 }} />  {/* Debit */}
-              <col style={{ width: 110 }} />  {/* Credit */}
+              {isOn("date") && <col style={{ width: 100 }} />}
+              {isOn("entry_no") && <col style={{ width: 190 }} />}
+              {isOn("description") && <col />}
+              {isOn("source") && <col style={{ width: 130 }} />}
+              {isOn("total_debit") && <col style={{ width: 110 }} />}
+              {isOn("total_credit") && <col style={{ width: 110 }} />}
               <col style={{ width: 50 }} />   {/* Actions */}
             </colgroup>
             <thead>
               <tr>
                 <th style={thStyle}></th>
-                <SortTh field="date">Date</SortTh>
-                <SortTh field="entry_no">Entry #</SortTh>
-                <SortTh field="description" style={{ textAlign: "left" }}>Description</SortTh>
-                <SortTh field="source" style={{ textAlign: "left" }}>Source</SortTh>
-                <SortTh field="total_debit" style={{ textAlign: "right" }}>Debit</SortTh>
-                <SortTh field="total_credit" style={{ textAlign: "right" }}>Credit</SortTh>
+                {isOn("date") && <SortTh field="date">Date</SortTh>}
+                {isOn("entry_no") && <SortTh field="entry_no">Entry #</SortTh>}
+                {isOn("description") && <SortTh field="description" style={{ textAlign: "left" }}>Description</SortTh>}
+                {isOn("source") && <SortTh field="source" style={{ textAlign: "left" }}>Source</SortTh>}
+                {isOn("total_debit") && <SortTh field="total_debit" style={{ textAlign: "right" }}>Debit</SortTh>}
+                {isOn("total_credit") && <SortTh field="total_credit" style={{ textAlign: "right" }}>Credit</SortTh>}
                 <th style={thStyle}></th>
               </tr>
             </thead>
@@ -407,7 +482,7 @@ export default function JournalPage() {
                 [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
               ) : entries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
+                  <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                     No journal entries found. {canEdit && 'Click "New Entry" to create one.'}
                   </td>
                 </tr>
@@ -420,16 +495,20 @@ export default function JournalPage() {
                         <td style={tdStyle}>
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </td>
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{je.date}</td>
-                        <td title={je.entry_no} style={{ ...tdStyle, fontWeight: 600, color: "var(--primary)", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{je.entry_no}</td>
-                        <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{je.description || "—"}</td>
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sourceLabel(je.source) || "—"}</td>
+                        {isOn("date") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{je.date}</td>}
+                        {isOn("entry_no") && <td title={je.entry_no} style={{ ...tdStyle, fontWeight: 600, color: "var(--primary)", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{je.entry_no}</td>}
+                        {isOn("description") && <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{je.description || "—"}</td>}
+                        {isOn("source") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sourceLabel(je.source) || "—"}</td>}
+                        {isOn("total_debit") && (
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444", fontWeight: 600 }}>
                           {(je.total_debit ?? 0) > 0 ? `PKR ${(je.total_debit ?? 0).toLocaleString()}` : "—"}
                         </td>
+                        )}
+                        {isOn("total_credit") && (
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981", fontWeight: 600 }}>
                           {(je.total_credit ?? 0) > 0 ? `PKR ${(je.total_credit ?? 0).toLocaleString()}` : "—"}
                         </td>
+                        )}
                         <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
                           {canEdit && je.source === "manual_journal" && (
                             <button
@@ -451,7 +530,7 @@ export default function JournalPage() {
                       </tr>
                       {isExpanded && (
                         <tr>
-                          <td colSpan={8} style={{ padding: 0 }}>
+                          <td colSpan={colCount} style={{ padding: 0 }}>
                             <div className="lines-container">
                               <div className="lines-header">
                                 <span>Account</span>

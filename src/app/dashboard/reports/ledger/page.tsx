@@ -11,6 +11,8 @@ import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateGeneralLedgerPDF } from "@/lib/pdf/generalLedgerPDF"
+import ExcelButton from "@/components/ExcelButton"
+import { exportLedgerExcel } from "@/lib/excelExport"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import OpeningDrillLink from "@/components/OpeningDrillLink"
@@ -155,6 +157,13 @@ export default function LedgerPage() {
     doc.save(`General_Ledger_${account.code}.pdf`)
   }
 
+  // EXCEL-EXPORT: the same lines as the screen and the PDF
+  const handleExcel = () => {
+    if (!account || sortedLines.length === 0) return
+    exportLedgerExcel({ fileBase: `General_Ledger_${account.code}`, title: "General Ledger", who: `${account.code} - ${account.name}`,
+      startDate, endDate, lines: sortedLines, withParty: true })
+  }
+
   if (!role)    return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
   if (!canView) return <div style={{ padding: 24, textAlign: "center", color: "var(--text)" }}><h2>Access Denied</h2><p style={{ color: "var(--text-muted)" }}>You do not have permission to view this page.</p></div>
 
@@ -205,6 +214,7 @@ export default function LedgerPage() {
           <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={fetchLedger}>Refresh</button>
           <button className="oa-btn oa-btn-outline" onClick={handlePrintPDF}><Download size={14} /> PDF</button>
+          <ExcelButton onExport={handleExcel} disabled={!account || sortedLines.length === 0} />
         </div>
         </div>
       </div>

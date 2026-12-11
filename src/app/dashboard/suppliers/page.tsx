@@ -10,6 +10,28 @@ import { usePlan } from "@/contexts/PlanContext"
 import { Plus, Search, Edit, Trash2, Eye, RotateCcw, ArrowUpDown, ArrowUp, ArrowDown, FileText, Download, Upload } from "lucide-react"
 import CustomerVendorLink from "@/components/CustomerVendorLink"
 import ActionSlots from "@/components/ActionSlots"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
+
+// COLUMN-PICKER: columns a user can show or hide. The first five are the original columns (all ON by default).
+const SUP_COLS = [
+  { key: "code", label: "Code", defaultOn: true },
+  { key: "name", label: "Name", defaultOn: true },
+  { key: "phone", label: "Phone", defaultOn: true },
+  { key: "opening_balance", label: "Opening balance", defaultOn: true },
+  { key: "balance", label: "Balance", defaultOn: true },
+  { key: "email", label: "Email", defaultOn: false },
+  { key: "address", label: "Address", defaultOn: false },
+  { key: "payment_terms", label: "Payment terms", defaultOn: false },
+  { key: "ntn", label: "NTN", defaultOn: false },
+  { key: "strn", label: "STRN", defaultOn: false },
+  { key: "currency", label: "Currency", defaultOn: false },
+  { key: "fc_balance", label: "Balance (currency)", defaultOn: false },
+  { key: "status", label: "Status", defaultOn: false },
+]
+const SUP_MONEY = ["opening_balance", "balance", "fc_balance"]
 
 interface Supplier {
   id: number
@@ -160,6 +182,50 @@ export default function SuppliersPage() {
   }
 
   useEffect(() => { fetchSuppliers() }, [companyId, search, page, sortField, sortDir, showArchived, balanceFilter])
+
+  // COLUMN-PICKER + EXCEL-EXPORT
+  const colPick = useColumnPicker("suppliers", SUP_COLS, companyId)
+  const isOn = colPick.isOn
+  const extraOn = SUP_COLS.slice(5).filter(c => isOn(c.key))
+  const colCount = SUP_COLS.slice(0, 5).filter(c => isOn(c.key)).length + extraOn.length + 1
+  const supValue = (s: any, key: string): string | number => {
+    switch (key) {
+      case "opening_balance": return Number(s.opening_balance) || 0
+      case "balance": return Number(s.balance) || 0
+      case "currency": return s.currency_code || "PKR"
+      case "fc_balance": return fcBal[s.id] ? fcBal[s.id].bal : ""
+      case "status": return s.archived_at ? "Archived" : "Active"
+      default: return s[key] ?? ""
+    }
+  }
+  const supShow = (s: any, key: string): string => { const v = supValue(s, key); return typeof v === "number" ? fmtFc(v) : String(v) }
+  // every supplier matching search / balance filter / archived (all pages), same filters as the list
+  const exportExcel = async (progress: (t: string) => void) => {
+    const rows: any[] = []
+    for (let i = 0; i < 500; i++) {
+      let q: any = supabase.from("suppliers").select("*").eq("company_id", companyId).is("deleted_at", null)
+      if (!showArchived) q = q.is("archived_at", null)
+      if (search.trim()) { for (const f of ilikeOrFilters(search, ["name", "code", "phone"])) q = q.or(f) }
+      q = applyBalanceFilter(q)
+      const { data, error } = await q.order(sortField, { ascending: sortDir === "asc" }).order("id").range(rows.length, rows.length + 499)
+      if (error) throw new Error("Could not load suppliers")
+      rows.push(...(data || []))
+      progress(`Exporting ${rows.length}...`)
+      if (!data || data.length < 500) break
+    }
+    if (rows.length === 0) { alert("No suppliers to export"); return }
+    const kinds: Record<string, any> = {}
+    SUP_MONEY.forEach(k => { kinds[k] = "money" })
+    const parts: string[] = []
+    if (balanceFilter !== "all") parts.push("Balance: " + ({ owe: "I owe", zero: "Zero balance", advance: "Advance paid" } as any)[balanceFilter])
+    if (search.trim()) parts.push("Search: " + search.trim())
+    if (showArchived) parts.push("Including archived")
+    downloadExcel({
+      fileBase: "Suppliers_" + xToday(), title: "Suppliers", subtitle: parts.join("   |   ") || "All suppliers",
+      sheets: [{ name: "Suppliers", rows, value: supValue,
+        cols: pickedCols(SUP_COLS, isOn, kinds, ["opening_balance", "balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
+    })
+  }
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -504,7 +570,7 @@ export default function SuppliersPage() {
         <div className="summary-item"><div className="summary-label">Total Payables</div><div className="summary-value" style={{ color: totalPayables >= 0 ? "#10B981" : "#EF4444" }}>PKR {totalPayables.toLocaleString()}</div></div>
       </div>
 
-      <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none" }}>
+      <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none", flexWrap: "wrap" }}>
         <div className="search-box" style={{ position: "relative", maxWidth: 320, flex: 1 }}>
           <Search size={14} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
           <input className="search-input" placeholder="Search by code, name, or phone..." value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} />
@@ -522,26 +588,30 @@ export default function SuppliersPage() {
           <input type="checkbox" checked={showArchived} onChange={(e) => { setShowArchived(e.target.checked); setPage(1) }} />
           Show Archived
         </label>
+        <ColumnPicker cols={SUP_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+        <ExcelButton onExport={exportExcel} disabled={loading || total === 0} />
       </div>
 
       <div className="card desktop-table">
         <div className="table-scroll">
-          <table className="sup-table">
+          <table className="sup-table" style={{ minWidth: 700 + extraOn.length * 140 }}>
             <colgroup>
-              <col style={{ width: 110 }} />
-              <col />
-              <col style={{ width: 120 }} />
-              <col style={{ width: 120 }} />
-              <col style={{ width: 130 }} />
+              {isOn("code") && <col style={{ width: 110 }} />}
+              {isOn("name") && <col />}
+              {isOn("phone") && <col style={{ width: 120 }} />}
+              {isOn("opening_balance") && <col style={{ width: 120 }} />}
+              {isOn("balance") && <col style={{ width: 130 }} />}
+              {extraOn.map(c => <col key={c.key} style={{ width: 140 }} />)}
               <col style={{ width: 140 }} />
             </colgroup>
             <thead>
               <tr>
-                <SortTh field="code">Code</SortTh>
-                <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>
-                <SortTh field="phone" style={{ textAlign: "left" }}>Phone</SortTh>
-                <th style={{ ...thStyle, textAlign: "right" }}>Opening Bal.</th>
-                <SortTh field="balance" style={{ textAlign: "right" }}>Balance</SortTh>
+                {isOn("code") && <SortTh field="code">Code</SortTh>}
+                {isOn("name") && <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>}
+                {isOn("phone") && <SortTh field="phone" style={{ textAlign: "left" }}>Phone</SortTh>}
+                {isOn("opening_balance") && <th style={{ ...thStyle, textAlign: "right" }}>Opening Bal.</th>}
+                {isOn("balance") && <SortTh field="balance" style={{ textAlign: "right" }}>Balance</SortTh>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: SUP_MONEY.includes(c.key) ? "right" : "left" }}>{c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -550,7 +620,7 @@ export default function SuppliersPage() {
                 [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
               ) : suppliers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
+                  <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                     {(search || balanceFilter !== "all") ? "No matching suppliers found." : "No suppliers yet. Add your first supplier."}
                   </td>
                 </tr>
@@ -559,14 +629,17 @@ export default function SuppliersPage() {
                   const isArchived = !!s.archived_at
                   return (
                   <tr key={s.id} style={isArchived ? { opacity: 0.5 } : {}}>
-                    <td style={tdStyle}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{s.code}</span></td>
+                    {isOn("code") && <td style={tdStyle}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{s.code}</span></td>}
+                    {isOn("name") && (
                     <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {s.name}
                       {isArchived && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px" }}>ARCHIVED</span>}
                     </td>
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{s.phone || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc((s as any).opening_fc || 0)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.opening_balance?.toLocaleString() ?? "0"}</div></> : <>PKR {s.opening_balance?.toLocaleString() ?? "0"}</>}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}</td>
+                    )}
+                    {isOn("phone") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{s.phone || "-"}</td>}
+                    {isOn("opening_balance") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc((s as any).opening_fc || 0)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.opening_balance?.toLocaleString() ?? "0"}</div></> : <>PKR {s.opening_balance?.toLocaleString() ?? "0"}</>}</td>}
+                    {isOn("balance") && <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}</td>}
+                    {extraOn.map(c => { const v = supShow(s, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: SUP_MONEY.includes(c.key) ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       <ActionSlots
                         slot1={{

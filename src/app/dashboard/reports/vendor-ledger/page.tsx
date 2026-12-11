@@ -10,6 +10,8 @@ import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateVendorLedgerPDF } from "@/lib/pdf/vendorLedgerPDF"
+import ExcelButton from "@/components/ExcelButton"
+import { exportLedgerExcel } from "@/lib/excelExport"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import OpeningDrillLink from "@/components/OpeningDrillLink"
@@ -174,6 +176,13 @@ export default function VendorLedgerPage() {
     doc.save(`Vendor_Ledger_${supplier.code}.pdf`)
   }
 
+  // EXCEL-EXPORT: the same lines as the screen and the PDF
+  const handleExcel = () => {
+    if (!supplier || sortedLines.length === 0) return
+    exportLedgerExcel({ fileBase: `Vendor_Ledger_${supplier.code}`, title: "Vendor Ledger", who: `${supplier.code} - ${supplier.name}`,
+      startDate, endDate, lines: sortedLines, fcCurrency: ccy })
+  }
+
   if (!role) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
   if (!canView) return <div style={{ padding: 24, textAlign: "center", color: "var(--text)" }}><h2>Access Denied</h2></div>
 
@@ -278,6 +287,7 @@ export default function VendorLedgerPage() {
           <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={fetchLedger}>Refresh</button>
           <button className="oa-btn oa-btn-outline" onClick={handlePrintPDF}><Download size={14} /> PDF</button>
+          <ExcelButton onExport={handleExcel} disabled={!supplier || sortedLines.length === 0} />
         </div>
         </div>
       </div>

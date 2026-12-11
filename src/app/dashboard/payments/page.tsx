@@ -18,6 +18,9 @@ import ListPager from "@/components/ListPager"
 import { useServerList } from "@/hooks/useServerList"
 import ColumnPicker from "@/components/ColumnPicker"
 import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
+import { isForeignCash } from "@/lib/fcCash"
 
 // COLUMN-PICKER: columns a user can show or hide. The first five are the original columns (all ON by default).
 const PAY_COLS = [
@@ -119,6 +122,30 @@ export default function PaymentsPage() {
       case "created_by": return r.created_by || ""
       default: return ""
     }
+  }
+  // EXCEL-EXPORT: every payment matching the search (not only this page), ticked columns only
+  const exportExcel = async (progress: (t: string) => void) => {
+    const rows = await list.fetchAll(progress)
+    if (rows.length === 0) { alert("No payments to export"); return }
+    const cols = pickedCols(PAY_COLS, isOn, { payment_date: "date", amount: "money" }, ["amount"], { amount: "Amount (PKR)" })
+    if (isOn("amount") && rows.some(isForeignCash)) cols.push({ key: "_cur", label: "Currency" }, { key: "_fc", label: "Amount (currency)", kind: "money" })
+    downloadExcel({
+      fileBase: "Payments_" + xToday(), title: "Supplier Payments",
+      subtitle: search.trim() ? "Search: " + search.trim() : "All payments",
+      sheets: [{ name: "Payments", cols, rows, totalsLabel: "Total (excl. reversed)", countInTotal: (r) => r.status !== "reversed",
+        value: (r, k) => {
+          switch (k) {
+            case "payment_no": return r.payment_no
+            case "payment_date": return r.payment_date
+            case "supplier": return r.party_name || ""
+            case "amount": return Number(r.amount) || 0
+            case "payment_method": return r.payment_method || ""
+            case "_cur": return isForeignCash(r) ? r.currency_code : ""
+            case "_fc": return isForeignCash(r) ? Number(r.amount_fc ?? 0) : ""
+            default: return cellText(r, k)
+          }
+        } }],
+    })
   }
   const loading = list.loading
   // Name / phone of the suppliers on the current page (rows and WhatsApp use it)
@@ -314,6 +341,7 @@ export default function PaymentsPage() {
           <input className="search-input" placeholder="Search by payment # or supplier..." value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <ColumnPicker cols={PAY_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+        <ExcelButton onExport={exportExcel} disabled={list.total === 0} />
       </div>
 
       <div className="card desktop-table">

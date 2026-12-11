@@ -18,6 +18,29 @@ import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import ListPager from "@/components/ListPager"
 import { useServerList } from "@/hooks/useServerList"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
+
+// COLUMN-PICKER: columns a user can show or hide. The first four are the original columns (all ON by default).
+const CS_COLS = [
+  { key: "sale_no", label: "Sale No", defaultOn: true },
+  { key: "date", label: "Date", defaultOn: true },
+  { key: "customer", label: "Customer", defaultOn: true },
+  { key: "amount", label: "Amount", defaultOn: true },
+  { key: "status", label: "Status", defaultOn: false },
+  { key: "gross", label: "Total before discount", defaultOn: false },
+  { key: "discount", label: "Discount", defaultOn: false },
+  { key: "received", label: "Received", defaultOn: false },
+  { key: "due", label: "Due", defaultOn: false },
+  { key: "reference", label: "Reference", defaultOn: false },
+  { key: "notes", label: "Notes", defaultOn: false },
+  { key: "party_code", label: "Customer code", defaultOn: false },
+  { key: "phone", label: "Customer phone", defaultOn: false },
+  { key: "created_by", label: "Created by", defaultOn: false },
+]
+const CS_MONEY = ["amount", "gross", "discount", "received", "due"]
 
 type SortField = "sale_no" | "date" | "customer" | "total"
 type SortDir = "asc" | "desc"
@@ -125,6 +148,48 @@ export default function CashSalesListPage() {
   })
   const sales = list.rows
   const loading = list.loading
+  // COLUMN-PICKER: which columns are shown (remembered in this browser, per company)
+  const colPick = useColumnPicker("cash_sales", CS_COLS, ctxCompanyId)
+  const isOn = colPick.isOn
+  const extraOn = CS_COLS.slice(4).filter(c => isOn(c.key))
+  const colCount = CS_COLS.slice(0, 4).filter(c => isOn(c.key)).length + extraOn.length + 1
+  const csValue = (s: any, key: string): string | number => {
+    const f = saleFigures(s)
+    switch (key) {
+      case "sale_no": return s.sale_no
+      case "date": return s.date
+      case "customer": return s.party_id ? (s.party_name || "") : WALK_IN
+      case "amount": return f.net
+      case "status": return STATUS_STYLE[f.key]?.label || ""
+      case "gross": return Number(s.total) || 0
+      case "discount": return Number(s.discount_amount) || 0
+      case "received": return f.received
+      case "due": return f.due
+      case "reference": return s.reference || ""
+      case "notes": return s.notes || ""
+      case "party_code": return s.party_code || ""
+      case "phone": return s.party_phone || ""
+      case "created_by": return s.created_by || ""
+      default: return ""
+    }
+  }
+  const csShow = (s: any, key: string): string => { const v = csValue(s, key); return typeof v === "number" ? fmtMoney(v) : v }
+  // EXCEL-EXPORT: every cash sale matching search + dates + status (not only this page), ticked columns only
+  const exportExcel = async (progress: (t: string) => void) => {
+    const rows = await list.fetchAll(progress)
+    if (rows.length === 0) { alert("No cash sales to export"); return }
+    const kinds: Record<string, any> = { date: "date" }
+    CS_MONEY.forEach(k => { kinds[k] = "money" })
+    const cols = pickedCols(CS_COLS, isOn, kinds, CS_MONEY, { amount: "Amount (PKR)" })
+    const parts: string[] = []
+    if (range.from || range.to) parts.push("Period: " + (range.from || "start") + " to " + (range.to || "today"))
+    if (statusFilter !== "all") parts.push("Status: " + statusFilter)
+    if (search.trim()) parts.push("Search: " + search.trim())
+    downloadExcel({
+      fileBase: "Cash_Sales_" + xToday(), title: "Cash Sales", subtitle: parts.join("   |   ") || "All",
+      sheets: [{ name: "Cash Sales", cols, rows, totalsLabel: "Total (excl. returned)", countInTotal: (s) => s.status !== "returned", value: csValue }],
+    })
+  }
   // Name / phone of the customers on the current page (rows, WhatsApp and PDF use it)
   const customerMap = useMemo(() => {
     const m: Record<number, { name: string; phone: string; code?: string }> = {}
@@ -580,25 +645,29 @@ export default function CashSalesListPage() {
             Clear filters
           </button>
         )}
+        <ColumnPicker cols={CS_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+        <ExcelButton onExport={exportExcel} disabled={list.total === 0} />
       </div>
 
       {/* Table (desktop / tablet) */}
       <div className="card desktop-table">
         <div className="table-scroll">
-          <table className="cs-table">
+          <table className="cs-table" style={{ minWidth: 650 + extraOn.length * 140 }}>
             <colgroup>
-              <col style={{ width: 170 }} />  {/* Sale No + status */}
-              <col style={{ width: 110 }} />  {/* Date */}
-              <col />                           {/* Customer */}
-              <col style={{ width: 140 }} />  {/* Amount */}
+              {isOn("sale_no") && <col style={{ width: 170 }} />}
+              {isOn("date") && <col style={{ width: 110 }} />}
+              {isOn("customer") && <col />}
+              {isOn("amount") && <col style={{ width: 140 }} />}
+              {extraOn.map(c => <col key={c.key} style={{ width: 140 }} />)}
               <col style={{ width: 160 }} />  {/* Actions */}
             </colgroup>
             <thead>
               <tr>
-                <SortTh field="sale_no">Sale No</SortTh>
-                <SortTh field="date">Date</SortTh>
-                <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>
-                <SortTh field="total" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>
+                {isOn("sale_no") && <SortTh field="sale_no">Sale No</SortTh>}
+                {isOn("date") && <SortTh field="date">Date</SortTh>}
+                {isOn("customer") && <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>}
+                {isOn("amount") && <SortTh field="total" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: CS_MONEY.includes(c.key) ? "right" : "left" }}>{c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -607,7 +676,7 @@ export default function CashSalesListPage() {
                 [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
               ) : visibleRows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
+                  <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                     No cash sales found.
                   </td>
                 </tr>
@@ -618,14 +687,19 @@ export default function CashSalesListPage() {
                   const f = saleFigures(sale)
                   return (
                     <tr key={sale.id} className="cs-row" onClick={() => router.push(`/dashboard/cash-sales/${sale.id}`)}>
+                      {isOn("sale_no") && (
                       <td style={tdStyle}>
                         <span style={{ fontWeight: 600, color: "var(--primary)", marginRight: 8 }}>{sale.sale_no}</span>
                         <StatusBadge k={f.key} />
                       </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sale.date}</td>
+                      )}
+                      {isOn("date") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sale.date}</td>}
+                      {isOn("customer") && (
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {custName}
                       </td>
+                      )}
+                      {isOn("amount") && (
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                         {fmtMoney(f.net)}
                         {f.key === "partial" && (
@@ -635,6 +709,8 @@ export default function CashSalesListPage() {
                           <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>Disc {fmtMoney(sale.discount_amount || 0)}</div>
                         )}
                       </td>
+                      )}
+                      {extraOn.map(c => { const v = csShow(sale, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: CS_MONEY.includes(c.key) ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
                         {renderActions(sale, cust)}
                       </td>

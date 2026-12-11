@@ -13,6 +13,29 @@ import { getWhatsAppLink } from "@/lib/whatsapp"
 import CustomerVendorLink from "@/components/CustomerVendorLink"
 import type { RowAction } from "@/components/RowActionsMenu"
 import ActionSlots from "@/components/ActionSlots"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
+
+// COLUMN-PICKER: columns a user can show or hide. The first four are the original columns (all ON by default).
+const CUST_COLS = [
+  { key: "code", label: "Code", defaultOn: true },
+  { key: "name", label: "Name", defaultOn: true },
+  { key: "phone", label: "Phone", defaultOn: true },
+  { key: "balance", label: "Balance", defaultOn: true },
+  { key: "old_customer_id", label: "Old customer ID", defaultOn: false },
+  { key: "email", label: "Email", defaultOn: false },
+  { key: "address", label: "Address", defaultOn: false },
+  { key: "payment_terms", label: "Payment terms", defaultOn: false },
+  { key: "ntn", label: "NTN", defaultOn: false },
+  { key: "strn", label: "STRN", defaultOn: false },
+  { key: "opening_balance", label: "Opening balance", defaultOn: false },
+  { key: "currency", label: "Currency", defaultOn: false },
+  { key: "fc_balance", label: "Balance (currency)", defaultOn: false },
+  { key: "status", label: "Status", defaultOn: false },
+]
+const CUST_MONEY = ["balance", "opening_balance", "fc_balance"]
 
 type SortField = "code" | "name" | "phone" | "balance"
 const fmtFc = (n: number) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -164,6 +187,41 @@ export default function CustomersPage() {
     }
     return sortDir === "asc" ? (valA < valB ? -1 : 1) : (valA > valB ? -1 : 1)
   })
+
+  // COLUMN-PICKER + EXCEL-EXPORT
+  const colPick = useColumnPicker("customers", CUST_COLS, companyId)
+  const isOn = colPick.isOn
+  const extraOn = CUST_COLS.slice(4).filter(c => isOn(c.key))
+  const colCount = CUST_COLS.slice(0, 4).filter(c => isOn(c.key)).length + extraOn.length + 1
+  const custValue = (c: any, key: string): string | number => {
+    switch (key) {
+      case "code": return c.code || ""
+      case "name": return c.name || ""
+      case "phone": return c.phone || ""
+      case "balance": return Number(c.balance) || 0
+      case "opening_balance": return Number(c.opening_balance) || 0
+      case "currency": return c.currency_code || "PKR"
+      case "fc_balance": return fcBal[c.id] ? fcBal[c.id].bal : ""
+      case "status": return c.archived_at ? "Archived" : "Active"
+      default: return c[key] ?? ""
+    }
+  }
+  const custShow = (c: any, key: string): string => { const v = custValue(c, key); return typeof v === "number" ? fmtFc(v) : String(v) }
+  // all customers matching search / balance filter / archived (this list already holds every row)
+  const exportExcel = () => {
+    if (sortedFiltered.length === 0) { alert("No customers to export"); return }
+    const kinds: Record<string, any> = {}
+    CUST_MONEY.forEach(k => { kinds[k] = "money" })
+    const parts: string[] = []
+    if (balanceFilter !== "all") parts.push("Balance: " + ({ owe: "Owes me", zero: "Zero balance", advance: "Advance (credit)" } as any)[balanceFilter])
+    if (search.trim()) parts.push("Search: " + search.trim())
+    if (showArchived) parts.push("Including archived")
+    downloadExcel({
+      fileBase: "Customers_" + xToday(), title: "Customers", subtitle: parts.join("   |   ") || "All customers",
+      sheets: [{ name: "Customers", rows: sortedFiltered, value: custValue,
+        cols: pickedCols(CUST_COLS, isOn, kinds, ["balance", "opening_balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
+    })
+  }
 
   const totalCustomers = sortedFiltered.length
   const totalReceivables = sortedFiltered.reduce((s, c) => s + (c.balance || 0), 0)
@@ -568,7 +626,7 @@ export default function CustomersPage() {
         </div>
 
         {/* -- Search (below summary) -- */}
-        <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none" }}>
+        <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none", flexWrap: "wrap" }}>
           <div className="search-box" style={{ position: "relative", maxWidth: 320, flex: 1 }}>
             <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
             <input className="input" placeholder="Search by code, old ID, name, phone, email..." value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -586,25 +644,29 @@ export default function CustomersPage() {
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             Show Archived
           </label>
+          <ColumnPicker cols={CUST_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+          <ExcelButton onExport={exportExcel} disabled={loading || sortedFiltered.length === 0} />
         </div>
 
         {/* -- Table (desktop / tablet) -- */}
         <div className="card desktop-table">
           <div className="table-scroll">
-            <table className="cust-table">
+            <table className="cust-table" style={{ minWidth: 650 + extraOn.length * 140 }}>
               <colgroup>
-                <col style={{ width: 110 }} /> {/* Code */}
-                <col />                          {/* Name  takes remaining space */}
-                <col style={{ width: 120 }} />  {/* Phone */}
-                <col style={{ width: 130 }} />  {/* Balance */}
+                {isOn("code") && <col style={{ width: 110 }} />}
+                {isOn("name") && <col />}
+                {isOn("phone") && <col style={{ width: 120 }} />}
+                {isOn("balance") && <col style={{ width: 130 }} />}
+                {extraOn.map(c => <col key={c.key} style={{ width: 140 }} />)}
                 <col style={{ width: 140 }} />  {/* Actions */}
               </colgroup>
               <thead>
                 <tr>
-                  <SortTh field="code">Code</SortTh>
-                  <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>
-                  <SortTh field="phone" style={{ textAlign: "left" }}>Phone</SortTh>
-                  <SortTh field="balance" style={{ textAlign: "right" }}>Balance</SortTh>
+                  {isOn("code") && <SortTh field="code">Code</SortTh>}
+                  {isOn("name") && <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>}
+                  {isOn("phone") && <SortTh field="phone" style={{ textAlign: "left" }}>Phone</SortTh>}
+                  {isOn("balance") && <SortTh field="balance" style={{ textAlign: "right" }}>Balance</SortTh>}
+                  {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: CUST_MONEY.includes(c.key) ? "right" : "left" }}>{c.label}</th>)}
                   <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
                 </tr>
               </thead>
@@ -613,7 +675,7 @@ export default function CustomersPage() {
                   [1, 2, 3, 4, 5].map(i => <SkeletonRow key={i} />)
                 ) : sortedFiltered.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
+                    <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
                       {(search || balanceFilter !== "all") ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}
                     </td>
                   </tr>
@@ -623,18 +685,25 @@ export default function CustomersPage() {
                     const isArchived = !!cust.archived_at
                     return (
                       <tr key={cust.id} style={isArchived ? { opacity: 0.5 } : {}}>
+                        {isOn("code") && (
                         <td style={tdStyle}>
                           <span style={{ fontWeight: 600, color: "var(--primary)" }}>{cust.code}</span>
                           {cust.old_customer_id && <div style={{ fontSize: 11, color: "var(--text-muted)", overflowWrap: "anywhere" }}>Old: {cust.old_customer_id}</div>}
                         </td>
+                        )}
+                        {isOn("name") && (
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {cust.name}
                           {isArchived && <span style={{ marginLeft: 8, fontSize: 10, fontWeight: 700, color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 4, padding: "1px 6px" }}>ARCHIVED</span>}
                         </td>
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{cust.phone || "-"}</td>
+                        )}
+                        {isOn("phone") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{cust.phone || "-"}</td>}
+                        {isOn("balance") && (
                         <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>
                           {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}
                         </td>
+                        )}
+                        {extraOn.map(c => { const v = custShow(cust, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: CUST_MONEY.includes(c.key) ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
                         <td style={{ ...tdStyle, textAlign: "center" }}>
                           <ActionSlots
                             slot1={{

@@ -10,6 +10,30 @@ import { useRole } from "@/contexts/RoleContext"
 import { Plus, Edit, Trash2, Eye, ArrowUpDown, ArrowUp, ArrowDown, Search, Upload } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 import ActionSlots from "@/components/ActionSlots"
+import ColumnPicker from "@/components/ColumnPicker"
+import { useColumnPicker } from "@/lib/useColumnPicker"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, xToday, type XCol } from "@/lib/excelExport"
+
+// COLUMN-PICKER: the original columns are ON by default (some still only appear when they apply, as before)
+const PROD_COLS = [
+  { key: "code", label: "Code", defaultOn: true },
+  { key: "name", label: "Name", defaultOn: true },
+  { key: "alt_name", label: "Alt Name / SKU", defaultOn: true },
+  { key: "cost_price", label: "Cost", defaultOn: true },
+  { key: "sale_price", label: "Sale", defaultOn: true },
+  { key: "opening_qty", label: "Opening", defaultOn: true },
+  { key: "total_inflow", label: "Inflow", defaultOn: true },
+  { key: "total_outflow", label: "Outflow", defaultOn: true },
+  { key: "scrapped", label: "Scrapped", defaultOn: true },
+  { key: "qty_on_hand", label: "Closing", defaultOn: true },
+  { key: "image", label: "Image", defaultOn: true },
+  { key: "category", label: "Category", defaultOn: false },
+  { key: "unit", label: "Unit", defaultOn: false },
+  { key: "stock_value", label: "Stock value (closing x cost)", defaultOn: false },
+  { key: "created_by", label: "Created by", defaultOn: false },
+]
+const PROD_EXTRA = ["category", "unit", "stock_value", "created_by"]
 
 interface Product {
   id: number
@@ -249,7 +273,69 @@ export default function StockRegisterPage() {
   // Optional "Alt Name / SKU" column: only appears when at least one product on this page has a value.
   const hasAlt = products.some(p => !!(p.alt_name && p.alt_name.trim()))
   const showScrap = !isConstruction && products.some(p => Number(p.total_scrapped || 0) > 0)
-  const colCount = (isConstruction ? 8 : 10) + (hasAlt ? 1 : 0) + (showScrap ? 1 : 0)
+  // COLUMN-PICKER: a column shows when it is ticked AND it applies (same rules as before for Alt Name, Scrapped, Construction)
+  const pickCols = PROD_COLS
+    .filter(c => !(isConstruction && (c.key === "total_inflow" || c.key === "total_outflow" || c.key === "scrapped")))
+    .map(c => isConstruction && c.key === "opening_qty" ? { ...c, label: "Qty" } : isConstruction && c.key === "qty_on_hand" ? { ...c, label: "Available" } : c)
+  const colPick = useColumnPicker("products", PROD_COLS, companyId)
+  const isOn = colPick.isOn
+  const applies = (k: string) => k === "alt_name" ? hasAlt : k === "scrapped" ? showScrap : (k === "total_inflow" || k === "total_outflow") ? !isConstruction : true
+  const show = (k: string) => isOn(k) && applies(k)
+  const extraOn = PROD_COLS.filter(c => PROD_EXTRA.includes(c.key) && isOn(c.key))
+  const colCount = PROD_COLS.filter(c => !PROD_EXTRA.includes(c.key) && show(c.key)).length + extraOn.length + 1
+  const prodValue = (p: any, key: string): string | number => {
+    switch (key) {
+      case "scrapped": return Number(p.total_scrapped || 0)
+      case "qty_on_hand": return Number(p.qty_on_hand || 0)
+      case "stock_value": return Math.round(Number(p.qty_on_hand || 0) * Number(p.cost_price || 0) * 100) / 100
+      case "unit": return p.unit || "PCS"
+      case "image": return p.image_path ? "Yes" : ""
+      case "cost_price": case "sale_price": case "opening_qty": case "total_inflow": case "total_outflow": return Number(p[key] || 0)
+      default: return p[key] ?? ""
+    }
+  }
+  // EXCEL-EXPORT: every product matching search + category (all pages), with live stock figures
+  const exportExcel = async (progress: (t: string) => void) => {
+    const rows: any[] = []
+    for (let i = 0; i < 500; i++) {
+      let q: any = supabase.from("products").select("*").eq("company_id", companyId).is("deleted_at", null)
+      if (search.trim()) { for (const f of ilikeOrFilters(search, ["name", "code"])) q = q.or(f) }
+      if (categoryFilter) q = q.eq("category", categoryFilter)
+      const dbSort = sortField === "total_inflow" || sortField === "total_outflow" ? "name" : sortField   // inflow / outflow are calculated, not stored
+      const { data, error } = await q.order(dbSort, { ascending: sortDir === "asc" }).order("id").range(rows.length, rows.length + 499)
+      if (error) throw new Error("Could not load products")
+      rows.push(...(data || []))
+      progress(`Exporting ${rows.length}...`)
+      if (!data || data.length < 500) break
+    }
+    if (rows.length === 0) { alert("No products to export"); return }
+    const sums: Record<number, any> = {}
+    for (let i = 0; i < rows.length; i += 200) {
+      progress(`Stock ${Math.min(i + 200, rows.length)} / ${rows.length}...`)
+      const { data: st, error } = await supabase.rpc("get_product_stock_summary", { p_product_ids: rows.slice(i, i + 200).map((p: any) => p.id) })
+      if (error) throw new Error("Could not load stock figures")
+      ;((st as any[]) || []).forEach((m: any) => { sums[m.product_id] = m })
+    }
+    const full = rows.map((p: any) => {
+      const m = sums[p.id] || {}
+      const inflow = Number(m.inflow) || 0, outflow = Number(m.outflow) || 0
+      return { ...p, total_inflow: inflow, total_outflow: outflow, total_scrapped: Number(m.scrapped) || 0, qty_on_hand: (p.opening_qty || 0) + inflow - outflow }
+    })
+    const anyAlt = full.some((p: any) => !!(p.alt_name && String(p.alt_name).trim()))
+    const anyScrap = !isConstruction && full.some((p: any) => Number(p.total_scrapped || 0) > 0)
+    const okFor = (k: string) => k === "alt_name" ? anyAlt : k === "scrapped" ? anyScrap : (k === "total_inflow" || k === "total_outflow") ? !isConstruction : true
+    const kind: Record<string, any> = { cost_price: "money", sale_price: "money", stock_value: "money", opening_qty: "qty", total_inflow: "qty", total_outflow: "qty", scrapped: "qty", qty_on_hand: "qty" }
+    const cols: XCol[] = pickCols.filter(c => isOn(c.key) && okFor(c.key))
+      .map(c => ({ key: c.key, label: c.key === "cost_price" ? "Cost (PKR)" : c.key === "sale_price" ? "Sale (PKR)" : c.label, kind: kind[c.key] || "text", total: c.key === "stock_value" }))
+    const parts: string[] = []
+    if (categoryFilter) parts.push("Category: " + categoryFilter)
+    if (search.trim()) parts.push("Search: " + search.trim())
+    downloadExcel({
+      fileBase: (isConstruction ? "Units_" : "Products_") + xToday(), title: isConstruction ? "Units / Plots" : "Products / Stock Register",
+      subtitle: parts.join("   |   ") || "All products",
+      sheets: [{ name: isConstruction ? "Units" : "Products", cols, rows: full, value: prodValue }],
+    })
+  }
 
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -566,7 +652,9 @@ export default function StockRegisterPage() {
           <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
           <input className="search-input" placeholder={isConstruction ? "Search by unit name or code..." : "Search by name or code..."} value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} style={{ width: "100%" }} />
         </div>
-        <div className="filter-group">
+        <div className="filter-group" style={{ flexWrap: "wrap" }}>
+          <ColumnPicker cols={pickCols} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+          <ExcelButton onExport={exportExcel} disabled={loading || total === 0} />
           <select className="filter-select" value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setPage(1) }} style={{ minWidth: 160 }}>
             <option value="">All Categories</option>
             {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
@@ -584,31 +672,34 @@ export default function StockRegisterPage() {
         <div className="table-scroll">
           <table className="stock-table" style={isConstruction ? { minWidth: 950 } : undefined}>
             <colgroup>
-              <col style={{ minWidth: "150px" }} />
-              <col style={{ minWidth: "250px" }} />
-              {hasAlt && <col style={{ minWidth: "140px" }} />}
-              <col style={{ minWidth: "100px" }} />
-              <col style={{ minWidth: "100px" }} />
-              <col style={{ minWidth: "90px" }} />
-              {!isConstruction && <col style={{ minWidth: "90px" }} />}
-              {!isConstruction && <col style={{ minWidth: "90px" }} />}
-              <col style={{ minWidth: "100px" }} />
-              <col style={{ minWidth: "60px" }} />
+              {show("code") && <col style={{ minWidth: "150px" }} />}
+              {show("name") && <col style={{ minWidth: "250px" }} />}
+              {show("alt_name") && <col style={{ minWidth: "140px" }} />}
+              {show("cost_price") && <col style={{ minWidth: "100px" }} />}
+              {show("sale_price") && <col style={{ minWidth: "100px" }} />}
+              {show("opening_qty") && <col style={{ minWidth: "90px" }} />}
+              {show("total_inflow") && <col style={{ minWidth: "90px" }} />}
+              {show("total_outflow") && <col style={{ minWidth: "90px" }} />}
+              {show("scrapped") && <col style={{ minWidth: "90px" }} />}
+              {show("qty_on_hand") && <col style={{ minWidth: "100px" }} />}
+              {show("image") && <col style={{ minWidth: "60px" }} />}
+              {extraOn.map(c => <col key={c.key} style={{ minWidth: "130px" }} />)}
               <col style={{ minWidth: "150px" }} />
             </colgroup>
             <thead>
               <tr>
-                <SortTh field="code">Code</SortTh>
-                <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>
-                {hasAlt && <th style={{ ...thStyle, textAlign: "left" }}>Alt Name / SKU</th>}
-                <SortTh field="cost_price" style={{ textAlign: "right" }}>Cost</SortTh>
-                <SortTh field="sale_price" style={{ textAlign: "right" }}>Sale</SortTh>
-                <SortTh field="opening_qty" style={{ textAlign: "right" }}>{isConstruction ? "Qty" : "Opening"}</SortTh>
-                {!isConstruction && <SortTh field="total_inflow" style={{ textAlign: "right" }}>Inflow</SortTh>}
-                {!isConstruction && <SortTh field="total_outflow" style={{ textAlign: "right" }}>Outflow</SortTh>}
-                {showScrap && <th style={{ ...thStyle, textAlign: "right" }} title="Units returned by customers and scrapped. Not part of Inflow or Outflow.">Scrapped</th>}
-                <SortTh field="qty_on_hand" style={{ textAlign: "right" }}>{isConstruction ? "Available" : "Closing"}</SortTh>
-                <th style={{ ...thStyle, textAlign: "center" }}>Img</th>
+                {show("code") && <SortTh field="code">Code</SortTh>}
+                {show("name") && <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>}
+                {show("alt_name") && <th style={{ ...thStyle, textAlign: "left" }}>Alt Name / SKU</th>}
+                {show("cost_price") && <SortTh field="cost_price" style={{ textAlign: "right" }}>Cost</SortTh>}
+                {show("sale_price") && <SortTh field="sale_price" style={{ textAlign: "right" }}>Sale</SortTh>}
+                {show("opening_qty") && <SortTh field="opening_qty" style={{ textAlign: "right" }}>{isConstruction ? "Qty" : "Opening"}</SortTh>}
+                {show("total_inflow") && <SortTh field="total_inflow" style={{ textAlign: "right" }}>Inflow</SortTh>}
+                {show("total_outflow") && <SortTh field="total_outflow" style={{ textAlign: "right" }}>Outflow</SortTh>}
+                {show("scrapped") && <th style={{ ...thStyle, textAlign: "right" }} title="Units returned by customers and scrapped. Not part of Inflow or Outflow.">Scrapped</th>}
+                {show("qty_on_hand") && <SortTh field="qty_on_hand" style={{ textAlign: "right" }}>{isConstruction ? "Available" : "Closing"}</SortTh>}
+                {show("image") && <th style={{ ...thStyle, textAlign: "center" }}>Img</th>}
+                {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: c.key === "stock_value" ? "right" : "left" }}>{c.key === "stock_value" ? "Stock value" : c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -631,9 +722,10 @@ export default function StockRegisterPage() {
                   return (
                     <>
                     <tr key={prod.id}>
-                      <td style={tdStyle}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{prod.code}</span></td>
-                      <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{prod.name}</td>
-                      {hasAlt && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{prod.alt_name || "-"}</td>}
+                      {show("code") && <td style={tdStyle}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{prod.code}</span></td>}
+                      {show("name") && <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{prod.name}</td>}
+                      {show("alt_name") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{prod.alt_name || "-"}</td>}
+                      {show("cost_price") && (
                       <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>
                         <span
                           onClick={() => toggleCostBreakdown(prod.id)}
@@ -643,17 +735,21 @@ export default function StockRegisterPage() {
                           PKR {prod.cost_price?.toLocaleString()}
                         </span>
                       </td>
-                      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>PKR {prod.sale_price?.toLocaleString()}</td>
-                      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fmtQty(prod.opening_qty)}</td>
-                      {!isConstruction && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981" }}>{fmtQty(inflow)}</td>}
-                      {!isConstruction && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444" }}>{fmtQty(outflow)}</td>}
-                      {showScrap && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{Number(prod.total_scrapped || 0) > 0 ? fmtQty(prod.total_scrapped) : "-"}</td>}
-                      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", fontWeight: 600 }}>{fmtQty(closing)} {productUnit}</td>
+                      )}
+                      {show("sale_price") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>PKR {prod.sale_price?.toLocaleString()}</td>}
+                      {show("opening_qty") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fmtQty(prod.opening_qty)}</td>}
+                      {show("total_inflow") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981" }}>{fmtQty(inflow)}</td>}
+                      {show("total_outflow") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444" }}>{fmtQty(outflow)}</td>}
+                      {show("scrapped") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{Number(prod.total_scrapped || 0) > 0 ? fmtQty(prod.total_scrapped) : "-"}</td>}
+                      {show("qty_on_hand") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", fontWeight: 600 }}>{fmtQty(closing)} {productUnit}</td>}
+                      {show("image") && (
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         {prod.image_path ? (
                           <img src={prod.image_path} alt="" style={{ width: 24, height: 24, objectFit: "cover", borderRadius: 4 }} />
                         ) : "-"}
                       </td>
+                      )}
+                      {extraOn.map(c => { const v = prodValue(prod, c.key); const s = c.key === "stock_value" ? "PKR " + Number(v).toLocaleString() : String(v); return <td key={c.key} title={s} style={{ ...tdStyle, textAlign: c.key === "stock_value" ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <ActionSlots
                           slot1={{

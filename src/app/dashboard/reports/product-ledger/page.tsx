@@ -10,6 +10,8 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Printer, Download } from "lucide-react
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateProductLedgerPDF } from "@/lib/pdf/productLedgerPDF"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel } from "@/lib/excelExport"
 import DrillLink from "@/components/DrillLink"
 import { stockMoveHref } from "@/lib/drilldown"
 import { resolveParties, partyKey, type PartyInfo } from "@/lib/partyLookup"
@@ -179,6 +181,24 @@ export default function ProductLedgerPage() {
     doc.save(`Product_Ledger_${product.code}.pdf`)
   }
 
+  // EXCEL-EXPORT: the same lines as the screen and the PDF
+  const handleExcel = () => {
+    if (!product || sortedLines.length === 0) return
+    const unit = product?.unit || "PCS"
+    downloadExcel({
+      fileBase: `Product_Ledger_${product.code}`, title: "Product Ledger",
+      subtitle: `${product.code} - ${product.name} (${unit})   |   Period: ${startDate} to ${endDate}`,
+      sheets: [{ name: "Ledger", rows: sortedLines, totalsLabel: "Total (period)", countInTotal: (l: any) => !l.isOpening,
+        cols: [
+          { key: "date", label: "Date", kind: "date" }, { key: "type", label: "Type" }, { key: "invoice_no", label: "Document #" },
+          { key: "ref", label: "Reference" }, { key: "party_name", label: "Party" },
+          { key: "qty_in", label: "In (" + unit + ")", kind: "qty", total: true }, { key: "qty_out", label: "Out (" + unit + ")", kind: "qty", total: true },
+          { key: "balance", label: "Balance (" + unit + ")", kind: "qty" },
+        ],
+        value: (l: any, k: string) => (k === "qty_in" || k === "qty_out" || k === "balance") ? Number(l[k] || 0) : (k === "type" && l.isOpening ? (l.type || "Opening") : (l[k] ?? "")) }],
+    })
+  }
+
   if (!productId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No product selected.</div>
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
 
@@ -256,6 +276,7 @@ export default function ProductLedgerPage() {
           <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={fetchLedger}>Refresh</button>
           <button className="oa-btn oa-btn-outline" onClick={handlePrintPDF}><Download size={14} /> PDF</button>
+          <ExcelButton onExport={handleExcel} disabled={!product || sortedLines.length === 0} />
         </div>
         </div>
       </div>

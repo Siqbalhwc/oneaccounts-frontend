@@ -7,6 +7,8 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Download, Search, X, Check, ChevronRight, AlertTriangle } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { generateAgingPDF } from "@/lib/pdf/agingPDF"
+import ExcelButton from "@/components/ExcelButton"
+import { exportAgingExcel } from "@/lib/excelExport"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
@@ -324,6 +326,29 @@ export default function APAgingPage() {
   )
 
   // PDF export (shared aging generator - same layout as General Ledger)
+  // EXCEL-EXPORT: sheet 1 one row per party, sheet 2 every open document (same figures as the screen and PDF)
+  const exportExcel = () => {
+    if (groups.length === 0) return alert("No data to export")
+    const sel = selectedSupplierIds
+    const filterLabel = (sel.length === 0 ? "All Suppliers" : sel.length === 1 ? (suppliers.find((x: any) => x.id === sel[0])?.name || "Selected") : `${sel.length} Suppliers`)
+      + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date")
+    exportAgingExcel({
+      kind: "AP", asOfDate, filterLabel,
+      groups: groups.map((g) => ({
+        name: g.supplierName,
+        current: g.current, days1to30: g.days1to30, days31to60: g.days31to60,
+        days61to90: g.days61to90, over90: g.over90, total: g.total,
+        fcLabel: g.ccy ? g.ccy + " " + fmtMoney(g.fcBal || 0) : undefined,
+        rows: g.invoices.map((inv) => ({
+          docNo: inv.invoiceNo, docDate: inv.invoiceDate,
+          current: inv.current, days1to30: inv.days1to30, days31to60: inv.days31to60,
+          days61to90: inv.days61to90, over90: inv.over90, total: inv.total,
+          fcLabel: inv.ccy ? inv.ccy + " " + fmtMoney(inv.fcBal || 0) : undefined,
+        })),
+      })),
+    })
+  }
+
   const exportPDF = async () => {
     if (groups.length === 0) return alert("No data to export")
     const contact = await fetchCompanyContact(supabase, companyId)
@@ -435,6 +460,7 @@ export default function APAgingPage() {
           <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Payable aging analysis as of {asOfDate} &middot; age from {ageBasis === "invoice" ? "invoice date" : "due date"}</p>
         </div>
         <button className="oa-btn oa-btn-outline" onClick={exportPDF}><Download size={14} /> PDF</button>
+        <ExcelButton onExport={exportExcel} disabled={groups.length === 0} />
       </div>
 
       {/* Filters */}

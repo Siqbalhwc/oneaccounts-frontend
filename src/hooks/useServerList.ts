@@ -98,5 +98,23 @@ export function useServerList(o: Opts) {
 
   const reload = () => setReloadKey((k) => k + 1)
 
-  return { rows, total, summary, loading, fetching, error, page, setPage, pageSize, setPageSize, reload }
+  // EXCEL-EXPORT: every row that matches the current search / filters / sort (not only this page), fetched in batches
+  const fetchAll = async (progress?: (text: string) => void): Promise<any[]> => {
+    const out: any[] = []
+    const batch = 200
+    for (let i = 0; i < 500; i++) {
+      const { data, error: err } = await sbRef.current.rpc(o.pageFn, {
+        ...o.filters, p_patterns: patterns, p_sort: o.sort, p_dir: o.dir, p_limit: batch, p_offset: out.length,
+      })
+      if (err || !data) throw new Error("Could not load the rows for export")
+      const got = (data.rows || []) as any[]
+      out.push(...got)
+      const all = Number(data.total) || 0
+      progress?.(`Exporting ${out.length} / ${all}...`)
+      if (got.length === 0 || out.length >= all) break
+    }
+    return out
+  }
+
+  return { rows, total, summary, loading, fetching, error, page, setPage, pageSize, setPageSize, reload, fetchAll }
 }

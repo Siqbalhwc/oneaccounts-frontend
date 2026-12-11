@@ -120,5 +120,24 @@ export function useDocList(o: Opts) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [o.enabled, o.docType, debounced, o.from, o.to, o.status, o.today])
 
-  return { rows, total, summary, loading, fetching, error, page, setPage, pageSize, setPageSize }
+  // EXCEL-EXPORT: every row that matches the current search / dates / status / sort (not only this page), fetched in batches
+  const fetchAll = async (progress?: (text: string) => void): Promise<any[]> => {
+    const out: any[] = []
+    const batch = 200
+    for (let i = 0; i < 500; i++) {
+      const { data, error: err } = await sbRef.current.rpc("get_doc_list_page", {
+        p_type: o.docType, p_patterns: patterns, p_from: o.from || null, p_to: o.to || null,
+        p_status: statusArg, p_today: o.today, p_sort: o.sort, p_dir: o.dir, p_limit: batch, p_offset: out.length,
+      })
+      if (err || !data) throw new Error("Could not load the rows for export")
+      const got = (data.rows || []) as any[]
+      out.push(...got)
+      const all = Number(data.total) || 0
+      progress?.(`Exporting ${out.length} / ${all}...`)
+      if (got.length === 0 || out.length >= all) break
+    }
+    return out
+  }
+
+  return { rows, total, summary, loading, fetching, error, page, setPage, pageSize, setPageSize, fetchAll }
 }
