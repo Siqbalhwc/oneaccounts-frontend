@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
+import { netOffsets } from "@/lib/agingNet"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
@@ -131,6 +132,7 @@ export default function ARAgingPage() {
   const [groups, setGroups] = useState<CustomerGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
+  const [offsetNet, setOffsetNet] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
@@ -177,6 +179,7 @@ export default function ARAgingPage() {
     }
     setLoading(true)
     setLoadError("")
+    setOffsetNet(false)
 
     supabase
       // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
@@ -209,6 +212,11 @@ export default function ARAgingPage() {
             selectedCustomerIds.includes(inv.customer_id)
           )
         }
+
+        // Customer/Vendor Offset: apply to the oldest documents first, show only what is still open
+        const netted = netOffsets(filteredInvoices, (r: ARInvoice) => r.customer_id)
+        filteredInvoices = netted.rows
+        setOffsetNet(netted.applied)
 
         const refDate = new Date(asOfDate)
         const byCustomer = new Map<number, CustomerGroup>()
@@ -569,6 +577,11 @@ export default function ARAgingPage() {
         </div>
 
         {loading && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>}
+        {!loading && offsetNet && groups.length > 0 && (
+          <div style={{ margin: "0 0 10px", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card-alt)", color: "var(--text-muted)", fontSize: 12 }}>
+            Customer/Vendor offsets are applied to the oldest documents first, so only what is still open is shown.
+          </div>
+        )}
         {!loading && groups.length === 0 && loadError && (
           <div role="alert" style={{ margin: 16, padding: "14px 16px", borderRadius: 10, border: "1px solid var(--danger)", background: "var(--danger-bg)", color: "var(--text)", display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
             <span style={{ fontSize: 13, lineHeight: 1.5 }}><b>This report could not be loaded.</b> {loadError}</span>
