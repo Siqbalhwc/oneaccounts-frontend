@@ -636,7 +636,7 @@ export default function APAgingPage() {
               {isOpen && (
                 <div>
                   {g.invoices.map(inv => (
-                    <div key={inv.invoiceNo} className="ap-invoice-row">
+                    <div key={String(inv.invoiceId) + "-" + inv.invoiceNo} className="ap-invoice-row">
                       <div><DrillLink href={agingDocHref("ap", inv.invoiceId)} title="Open document">{inv.invoiceNo}</DrillLink> <span style={{ color: "var(--text-muted)", fontSize: 11 }}>· {inv.invoiceDate}</span></div>
                       <Cell value={inv.current} muted />
                       <Cell value={inv.days1to30} muted />

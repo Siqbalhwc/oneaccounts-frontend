@@ -619,7 +619,7 @@ export default function ARAgingPage() {
               {isOpen && (
                 <div>
                   {g.invoices.map(inv => (
-                    <div key={inv.invoiceNo} className="ar-invoice-row">
+                    <div key={String(inv.invoiceId) + "-" + inv.invoiceNo} className="ar-invoice-row">
                       <div><DrillLink href={agingDocHref("ar", inv.invoiceId)} title="Open document">{inv.invoiceNo}</DrillLink> <span style={{ color: "var(--text-muted)", fontSize: 11 }}>· {inv.invoiceDate}</span></div>
                       <Cell value={inv.current} muted />
                       <Cell value={inv.days1to30} muted />
