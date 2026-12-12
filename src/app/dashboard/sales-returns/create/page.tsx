@@ -75,10 +75,11 @@ function CreateReturnContent() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   ), [])
   const { role } = useRole()
-  const { hasFeature, loading: planLoading } = usePlan()
+  const { hasFeature, businessType, loading: planLoading } = usePlan()
   const { companyId } = useCompany()
   const canEdit = role === "admin" || role === "accountant"
-  const featureOn = hasFeature("sales_orders")
+  const soOn = hasFeature("sales_orders")                 // Sales Orders company: gate pass details are required
+  const featureOn = soOn || businessType === "trading"      // item-wise returns: Sales Orders companies and Trading companies
 
   // picker
   const [search, setSearch] = useState("")
@@ -151,7 +152,7 @@ function CreateReturnContent() {
       const t = final ? round2(Number(i.tax_amount) - Number(i.returned_tax || 0)) : round2(Number(i.tax_amount) * q / sold)
       const cost = i.is_stock ? (Number(i.cost_snapshot) > 0 ? Number(i.cost_snapshot) : Number(st.cost || 0)) : 0
       if (i.is_stock && !(cost > 0) && !problem) problem = "Enter the unit cost (this invoice has no saved cost)."
-      if (i.is_stock && st.disp === "scrap" && !ctx.scrap_account_ready && !problem) problem = "Set the scrap account first (Sales Orders, Settings)."
+      if (soOn && i.is_stock && st.disp === "scrap" && !ctx.scrap_account_ready && !problem) problem = "Set the scrap account first (Sales Orders, Settings)."
       amt += a; tax += t
       if (i.is_stock) {
         const cv = round2(q * cost)
@@ -178,7 +179,7 @@ function CreateReturnContent() {
   const anyQty = !!calc && Object.keys(calc.per).length > 0
   const anyProblem = !!calc && Object.values(calc.per).some(p => p.problem)
   const dateBad = !retDate || (!!ctx && retDate < ctx.invoice.date)
-  const gpOk = gp.ref.trim() !== "" && gp.vehicle.trim() !== "" && gp.driver.trim() !== ""
+  const gpOk = !soOn || (gp.ref.trim() !== "" && gp.vehicle.trim() !== "" && gp.driver.trim() !== "")
   const canPost = !!ctx && !ctx.blocked_reason && anyQty && !anyProblem && !dateBad && gpOk && !saving
 
   // attachments
@@ -215,11 +216,16 @@ function CreateReturnContent() {
         disposition: i.is_stock ? lines[i.id].disp : "good",
         unit_cost: i.is_stock && !(Number(i.cost_snapshot) > 0) ? Number(lines[i.id].cost) : null,
       }))
-      const { data, error: e } = await supabase.rpc("create_sales_return_gp", {
-        p_company_id: companyId, p_invoice_id: ctx.invoice.id, p_return_date: retDate, p_items: items,
-        p_reason: reason, p_user_email: u.user?.email || "system", p_request_id: requestId,
-        p_gp_ref: gp.ref.trim(), p_gp_vehicle: gp.vehicle.trim(), p_gp_driver: gp.driver.trim(), p_gp_received_by: gp.receivedBy.trim() || null,
-      })
+      const { data, error: e } = await (soOn
+        ? supabase.rpc("create_sales_return_gp", {
+            p_company_id: companyId, p_invoice_id: ctx.invoice.id, p_return_date: retDate, p_items: items,
+            p_reason: reason, p_user_email: u.user?.email || "system", p_request_id: requestId,
+            p_gp_ref: gp.ref.trim(), p_gp_vehicle: gp.vehicle.trim(), p_gp_driver: gp.driver.trim(), p_gp_received_by: gp.receivedBy.trim() || null,
+          })
+        : supabase.rpc("create_sales_return_std", {
+            p_company_id: companyId, p_invoice_id: ctx.invoice.id, p_return_date: retDate, p_items: items,
+            p_reason: reason, p_user_email: u.user?.email || "system", p_request_id: requestId,
+          }))
       if (e) { setError(e.message); return }
       const rid = (data as any).return_id
       if (attachments.length > 0 && !(data as any).duplicate) {
@@ -337,7 +343,7 @@ function CreateReturnContent() {
               </div>
             </div>
 
-            <div className="so-card">
+            {soOn && <div className="so-card">
               <h3>Goods received at factory</h3>
               <p className="so-muted" style={{ fontSize: 12, margin: "0 0 12px" }}>Enter the inward gate pass details from the store register. A return cannot be posted without them.</p>
               <div className="so-grid2">
@@ -350,7 +356,7 @@ function CreateReturnContent() {
                 <div><label className="so-label" htmlFor="gp-rcv">Received by (optional)</label>
                   <input id="gp-rcv" className="so-input" value={gp.receivedBy} onChange={e => setGp({ ...gp, receivedBy: e.target.value })} /></div>
               </div>
-            </div>
+            </div>}
 
             <div className="so-card">
               <div className="sr-bar">

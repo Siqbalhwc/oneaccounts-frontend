@@ -34,6 +34,7 @@ const FEATURE_CODES = [
 
 interface PlanContextType {
   hasFeature: (code: string) => boolean
+  businessType: string       // service / trading / ngo / construction
   features: string[]
   loading: boolean          // true ONLY during the very first load (splash-worthy)
   refreshing: boolean       // true during background refetches (not splash-worthy)
@@ -44,6 +45,7 @@ interface PlanContextType {
 const PlanContext = createContext<PlanContextType>({
   // 🔒 Deny-by-default until we actually know what this company is entitled to.
   hasFeature: () => false,
+  businessType: "",
   features: [],
   loading: true,
   refreshing: false,
@@ -251,7 +253,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <PlanContext.Provider value={{ hasFeature, features, loading, refreshing, refreshFeatures, setFeatureState }}>
+    <PlanContext.Provider value={{ hasFeature, businessType, features, loading, refreshing, refreshFeatures, setFeatureState }}>
       {children}
     </PlanContext.Provider>
   )

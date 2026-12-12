@@ -315,7 +315,7 @@ export default function SalesReturnDetailPage() {
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Return Details</h3>
-          {!ret.reversed_at && <GatePassChip kind="inward" companyId={companyId} docId={ret.id} onSaved={() => window.location.reload()}
+          {!ret.reversed_at && hasFeature("sales_orders") && <GatePassChip kind="inward" companyId={companyId} docId={ret.id} onSaved={() => window.location.reload()}
             data={ret.gp_ref ? { ref: ret.gp_ref, vehicle: ret.gp_vehicle || "", driver: ret.gp_driver || "", receiver: ret.gp_received_by, by: ret.gp_verified_by, at: ret.gp_verified_at } : null} />}
         </div>
         <div className="row"><span className="label">Date</span><span className="value">{ret.date}</span></div>

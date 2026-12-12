@@ -94,6 +94,8 @@ export default function InvoiceDetailPage() {
   const [companyId, setCompanyId] = useState<string>("")
   const [journalLines, setJournalLines] = useState<JournalLine[]>([])
   const [attachments, setAttachments] = useState<any[]>([])
+  const { hasFeature: hasFeat2, businessType } = usePlan()
+  const itemReturns = hasFeat2("sales_orders") || businessType === "trading"   // item-wise returns on
   const { role } = useRole()
   const canReturn = role === "admin" || role === "accountant"
   const [showReturn, setShowReturn] = useState(false)
@@ -315,8 +317,8 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
         <div className="oa-detail-actions">
-          {!isReturned && !(invoice as any).so_id && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
-          {!isReturned && canReturn && !isForeignDoc(invoice) && <button className="oa-btn" onClick={() => (hasFeature("sales_orders") ? router.push(`/dashboard/sales-returns/create?invoice=${invoice.id}`) : setShowReturn(true))} title={hasFeature("sales_orders") ? "Return items from this invoice" : "Fully reverse this invoice"}><Undo2 size={14} /> Return</button>}
+          {!isReturned && !(invoice as any).so_id && !(itemReturns && Number((invoice as any).returned_amount || 0) > 0) && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
+          {!isReturned && canReturn && !isForeignDoc(invoice) && <button className="oa-btn" onClick={() => (itemReturns ? router.push(`/dashboard/sales-returns/create?invoice=${invoice.id}`) : setShowReturn(true))} title={itemReturns ? "Return items from this invoice" : "Fully reverse this invoice"}><Undo2 size={14} /> Return</button>}
           {isReturned && <span className="badge badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildWaLink }) } : undefined}><Send size={14} /> WhatsApp</a>}
           {reminderLink && hasFeature("payment_reminders") && isOverdue && !isReturned && <a href={reminderLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-warning" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildReminderLink }) } : undefined}><Send size={14} /> Remind</a>}
