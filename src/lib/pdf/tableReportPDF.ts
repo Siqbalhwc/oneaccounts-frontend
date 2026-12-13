@@ -1,6 +1,7 @@
 // Generic table report PDF - same look as General Ledger (logo left, report name right,
 // navy header, footer with page numbers). Used by payroll, assets and NGO reports.
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import {
   NAVY, DARK, WHITE, BORDER, ROW_ALT, ML, MR,
@@ -22,7 +23,8 @@ export interface TableReportData extends CompanyHeaderInfo {
 }
 
 export async function generateTableReportPDF(d: TableReportData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: d.orientation || "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: d.orientation || "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = doc.internal.pageSize.getWidth()
 
   const startY = await drawReportHeader(doc, d, d.title.toUpperCase(), d.subtitleLines || [])

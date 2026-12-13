@@ -1,5 +1,6 @@
 // Budget Summary (flat Budget Report) PDF - General Ledger style.
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
 import {
@@ -24,7 +25,8 @@ export interface BudgetSummaryPDFData extends CompanyHeaderInfo {
 }
 
 export async function generateBudgetSummaryPDF(data: BudgetSummaryPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
 
   const startY = await drawReportHeader(doc, data, "BUDGET SUMMARY", [
     `Project: ${data.projectName || "All Projects"}`,

@@ -4,6 +4,7 @@
  */
 
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 
 const NAVY   = [7,8,91] as [number,number,number]
@@ -70,7 +71,8 @@ function filledRect(doc: jsPDF, x: number, y: number, w: number, h: number, fill
 }
 
 export async function generatePurchaseOrderPDF(data: PurchaseOrderPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 210, PH = 297, ML = 14, MR = 14, CW = PW - ML - MR
 
   const LOGO_SIZE = 18, LOGO_X = ML, LOGO_Y = 6

@@ -1,5 +1,6 @@
 // GROUP PORTAL - PDF and Excel export of the combined reports (runs in the browser, uses the data already on screen).
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./pdf/unicodeText"
 import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { NAVY, DARK, MUTED, BORDER, WHITE, ROW_ALT } from "@/lib/pdf/reportCommon"
@@ -66,6 +67,7 @@ export function exportReportExcel(report: Report, meta: ExportMeta) {
 // ───────────── PDF ─────────────
 export function exportReportPdf(report: Report, meta: ExportMeta) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 297, ML = 14, MR = 14
   const combined = showCombined(report)
   const nCols = report.columns.length + (combined ? 1 : 0)

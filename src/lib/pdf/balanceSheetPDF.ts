@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import { fmtMoney } from "../money"
 
@@ -66,7 +67,8 @@ export interface BalanceSheetPDFData {
 
 export async function generateBalanceSheetPDF(data: BalanceSheetPDFData): Promise<jsPDF> {
   // ── Landscape A4 ─────────────────────────────────────────────────
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW  = 297
   const PH  = 210
   const ML  = 14

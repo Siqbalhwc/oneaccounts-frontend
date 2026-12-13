@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
@@ -18,7 +19,8 @@ export interface LedgerLine{ date:string; entry_no:string; description:string; d
 export interface CustomerLedgerPDFData{ companyName:string; companyAddress?:string; companyPhone?:string; companyEmail?:string; companyTagline:string; logoUrl?:string|null; customerName:string; customerCode:string; startDate:string; endDate:string; totalDebit:number; totalCredit:number; closingBalance:number; ledgerLines:LedgerLine[]; currency?:string; totalDebitFc?:number; totalCreditFc?:number; closingBalanceFc?:number }
 
 export async function generateCustomerLedgerPDF(data:CustomerLedgerPDFData):Promise<jsPDF>{
-  const doc = new jsPDF({orientation:"landscape",unit:"mm",format:"a4"})
+  const doc = new jsPDF({orientation:"landscape",unit:"mm",format:"a4"})
+  enableUnicodeText(doc)
   const PW=297,PH=210,ML=14,MR=14
   const LOGO_SIZE=20,LOGO_X=ML,LOGO_Y=7
   let logoData:string|null=null

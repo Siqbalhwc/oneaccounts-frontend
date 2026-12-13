@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
@@ -57,7 +58,8 @@ export interface GeneralLedgerPDFData {
 }
 
 export async function generateGeneralLedgerPDF(data: GeneralLedgerPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 297, PH = 210, ML = 14, MR = 14, CW = PW - ML - MR
 
   // Logo & company info

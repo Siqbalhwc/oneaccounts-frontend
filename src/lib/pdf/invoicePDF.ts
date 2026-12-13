@@ -1,6 +1,7 @@
 import { fmtQty } from "../format-number"
 import { fmtMoney, fmtRate } from "../money"
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 
 // ─── Brand colours ────────────────────────────────────────────────
@@ -125,7 +126,8 @@ function taxText(ntn?: string | null, strn?: string | null): string {
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const cur = data.currency || "PKR"
   const pkr = (n: number) => cur + " " + fmtMoney(n)
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
 
   const PW = 210
   const PH = 297

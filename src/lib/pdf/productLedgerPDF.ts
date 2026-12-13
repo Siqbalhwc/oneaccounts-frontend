@@ -1,6 +1,7 @@
 import { fmtQty } from "../format-number"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 
 const NAVY   = [7,8,91] as [number,number,number]
@@ -16,7 +17,8 @@ export interface ProductLedgerLine{ date:string; type:string; invoice_no:string;
 export interface ProductLedgerPDFData{ companyName:string; companyAddress?:string; companyPhone?:string; companyEmail?:string; companyTagline:string; logoUrl?:string|null; productName:string; productCode:string; startDate:string; endDate:string; totalInflow:number; totalOutflow:number; closingBalance:number; unit:string; ledgerLines:ProductLedgerLine[] }
 
 export async function generateProductLedgerPDF(data:ProductLedgerPDFData):Promise<jsPDF>{
-  const doc = new jsPDF({orientation:"landscape",unit:"mm",format:"a4"})
+  const doc = new jsPDF({orientation:"landscape",unit:"mm",format:"a4"})
+  enableUnicodeText(doc)
   const PW=297,PH=210,ML=14,MR=14
   const LOGO_SIZE=20,LOGO_X=ML,LOGO_Y=7
   let logoData:string|null=null

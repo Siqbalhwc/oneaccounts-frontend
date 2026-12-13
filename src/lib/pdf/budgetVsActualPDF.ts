@@ -1,4 +1,5 @@
 ﻿import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import { addFooterAndPageNumbers } from "./reportCommon"
 
@@ -61,7 +62,8 @@ function colAlign(colIndex: number): "left" | "center" {
 }
 
 export async function generateBudgetVsActualPDF(data: BudgetVsActualPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 297, PH = 210, ML = 14, MR = 14
 
   const LOGO_SIZE = 20, LOGO_X = ML, LOGO_Y = 7

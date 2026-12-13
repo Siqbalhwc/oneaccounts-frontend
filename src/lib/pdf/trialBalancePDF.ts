@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
@@ -56,7 +57,8 @@ export interface TrialBalancePDFData {
 }
 
 export async function generateTrialBalancePDF(data: TrialBalancePDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
 
   const PW = 210
   const PH = 297

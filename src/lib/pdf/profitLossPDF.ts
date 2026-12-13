@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
@@ -86,7 +87,8 @@ export async function generateProfitLossPDF(data: ProfitLossPDFData): Promise<js
     orientation: isLandscape ? "landscape" : "portrait",
     unit: "mm",
     format: "a4",
-  })
+  })
+  enableUnicodeText(doc)
 
   const PW = isLandscape ? 297 : 210
   const PH = isLandscape ? 210 : 297

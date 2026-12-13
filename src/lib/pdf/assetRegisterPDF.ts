@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly } from "./reportCommon"
 import autoTable from "jspdf-autotable"
 
@@ -48,7 +49,8 @@ export interface AssetRegisterPDFData {
 }
 
 export async function generateAssetRegisterPDF(data: AssetRegisterPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 297, PH = 210, ML = 14, MR = 14
   const LOGO_SIZE = 20, LOGO_X = ML, LOGO_Y = 7
 

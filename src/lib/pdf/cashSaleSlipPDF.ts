@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { fmtMoney, fmtRate } from "../money"
 import { fmtQty } from "../format-number"
 
@@ -225,6 +226,7 @@ export async function generateCashSaleSlipPDF(d: CashSaleSlipData, width: SlipWi
 
   // Pass 1: measure the content height on a very tall scratch page.
   const scratch = new jsPDF({ orientation: "portrait", unit: "mm", format: [width, 5000] })
+  enableUnicodeText(scratch)
   const height = render(scratch, d, width, logo)
 
   // Pass 2: real page, exactly as tall as needed (portrait needs height > width).
@@ -233,6 +235,7 @@ export async function generateCashSaleSlipPDF(d: CashSaleSlipData, width: SlipWi
     unit: "mm",
     format: [width, Math.max(height, width + 1)],
   })
+  enableUnicodeText(doc)
   render(doc, d, width, logo)
   return doc
 }

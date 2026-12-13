@@ -1,6 +1,7 @@
 // GROUP PORTAL - PDF and Excel export of the list reports (Stock, Customer balances, Vendor balances).
 // Runs in the browser and uses the data already on screen (all rows, not only the searched ones).
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./pdf/unicodeText"
 import autoTable from "jspdf-autotable"
 import * as XLSX from "xlsx"
 import { NAVY, DARK, MUTED, BORDER, WHITE, ROW_ALT } from "@/lib/pdf/reportCommon"
@@ -54,6 +55,7 @@ export function exportListExcel(d: ListExportData) {
 
 export function exportListPdf(d: ListExportData) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 297, ML = 14, MR = 14
 
   const headerBlock = () => {

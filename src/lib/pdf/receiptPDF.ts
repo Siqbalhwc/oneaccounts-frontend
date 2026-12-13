@@ -1,4 +1,5 @@
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import { fmtMoney } from "../money"
 import autoTable from "jspdf-autotable"
 
@@ -89,6 +90,7 @@ export interface ReceiptPDFData {
 
 export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
 
   const PW = 210
   const PH = 297

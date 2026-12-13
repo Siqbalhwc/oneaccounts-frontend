@@ -5,6 +5,7 @@
  */
 
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 
 type RGB = [number, number, number]
@@ -128,6 +129,7 @@ interface BuildConfig {
 
 async function build(cfg: BuildConfig): Promise<jsPDF> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const PW = 210, PH = 297, ML = 14, MR = 14, CW = PW - ML - MR
   const c = cfg.company
 

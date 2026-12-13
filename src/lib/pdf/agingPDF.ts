@@ -1,5 +1,6 @@
 // AR Aging and AP Aging PDF - one generator so both always look identical.
 import jsPDF from "jspdf"
+import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
 import {
@@ -42,7 +43,8 @@ export interface AgingPDFData extends CompanyHeaderInfo {
 const f = (n: number) => (n ? fmtMoney(n) : "\u2013")
 
 export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  enableUnicodeText(doc)
   const isAR = data.kind === "AR"
 
   const startY = await drawReportHeader(
