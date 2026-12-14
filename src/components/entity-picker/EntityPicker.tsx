@@ -120,6 +120,11 @@ export default function EntityPicker({
       query = query.is("deleted_at", null)
     }
 
+    // Archived customers / vendors must not be offered when choosing a party (the Customers / Suppliers lists archive with archived_at)
+    if (entityType === "customer" || entityType === "supplier") {
+      query = query.is("archived_at", null)
+    }
+
     query = query.order("name", { ascending: true })
 
     query.then(async ({ data, error }) => {
