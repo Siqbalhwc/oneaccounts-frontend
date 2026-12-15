@@ -233,14 +233,21 @@ export default function NewPaymentPage() {
       })
       return
     }
-    supabase.from("invoices")
-      .select("id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate")
-      .eq("company_id", companyId).eq("party_id", supplierId)
-      .eq("type", "purchase")
-      .in("status", ["Unpaid", "Partial"])
-      .order("date")
-      .then(async (r) => {
-        const invs = r.data || []
+    // PAYMENT-EDIT-FIX-1: when editing, also list the bills this payment already paid (they may now be "Paid")
+    ;(async () => {
+      const ownRows: any[] = editId
+        ? ((await supabase.from("payment_allocations").select("invoice_id").eq("payment_id", editId).eq("company_id", companyId)).data || [])
+        : []
+      const ownIds = Array.from(new Set<number>(ownRows.map((a: any) => Number(a.invoice_id)).filter((n: number) => Number.isFinite(n))))
+      let q: any = supabase.from("invoices")
+        .select("id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate")
+        .eq("company_id", companyId).eq("party_id", supplierId)
+        .eq("type", "purchase")
+      q = ownIds.length ? q.or(`status.in.(Unpaid,Partial),id.in.(${ownIds.join(",")})`) : q.in("status", ["Unpaid", "Partial"])
+      return await q.order("date")
+    })()
+      .then(async (r: any) => {
+        const invs: any[] = r.data || []
         const billIds = invs.map(b => b.id)
         const { data: whtData } = await supabase
           .from("bill_withholding")
@@ -261,7 +268,7 @@ export default function NewPaymentPage() {
         // Multi-Currency: foreign-currency bills are shown and paid in their own currency
         // (an edited payment gives back its own allocation first; the PKR value is kept for the gain/loss preview)
         const ownAlloc: Record<number, { fc: number; pkr: number }> = {}
-        if (editId && invs.some((b: any) => b.currency_code && b.currency_code !== "PKR")) {
+        if (editId) {
           const { data: oa } = await supabase.from("payment_allocations")
             .select("invoice_id, allocated_amount, allocated_amount_fc")
             .eq("payment_id", editId).eq("company_id", companyId)
@@ -283,7 +290,9 @@ export default function NewPaymentPage() {
             return { ...base, wht_rate: 0, total: Number(inv.total_fc || 0), paid: round2(Number(inv.paid_fc || 0) - own.fc),
                      pkr_total: inv.total, pkr_paid: round2((inv.paid || 0) - own.pkr) }
           }
-          return base
+          const ownP = ownAlloc[inv.id]
+          // PAYMENT-EDIT-FIX-1: an edited payment gives back its own allocation, so "due" includes what it already paid
+          return ownP ? { ...base, paid: round2((inv.paid || 0) - ownP.pkr) } : base
         })
 
         setBills(enriched)
