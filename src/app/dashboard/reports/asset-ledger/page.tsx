@@ -13,6 +13,8 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import DrillLink from "@/components/DrillLink"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel } from "@/lib/excelExport"
 
 interface LedgerLine {
   date: string
@@ -161,6 +163,25 @@ export default function AssetLedgerPage() {
     doc.save(`asset_ledger_${selectedAsset.asset_no}.pdf`)
   }
 
+  // FOLD-EXPORT: same lines as the screen and PDF
+  const exportExcel = () => {
+    if (!selectedAsset) return
+    downloadExcel({
+      fileBase: `asset_ledger_${selectedAsset.asset_no}`,
+      title: `${companyName || "OneAccounts"} - Asset Ledger`,
+      subtitle: `${selectedAsset.asset_no} (${selectedAsset.name})`,
+      sheets: [{
+        name: "Asset Ledger", rows: ledger,
+        cols: [
+          { key: "date", label: "Date", kind: "date" }, { key: "description", label: "Description" },
+          { key: "debit", label: "Debit (PKR)", kind: "money", total: true }, { key: "credit", label: "Credit (PKR)", kind: "money", total: true },
+          { key: "runningNBV", label: "Running NBV (PKR)", kind: "money" },
+        ],
+        value: (l, k) => (k === "debit" || k === "credit") ? (l[k] > 0 ? l[k] : "") : l[k],
+      }],
+    })
+  }
+
   if (roleLoading || !role) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)", background: "var(--bg)", minHeight: "100vh" }}>Loading…</div>
   if (!canView) return <div style={{ padding: 24, textAlign: "center", color: "var(--text)", background: "var(--bg)", minHeight: "100vh" }}><h2>Access Denied</h2></div>
 
@@ -199,6 +220,9 @@ export default function AssetLedgerPage() {
         </div>
         {selectedAssetId && (
           <button className="oa-btn oa-btn-outline" onClick={exportPDF}><Download size={14} /> PDF</button>
+        )}
+        {selectedAssetId && (
+          <ExcelButton onExport={exportExcel} disabled={loading || ledger.length === 0} />
         )}
       </div>
 

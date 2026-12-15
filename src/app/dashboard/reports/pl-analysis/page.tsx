@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createClient } from "@/lib/supabase/client"
 import { useCompany } from "@/contexts/CompanyContext"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
 
 function firstOfMonth() {
   const d = new Date()
@@ -80,6 +82,32 @@ export default function PLAnalysisPage() {
         ].filter(Boolean).join(" · ")
       : null
 
+  // FOLD-EXPORT: the same table as on screen (the report data carries its own dates, so a changed filter needs "Run Report" first)
+  const exportExcel = () => {
+    if (!data) return
+    let heads: string[]
+    const lines: OutlineLine[] = []
+    if (data.groupBy === "day") {
+      heads = ["Particulars", ...data.dates, "Total"]
+      data.rows.forEach((r: any) => lines.push({ c: [r.label, ...r.values, r.total] }))
+    } else {
+      heads = [data.groupBy === "product" ? "Product" : "Customer", "Sales", "Cost of Sales", "Gross Profit"]
+      data.rows.forEach((r: any) => lines.push({ c: [r.name, r.income, r.cogs, r.grossProfit] }))
+      lines.push({ c: ["Gross Total", data.totals.income, data.totals.cogs, data.totals.grossProfit] })
+      if (!data.filtered) {
+        if (Number(data.unallocatedDiscounts || 0) !== 0) lines.push({ c: ["Less: Cash Sale Discounts", "", "", data.unallocatedDiscounts] })
+        lines.push({ c: ["Less: Administrative & Selling Expenses (Unallocated)", "", "", data.unallocatedExpenses] })
+        lines.push({ c: ["Net Profit", "", "", data.totals.netProfit] })
+      }
+    }
+    downloadExcel({
+      fileBase: `PL_Analysis_by_${data.groupBy}_${startDate}_to_${endDate}`,
+      title: `${companyName || "OneAccounts"} - Profit & Loss by ${data.groupBy}`,
+      subtitle: `From ${startDate} to ${endDate}` + (filterNote ? "   |   Filtered: " + filterNote : ""),
+      sheets: [outlineSheet({ name: "PL Analysis", heads, lines })],
+    })
+  }
+
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh" }}>
       {/* ── Filter bar ─────────────────────────────────────────────── */}
@@ -112,6 +140,7 @@ export default function PLAnalysisPage() {
         <button onClick={run} disabled={loading} style={{ padding: "9px 20px", borderRadius: 6, background: "var(--primary)", color: "#fff", border: "none", fontWeight: 600 }}>
           {loading ? "Loading…" : "Run Report"}
         </button>
+        <ExcelButton onExport={exportExcel} disabled={loading || !data} />
       </div>
 
       {error && <div style={{ color: "#c0392b", marginBottom: 16 }}>{error}</div>}

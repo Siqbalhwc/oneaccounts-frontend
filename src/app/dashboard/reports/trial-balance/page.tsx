@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, Fragment } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"
@@ -10,6 +10,9 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { useTheme } from "@/contexts/ThemeContext"
 import CurrencyTag from "@/components/CurrencyTag"
+import ExcelButton from "@/components/ExcelButton"
+import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
+import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
 
 type SortField = "code" | "name" | "type" | "debit" | "credit"
 type SortDir = "asc" | "desc"
@@ -68,6 +71,9 @@ export default function TrialBalancePage() {
   const [sortField, setSortField] = usePersistedState<SortField>("sortField", "code")
   const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")
   const [errorMsg, setErrorMsg] = useState("")
+  // FOLD-EXPORT: optional grouping by account type (off = the usual flat list)
+  const [groupByType, setGroupByType] = usePersistedState("groupByType", false)
+  const fold = useFold()
 
   const filterType = searchParams.get("type") || ""
   const filterCategory = searchParams.get("category") || ""
@@ -188,6 +194,48 @@ export default function TrialBalancePage() {
     doc.save(`Trial_Balance_${startDate}_to_${endDate}.pdf`)
   }
 
+  // FOLD-EXPORT: one group per account type, in the usual order, keeping the chosen column sorting inside
+  const TYPE_ORDER = ["Asset", "Liability", "Equity", "Revenue", "Expense"]
+  const typeGroups = Array.from(new Set(sortedData.map(r => String(r.type))))
+    .sort((a, b) => (TYPE_ORDER.indexOf(a) + 1 || 99) - (TYPE_ORDER.indexOf(b) + 1 || 99))
+    .map(type => {
+      const list = sortedData.filter(r => String(r.type) === type)
+      return { type, list, debit: list.reduce((s, r) => s + r.debit, 0), credit: list.reduce((s, r) => s + r.credit, 0) }
+    })
+
+  const handleExportExcel = () => {
+    const amt = (n: number) => Math.round(n * 100) / 100
+    const line = (a: any) => [a.code, a.name, a.type, a.category || "", a.debit ? amt(a.debit) : "", a.credit ? amt(a.credit) : ""]
+    const lines: OutlineLine[] = []
+    if (groupByType) typeGroups.forEach(g => {
+      lines.push({ c: [g.type, "", "", "", amt(g.debit), amt(g.credit)] })
+      g.list.forEach(a => lines.push({ c: line(a), level: 1, hidden: !fold.isOpen(g.type) }))
+    })
+    else sortedData.forEach(a => lines.push({ c: line(a) }))
+    lines.push({ c: ["Total", "", "", "", amt(totalDebit), amt(totalCredit)] })
+    downloadExcel({
+      fileBase: `Trial_Balance_${startDate}_to_${endDate}`,
+      title: `${companyName || "OneAccounts"} - Trial Balance`,
+      subtitle: `From ${startDate} to ${endDate}` + (filterType ? `   |   ${filterType}${filterCategory ? " / " + filterCategory : ""}` : ""),
+      sheets: [outlineSheet({ name: "Trial Balance", heads: ["Code", "Name", "Type", "Category", "Debit (PKR)", "Credit (PKR)"], lines, totalAbove: true, textCols: 4 })],
+    })
+  }
+
+  const accountRow = (a: any) => (
+    <tr key={a.id} onClick={() => openLedger(a.id)} style={{ cursor: "pointer" }}>
+      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{a.code}</span></td>
+      <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</td>
+      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{a.type}</td>
+      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{a.category || "—"}</td>
+      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.debit > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: a.debit > 0 ? 600 : 400 }}>
+        {a.debit > 0 ? fmt(a.debit) : "—"}
+      </td>
+      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: a.credit > 0 ? 600 : 400 }}>
+        {a.credit > 0 ? fmt(a.credit) : "—"}
+      </td>
+    </tr>
+  )
+
   // Shared th/td styles
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -300,6 +348,7 @@ export default function TrialBalancePage() {
         </div>
         <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF}><Download size={14} /> PDF</button>
+          <ExcelButton onExport={handleExportExcel} disabled={loading || sortedData.length === 0} />
         </div>
       </div>
 
@@ -316,6 +365,11 @@ export default function TrialBalancePage() {
         <span style={{ color: "var(--text-muted)", fontSize: 12 }}>to</span>
         <input type="date" className="date-input" value={endDate} onChange={e => setEndDate(e.target.value)} />
         <button className="oa-btn oa-btn-outline" onClick={fetchTrial}>Refresh</button>
+        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", cursor: "pointer" }}>
+          <input type="checkbox" checked={groupByType} onChange={e => setGroupByType(e.target.checked)} />
+          Group by type
+        </label>
+        {groupByType && <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll(typeGroups.map(g => g.type))} />}
       </div>
 
       {errorMsg && (
@@ -355,20 +409,21 @@ export default function TrialBalancePage() {
                     No accounts match the selected filter or date range.
                   </td>
                 </tr>
+              ) : !groupByType ? (
+                sortedData.map(accountRow)
               ) : (
-                sortedData.map((a, i) => (
-                  <tr key={a.id} onClick={() => openLedger(a.id)} style={{ cursor: "pointer" }}>
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{a.code}</span></td>
-                    <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</td>
-                    <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{a.type}</td>
-                    <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{a.category || "—"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.debit > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: a.debit > 0 ? 600 : 400 }}>
-                      {a.debit > 0 ? fmt(a.debit) : "—"}
-                    </td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: a.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: a.credit > 0 ? 600 : 400 }}>
-                      {a.credit > 0 ? fmt(a.credit) : "—"}
-                    </td>
-                  </tr>
+                typeGroups.map(g => (
+                  <Fragment key={g.type}>
+                    <tr onClick={() => fold.toggle(g.type)} style={{ cursor: "pointer", fontWeight: 700 }}>
+                      <td colSpan={4} style={{ ...tdStyle, background: "var(--card-hover)" }}>
+                        <FoldButton open={fold.isOpen(g.type)} onToggle={() => fold.toggle(g.type)} label={g.type} />
+                        {g.type} <span style={{ fontWeight: 400, color: "var(--text-muted)" }}>({g.list.length})</span>
+                      </td>
+                      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", background: "var(--card-hover)" }}>{fmt(g.debit)}</td>
+                      <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", background: "var(--card-hover)" }}>{fmt(g.credit)}</td>
+                    </tr>
+                    {fold.isOpen(g.type) && g.list.map(accountRow)}
+                  </Fragment>
                 ))
               )}
             </tbody>

@@ -5,7 +5,8 @@ import BackButton from "@/components/BackButton"
 import { Download } from "lucide-react"
 import { useRouter } from "next/navigation"
 import PremiumGuard from "@/components/PremiumGuard"
-import * as XLSX from "xlsx"
+import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
+import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
 import { generateBalanceSheetPDF } from "@/lib/pdf/balanceSheetPDF"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
@@ -63,15 +64,18 @@ function AccountRow({ account, value, onClick }: {
   )
 }
 
-function CategoryHeader({ cat, total, onClick }: {
+function CategoryHeader({ cat, total, onClick, open, onToggle }: {
   cat: string
   total: number
   onClick: () => void
+  open: boolean
+  onToggle: () => void
 }) {
   const rounded = round2(total)
   const display = `${sign(rounded)}${fmt(rounded)}`
   return (
     <div className="cat-header" onClick={onClick}>
+      <FoldButton open={open} onToggle={onToggle} label={cat} />
       <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", flex: 1 }}>{cat}</span>
       <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text)" }}>{display}</span>
     </div>
@@ -133,6 +137,7 @@ function BalanceSheetContent() {
   const router = useRouter()
   const [accounts, setAccounts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const fold = useFold() // FOLD-EXPORT
   const now = new Date()
   const asOfDate = now.toISOString().split("T")[0]
 
@@ -303,77 +308,51 @@ function BalanceSheetContent() {
     doc.save(`Balance_Sheet_${asOfDate}.pdf`)
   }
 
+  // FOLD-EXPORT: categories folded on screen come out folded in Excel (press + there to open them)
   const handleExportExcel = () => {
-    const wb = XLSX.utils.book_new()
-    const sheetData: any[][] = [
-      ["Balance Sheet", "", ""],
-      ["As at", asOfDate, "Amounts in PKR"],
-      ["", "", ""],
-      ["ASSETS", "", ""],
-    ]
-    const addSection = (title: string, cats: string[], getValue: (a: any) => number) => {
-      sheetData.push([title, "", ""])
-      for (const cat of cats) {
-        const items = grouped[cat] || []
-        if (items.length === 0) continue
-        const total = items.reduce((s, a) => s + getValue(a), 0)
-        sheetData.push([`  ${cat}`, "", `${sign(total)}${fmt(total)}`])
-        for (const a of items) {
-          const val = getValue(a)
-          sheetData.push([`    ${a.code} - ${a.name}`, "", `${sign(val)}${fmt(val)}`])
-        }
-      }
+    const amt = (n: number) => round2(n)
+    const lines: OutlineLine[] = []
+    const blank = () => lines.push({ c: [""] })
+    const addGroup = (key: string, title: string, total: number, items: any[]) => {
+      lines.push({ c: [`  ${title}`, amt(total)] })
+      items.forEach(a => lines.push({ c: [`      ${a.code} - ${a.name}`, amt(getDisplayValue(a))], level: 1, hidden: !fold.isOpen(key) }))
     }
-    addSection("Current Assets", CURRENT_ASSET_CATS, getDisplayValue)
-    if (otherAssetAccounts.length > 0) {
-      sheetData.push(["Other Assets", "", ""])
-      otherAssetAccounts.forEach(a => {
-        const val = getDisplayValue(a)
-        sheetData.push([`  ${a.code} - ${a.name}`, "", `${sign(val)}${fmt(val)}`])
-      })
-    }
-    sheetData.push(["Total Current Assets", "", `${sign(totalCurrentAssets)}${fmt(totalCurrentAssets)}`])
-    sheetData.push(["", "", ""])
-    addSection("Fixed Assets", FIXED_ASSET_CATS, getDisplayValue)
-    sheetData.push(["Total Fixed Assets", "", `${sign(totalFixedAssets)}${fmt(totalFixedAssets)}`])
-    sheetData.push(["", "", ""])
-    sheetData.push(["TOTAL ASSETS", "", `${sign(totalAssets)}${fmt(totalAssets)}`])
-    sheetData.push(["", "", ""])
-    sheetData.push(["LIABILITIES & EQUITY", "", ""])
-    // Liabilities
-    for (const cat of LIABILITY_CATS) {
+    const addCats = (cats: string[]) => cats.forEach(cat => {
       const items = grouped[cat] || []
-      if (items.length === 0) continue
-      const total = items.reduce((s, a) => s + getDisplayValue(a), 0)
-      sheetData.push([`  ${cat}`, "", `${sign(total)}${fmt(total)}`])
-      for (const a of items) {
-        const val = getDisplayValue(a)
-        sheetData.push([`    ${a.code} - ${a.name}`, "", `${sign(val)}${fmt(val)}`])
-      }
-    }
-    if (otherLiabilityAccounts.length > 0) {
-      sheetData.push(["Other Liabilities", "", ""])
-      otherLiabilityAccounts.forEach(a => {
-        const val = getDisplayValue(a)
-        sheetData.push([`  ${a.code} - ${a.name}`, "", `${sign(val)}${fmt(val)}`])
-      })
-    }
-    sheetData.push(["Total Liabilities", "", `${sign(totalLiabilities)}${fmt(totalLiabilities)}`])
-    sheetData.push(["", "", ""])
-    sheetData.push(["Equity", "", ""])
-    otherEquityAccounts.forEach(a => {
-      const val = getDisplayValue(a)
-      sheetData.push([`  ${a.code} - ${a.name}`, "", `${sign(val)}${fmt(val)}`])
+      if (items.length > 0) addGroup(cat, cat, catTotal(cat), items)
     })
-    sheetData.push([retainedEarningsAccount ? `  ${retainedEarningsAccount.code} - ${retainedEarningsAccount.name}` : "  Retained Earnings (Net P&L)", "", `${sign(netProfit)}${fmt(netProfit)}`])
-    sheetData.push(["Total Equity", "", `${sign(totalEquity)}${fmt(totalEquity)}`])
-    sheetData.push(["", "", ""])
-    sheetData.push(["TOTAL LIABILITIES + EQUITY", "", `${sign(totalLiabEquity)}${fmt(totalLiabEquity)}`])
 
-    const ws = XLSX.utils.aoa_to_sheet(sheetData)
-    ws["!cols"] = [{ wch: 40 }, { wch: 5 }, { wch: 20 }]
-    XLSX.utils.book_append_sheet(wb, ws, "Balance Sheet")
-    XLSX.writeFile(wb, `Balance_Sheet_${asOfDate}.xlsx`)
+    lines.push({ c: ["ASSETS"] })
+    lines.push({ c: ["Current Assets"] })
+    addCats(CURRENT_ASSET_CATS)
+    if (otherAssetAccounts.length > 0) addGroup("Other Assets", "Other Assets", totalOtherAssets, otherAssetAccounts)
+    lines.push({ c: ["Total Current Assets", amt(totalCurrentAssets)] })
+    blank()
+    lines.push({ c: ["Fixed Assets"] })
+    addCats(FIXED_ASSET_CATS)
+    lines.push({ c: ["Total Fixed Assets", amt(totalFixedAssets)] })
+    blank()
+    lines.push({ c: ["TOTAL ASSETS", amt(totalAssets)] })
+    blank()
+    lines.push({ c: ["LIABILITIES & EQUITY"] })
+    addCats(LIABILITY_CATS)
+    if (otherLiabilityAccounts.length > 0) addGroup("Other Liabilities", "Other Liabilities", totalOtherLiabilities, otherLiabilityAccounts)
+    lines.push({ c: ["Total Liabilities", amt(totalLiabilities)] })
+    blank()
+    lines.push({ c: ["Equity", amt(totalEquity)] })
+    const hideEquity = !fold.isOpen("Equity")
+    otherEquityAccounts.forEach(a => lines.push({ c: [`      ${a.code} - ${a.name}`, amt(getDisplayValue(a))], level: 1, hidden: hideEquity }))
+    lines.push({ c: [retainedEarningsAccount ? `      ${retainedEarningsAccount.code} - ${retainedEarningsAccount.name}` : "      Retained Earnings (Net P&L)", amt(netProfit)], level: 1, hidden: hideEquity })
+    lines.push({ c: ["Total Equity", amt(totalEquity)] })
+    blank()
+    lines.push({ c: ["TOTAL LIABILITIES + EQUITY", amt(totalLiabEquity)] })
+
+    downloadExcel({
+      fileBase: `Balance_Sheet_${asOfDate}`,
+      title: `${companyName || "OneAccounts"} - Balance Sheet`,
+      subtitle: `As at ${asOfDate}   |   Amounts in PKR`,
+      sheets: [outlineSheet({ name: "Balance Sheet", heads: ["Account", "Amount (PKR)"], lines, totalAbove: true })],
+    })
   }
 
   // ── Build rows for UI ──
@@ -385,9 +364,9 @@ function BalanceSheetContent() {
     if (items.length === 0) return
     const total = catTotal(cat)
     currentAssetRows.push(
-      <CategoryHeader key={`ca-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Asset", cat)} />
+      <CategoryHeader key={`ca-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Asset", cat)} open={fold.isOpen(cat)} onToggle={() => fold.toggle(cat)} />
     )
-    items.forEach(a => {
+    if (fold.isOpen(cat)) items.forEach(a => {
       currentAssetRows.push(
         <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
       )
@@ -395,9 +374,9 @@ function BalanceSheetContent() {
   })
   if (otherAssetAccounts.length > 0) {
     currentAssetRows.push(
-      <CategoryHeader key="other-assets" cat="Other Assets" total={totalOtherAssets} onClick={() => navigateToTrialBalance("Asset")} />
+      <CategoryHeader key="other-assets" cat="Other Assets" total={totalOtherAssets} onClick={() => navigateToTrialBalance("Asset")} open={fold.isOpen("Other Assets")} onToggle={() => fold.toggle("Other Assets")} />
     )
-    otherAssetAccounts.forEach(a => {
+    if (fold.isOpen("Other Assets")) otherAssetAccounts.forEach(a => {
       currentAssetRows.push(
         <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
       )
@@ -412,9 +391,9 @@ function BalanceSheetContent() {
     if (items.length === 0) return
     const total = catTotal(cat)
     currentLiabilityRows.push(
-      <CategoryHeader key={`cl-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Liability", cat)} />
+      <CategoryHeader key={`cl-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Liability", cat)} open={fold.isOpen(cat)} onToggle={() => fold.toggle(cat)} />
     )
-    items.forEach(a => {
+    if (fold.isOpen(cat)) items.forEach(a => {
       currentLiabilityRows.push(
         <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
       )
@@ -422,9 +401,9 @@ function BalanceSheetContent() {
   })
   if (otherLiabilityAccounts.length > 0) {
     currentLiabilityRows.push(
-      <CategoryHeader key="other-liab" cat="Other Liabilities" total={totalOtherLiabilities} onClick={() => navigateToTrialBalance("Liability")} />
+      <CategoryHeader key="other-liab" cat="Other Liabilities" total={totalOtherLiabilities} onClick={() => navigateToTrialBalance("Liability")} open={fold.isOpen("Other Liabilities")} onToggle={() => fold.toggle("Other Liabilities")} />
     )
-    otherLiabilityAccounts.forEach(a => {
+    if (fold.isOpen("Other Liabilities")) otherLiabilityAccounts.forEach(a => {
       currentLiabilityRows.push(
         <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
       )
@@ -459,9 +438,9 @@ function BalanceSheetContent() {
     if (items.length === 0) return
     const total = catTotal(cat)
     fixedAssetRows.push(
-      <CategoryHeader key={`fa-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Asset", cat)} />
+      <CategoryHeader key={`fa-${cat}`} cat={cat} total={total} onClick={() => navigateToTrialBalance("Asset", cat)} open={fold.isOpen(cat)} onToggle={() => fold.toggle(cat)} />
     )
-    items.forEach(a => {
+    if (fold.isOpen(cat)) items.forEach(a => {
       fixedAssetRows.push(
         <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
       )
@@ -469,14 +448,14 @@ function BalanceSheetContent() {
   })
 
   const equityRows: React.ReactElement[] = [
-    <h3 key="h3eq" style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}>Equity</h3>
+    <h3 key="h3eq" style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}><FoldButton open={fold.isOpen("Equity")} onToggle={() => fold.toggle("Equity")} label="Equity" />Equity</h3>
   ]
-  otherEquityAccounts.forEach(a => {
+  if (fold.isOpen("Equity")) otherEquityAccounts.forEach(a => {
     equityRows.push(
       <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
     )
   })
-  equityRows.push(
+  if (fold.isOpen("Equity")) equityRows.push(
     <div key="re" className="acc-row" onClick={openProfitLoss} style={{ cursor: "pointer" }}>
       <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 50 }}>
         {retainedEarningsAccount ? retainedEarningsAccount.code : "R/E"}
@@ -507,7 +486,12 @@ function BalanceSheetContent() {
     </React.Fragment>
   )
 
-  const syncedRows = [...currentSection, ...fixedVsEquitySection, grandTotals]
+  // FOLD-EXPORT: each half gets its own key, the row numbers inside repeat
+  const syncedRows = [
+    <React.Fragment key="current">{currentSection}</React.Fragment>,
+    <React.Fragment key="fixed">{fixedVsEquitySection}</React.Fragment>,
+    grandTotals,
+  ]
 
   if (loading) return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--bg)", color: "var(--text-muted)", fontFamily: "'Inter', sans-serif", gap: 12 }}>
@@ -725,7 +709,10 @@ function BalanceSheetContent() {
       </div>
 
       <div className="filter-bar">
-        <div className="oa-export-group" style={{ marginLeft: "auto" }}>
+        <div style={{ marginLeft: "auto" }}>
+          <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll([...CURRENT_ASSET_CATS, ...FIXED_ASSET_CATS, ...LIABILITY_CATS, "Other Assets", "Other Liabilities", "Equity"])} />
+        </div>
+        <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF}><Download size={14} /> PDF</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
         </div>

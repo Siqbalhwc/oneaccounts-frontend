@@ -338,6 +338,7 @@ export default function ARAgingPage() {
     exportAgingExcel({
       kind: "AR", asOfDate, filterLabel,
       groups: groups.map((g) => ({
+        open: expanded.has(g.customerId), // FOLD-EXPORT
         name: g.customerName,
         current: g.current, days1to30: g.days1to30, days31to60: g.days31to60,
         days61to90: g.days61to90, over90: g.over90, total: g.total,

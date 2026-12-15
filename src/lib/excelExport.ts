@@ -34,6 +34,9 @@ export interface ExcelSheet {
   totalsLabel?: string                 // adds a totals row for columns with total: true (default label "Total")
   countInTotal?: (row: any) => boolean // e.g. leave reversed documents out of the totals row
   pre?: XValue[][]                     // extra lines printed above the table (after the title lines)
+  level?: (row: any) => number         // FOLD-EXPORT: 1 or 2 = detail line, gets Excel +/- grouping
+  hidden?: (row: any) => boolean       // FOLD-EXPORT: true = that section is folded on screen
+  totalAbove?: boolean                 // FOLD-EXPORT: the line with the total sits above its details
 }
 
 export interface ExcelBook {
@@ -92,8 +95,18 @@ function buildSheet(book: ExcelBook, s: ExcelSheet): XLSX.WorkSheet {
     }
     return { wch: Math.min(Math.max(w + 2, 10), 50) }
   })
-  // filter arrows on the header row (Excel: Data > Filter)
-  if (s.rows.length > 0 && s.cols.length > 0) {
+  // FOLD-EXPORT: same folded / unfolded state as the screen, and the user can still press + / - in Excel
+  if (s.level) {
+    const rowInfo: XLSX.RowInfo[] = []
+    s.rows.forEach((r, i) => {
+      const level = s.level!(r)
+      if (level > 0) rowInfo[headerRow + 1 + i] = { level, hidden: !!s.hidden?.(r) } as XLSX.RowInfo
+    })
+    ws["!rows"] = rowInfo
+    ws["!outline"] = { above: !!s.totalAbove } as any
+  }
+  // filter arrows on the header row (Excel: Data > Filter); not on grouped sheets, filtering would undo the folding
+  if (!s.level && s.rows.length > 0 && s.cols.length > 0) {
     ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: headerRow, c: 0 }, e: { r: headerRow + s.rows.length, c: s.cols.length - 1 } }) }
   }
   return ws
@@ -160,10 +173,26 @@ export function exportLedgerExcel(o: {
   })
 }
 
-// ── AR / AP aging: sheet 1 = one row per party, sheet 2 = every open document ─────
+// ── Report sheets with sections (P&L, Balance Sheet ...) ───────────────────────
+// Each line is { c: [first column, second column ...], level?, hidden? }
+export type OutlineLine = { c: XValue[]; level?: number; hidden?: boolean }
+export function outlineSheet(o: { name: string; heads: string[]; lines: OutlineLine[]; totalAbove?: boolean; textCols?: number }): ExcelSheet {
+  const textCols = o.textCols ?? 1
+  return {
+    name: o.name,
+    cols: o.heads.map((label, i) => ({ key: String(i), label, kind: (i < textCols ? "text" : "money") as XKind })),
+    rows: o.lines,
+    value: (line: OutlineLine, key) => line.c[Number(key)] ?? "",
+    level: (line: OutlineLine) => line.level || 0,
+    hidden: (line: OutlineLine) => !!line.hidden,
+    totalAbove: o.totalAbove,
+  }
+}
+
+// ── AR / AP aging: sheet 1 = as on screen (party rows, documents grouped under them), sheet 2 = every open document ─────
 export function exportAgingExcel(o: {
   kind: "AR" | "AP"; asOfDate: string; filterLabel: string
-  groups: { name: string; current: number; days1to30: number; days31to60: number; days61to90: number; over90: number; total: number; fcLabel?: string; rows: { docNo: string; docDate: string; current: number; days1to30: number; days31to60: number; days61to90: number; over90: number; total: number; fcLabel?: string }[] }[]
+  groups: { open?: boolean; name: string; current: number; days1to30: number; days31to60: number; days61to90: number; over90: number; total: number; fcLabel?: string; rows: { docNo: string; docDate: string; current: number; days1to30: number; days31to60: number; days61to90: number; over90: number; total: number; fcLabel?: string }[] }[]
 }) {
   const party = o.kind === "AR" ? "Customer" : "Supplier"
   const buckets: XCol[] = [
@@ -183,7 +212,11 @@ export function exportAgingExcel(o: {
     title: o.kind === "AR" ? "Accounts Receivable Aging" : "Accounts Payable Aging",
     subtitle: "As of " + o.asOfDate + "   |   " + o.filterLabel,
     sheets: [
-      { name: "Summary", rows: o.groups, value: num, cols: [{ key: "name", label: party }, ...buckets, ...fcCol] },
+      // FOLD-EXPORT: customers / vendors unfolded on screen show their documents here too; folded ones open with +
+      { name: "Aging", value: num, cols: [{ key: "name", label: party + " / Document" }, { key: "docDate", label: "Date", kind: "date" }, ...buckets, ...fcCol],
+        rows: o.groups.flatMap(g => [{ ...g, docDate: "" }, ...g.rows.map(r => ({ ...r, name: "    " + r.docNo, isDoc: true, open: g.open }))]),
+        level: (r) => (r.isDoc ? 1 : 0), hidden: (r) => !!r.isDoc && !r.open, totalAbove: true,
+        countInTotal: (r) => !r.isDoc },
       { name: "Documents", rows: detail, value: num,
         cols: [{ key: "party", label: party }, { key: "docNo", label: "Document #" }, { key: "docDate", label: "Date", kind: "date" }, ...buckets, ...fcCol] },
     ],

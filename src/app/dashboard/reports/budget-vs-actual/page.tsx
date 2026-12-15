@@ -5,7 +5,8 @@ import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import * as XLSX from "xlsx"
+import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
+import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
 import { Download, FileText, ClipboardList } from "lucide-react"
 import { generateBudgetVsActualPDF } from "@/lib/pdf/budgetVsActualPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
@@ -35,6 +36,7 @@ export default function BudgetVsActualReportPage() {
 
   const [data, setData] = useState<Record<string, Record<string, Record<string, { budget: number; actual: number }>>>>({})
   const [loading, setLoading] = useState(false)
+  const fold = useFold() // FOLD-EXPORT
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -129,11 +131,17 @@ export default function BudgetVsActualReportPage() {
   const activityIds = Object.keys(data)
   let grandBudget = 0, grandActual = 0
 
+  // FOLD-EXPORT: sheet 1 as on screen (activities fold with + / -), sheet 2 the flat list for filtering / pivot
   const handleExport = () => {
     const exportRows: any[] = []
+    const lines: OutlineLine[] = []
+    const amt = (n: number) => Math.round(n * 100) / 100
+    let totalB = 0, totalA = 0
     activityIds.forEach(actId => {
       const actName = activities.find(a => a.id == actId)?.name || actId
       const locData = data[actId] || {}
+      lines.push({ c: [String(actName)] })
+      let subB = 0, subA = 0
       Object.keys(locData).forEach(locId => {
         const locName = locations.find(l => l.id == locId)?.name || locId
         const accData = locData[locId] || {}
@@ -149,13 +157,24 @@ export default function BudgetVsActualReportPage() {
             Actual: actual,
             Variance: budget - actual,
           })
+          lines.push({ c: [`    ${locName}`, `${acc?.code || ""} - ${acc?.name || ""}`, amt(budget), amt(actual), amt(budget - actual)], level: 1, hidden: !fold.isOpen(actId) })
+          subB += budget; subA += actual
         })
       })
+      lines.push({ c: ["Sub Total", "", amt(subB), amt(subA), amt(subB - subA)] })
+      totalB += subB; totalA += subA
     })
-    const ws = XLSX.utils.json_to_sheet(exportRows)
-    const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, "Budget vs Actual")
-    XLSX.writeFile(wb, "budget_vs_actual_report.xlsx")
+    lines.push({ c: ["Grand Total", "", amt(totalB), amt(totalA), amt(totalB - totalA)] })
+    const flatCols = ["Activity", "Location", "Account Code", "Account Name", "Budget", "Actual", "Variance"]
+    downloadExcel({
+      fileBase: "budget_vs_actual_report",
+      title: `${companyName || "OneAccounts"} - Budget vs Actual`,
+      subtitle: [selectedProject?.name, donors.find(d => d.id == selectedDonorId)?.name].filter(Boolean).join("   |   "),
+      sheets: [
+        outlineSheet({ name: "Budget vs Actual", heads: ["Activity / Location", "Account", "Budget", "Actual", "Variance"], lines, textCols: 2 }),
+        { name: "Data", rows: exportRows, value: (r, k) => r[k], cols: flatCols.map((k, i) => ({ key: k, label: k, kind: i < 4 ? "text" as const : "money" as const, total: i >= 4 })) },
+      ],
+    })
   }
 
   const handleExportPDF = async () => {
@@ -277,7 +296,10 @@ export default function BudgetVsActualReportPage() {
             Project period: {fmtDate(selectedProject.start_date)} - {fmtDate(selectedProject.end_date)}
           </span>
         )}
-        <div className="oa-export-group" style={{ marginLeft: "auto" }}>
+        <div style={{ marginLeft: "auto" }}>
+          <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll(activityIds)} />
+        </div>
+        <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF} disabled={!selectedProjectId}><Download size={14} /> PDF</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExport} disabled={!selectedProjectId}><Download size={14} /> Excel</button>
         </div>
@@ -341,9 +363,9 @@ export default function BudgetVsActualReportPage() {
                   return (
                     <>
                       <tr className="bva-heading-row" key={`${actId}_heading`}>
-                        <td style={{ ...tdStyle, textAlign: "left" }} colSpan={5}>{actName}</td>
+                        <td style={{ ...tdStyle, textAlign: "left" }} colSpan={5}><FoldButton open={fold.isOpen(actId)} onToggle={() => fold.toggle(actId)} label={String(actName)} />{actName}</td>
                       </tr>
-                      {locRows}
+                      {fold.isOpen(actId) && locRows}
                       <tr className="bva-subtotal-row" key={`${actId}_subtotal`}>
                         <td style={{ ...tdStyle, textAlign: "left" }}>Sub Total</td>
                         <td style={tdStyle}></td>

@@ -6,7 +6,8 @@ import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
 import { Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"
 import { useRouter } from "next/navigation"
-import * as XLSX from "xlsx"
+import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
+import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
 import { generateProfitLossPDF } from "@/lib/pdf/profitLossPDF"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
@@ -57,6 +58,7 @@ export default function ProfitLossPage() {
   const projects = tagMode ? (compareBy === "activity" ? tagActivities : tagLocations) : projectsRaw
   const [selectedProjectId, setSelectedProjectId] = usePersistedState<string>("selectedProjectId", "")
   const [compareMode, setCompareMode] = useState(false)
+  const fold = useFold() // FOLD-EXPORT
 
   const [compareRows, setCompareRows] = useState<any[]>([])
   const [compareLoading, setCompareLoading] = useState(false)
@@ -293,90 +295,57 @@ export default function ProfitLossPage() {
     else navigateToTrialBalance("Expense", getCategory(account))
   }
 
+  // FOLD-EXPORT: sections folded on screen come out folded in Excel (press + there to open them)
   const handleExportExcel = () => {
-    const wb = XLSX.utils.book_new()
-    const companyNameLocal = companyName || "Shahid Iqbal & Co"
-    const title = `Profit & Loss Statement`
-    const period = `From ${startDate} to ${endDate}`
+    const lines: OutlineLine[] = []
+    const amt = (n: number) => Math.round((n || 0) * 100) / 100
+    let heads = ["Account", "Amount (PKR)"]
 
     if (!compareMode) {
-      const sheetData: any[][] = [
-        [companyNameLocal],
-        [title],
-        [period + (tagFilterLabel ? "   |   " + tagFilterLabel : "")],
-        [""],
-        ["Account", "Amount (PKR)"],
-      ]
-      const addSection = (heading: string, accountsList: any[]) => {
-        sheetData.push([heading, ""])
-        accountsList.forEach(a => {
-          sheetData.push([`${a.code} – ${a.name}`, fmt(a.balance || 0)])
-        })
+      const addSection = (key: string, heading: string, totalLabel: string, list: any[], total: number) => {
+        lines.push({ c: [heading] })
+        list.forEach(a => lines.push({ c: [`    ${a.code} – ${a.name}`, amt(Math.abs(a.balance || 0))], level: 1, hidden: !fold.isOpen(key) }))
+        lines.push({ c: [totalLabel, amt(total)] })
       }
-      addSection("Income / Revenue", revenueAccounts)
-      if (directExpenses.length > 0) addSection("Cost of Goods Sold / Direct Expenses", directExpenses)
-      sheetData.push(["Gross Profit", fmt(grossProfit)])
-      if (operatingExpenses.length > 0) addSection("Operating Expenses", operatingExpenses)
-      if (otherExpenses.length > 0) addSection("Other Expenses", otherExpenses)
-      sheetData.push(["Net Profit / Loss", fmt(netProfit)])
-      const ws = XLSX.utils.aoa_to_sheet(sheetData)
-      ws["!cols"] = [{ wch: 50 }, { wch: 20 }]
-      XLSX.utils.book_append_sheet(wb, ws, "Profit & Loss")
+      addSection("revenue", "Income / Revenue", "Total Revenue", revenueAccounts, totalRevenue)
+      if (directExpenses.length > 0) addSection("direct", "Cost of Goods Sold / Direct Expenses", "Total Direct Expenses", directExpenses, totalDirect)
+      lines.push({ c: ["Gross Profit", amt(grossProfit)] })
+      if (operatingExpenses.length > 0) addSection("operating", "Operating Expenses", "Total Operating Expenses", operatingExpenses, totalOpEx)
+      if (otherExpenses.length > 0) addSection("other", "Other Expenses", "Total Other Expenses", otherExpenses, totalOther)
+      lines.push({ c: ["Net Profit / Loss", amt(netProfit)] })
     } else {
-      const headers = ["Account", ...projects.map(p => p.name), "Unallocated", "Total"]
-      const sheetData: any[][] = [
-        [companyNameLocal],
-        [title],
-        [period],
-        [""],
-        headers,
-      ]
-      const projSubtotal = (filter: (r: any) => boolean, pid: string) =>
-        compareRows.filter(filter).reduce((s, r) => s + (r.projectAmounts[pid] || 0), 0)
-      const projUnallocatedSubtotal = (filter: (r: any) => boolean) =>
-        compareRows.filter(filter).reduce((s, r) => s + r.unallocated, 0)
-      const projTotal = (filter: (r: any) => boolean) =>
-        compareRows.filter(filter).reduce((s, r) => s + r.total, 0)
-
-      const addSection = (heading: string, filter: (r: any) => boolean) => {
-        sheetData.push([heading, ...projects.map(() => ""), "", ""])
-        compareRows.filter(filter).forEach(row => {
-          const vals = projects.map(p => fmtOrDash(row.projectAmounts[p.id] || 0))
-          sheetData.push([`${row.code} – ${row.name}`, ...vals, fmtOrDash(row.unallocated), fmtOrDash(row.total)])
-        })
-        const subtotals = projects.map(p => fmt(projSubtotal(filter, p.id)))
-        sheetData.push(["Total " + heading, ...subtotals, fmt(projUnallocatedSubtotal(filter)), fmt(projTotal(filter))])
+      heads = ["Account", ...projects.map(p => p.name), "Unallocated", "Total"]
+      const sumRow = (label: string, filter: (r: any) => boolean) => ({
+        c: [label, ...projects.map(p => amt(projSubtotal(filter, p.id))), amt(projUnallocatedSubtotal(filter)), amt(projTotal(filter))],
+      })
+      const addSection = (key: string, heading: string, totalLabel: string, filter: (r: any) => boolean) => {
+        lines.push({ c: [heading] })
+        compareRows.filter(filter).forEach(row => lines.push({
+          c: [`    ${row.code} – ${row.name}`, ...projects.map(p => amt(row.projectAmounts[p.id] || 0)), amt(row.unallocated), amt(row.total)],
+          level: 1, hidden: !fold.isOpen(key),
+        }))
+        lines.push(sumRow(totalLabel, filter))
       }
-
-      addSection("Income / Revenue", r => r.type === "Revenue")
-      if (directExpenses.length > 0) addSection("Cost of Goods Sold / Direct Expenses", r => r.category === "Direct Expenses")
-      const gpRow = ["Gross Profit"]
-      projects.forEach(p => {
-        const rev = projSubtotal(r => r.type === "Revenue", p.id)
-        const dir = projSubtotal(r => r.category === "Direct Expenses", p.id)
-        gpRow.push(fmt(rev - dir))
-      })
-      gpRow.push("", fmt(grossProfit))
-      sheetData.push(gpRow)
-
-      if (operatingExpenses.length > 0) addSection("Operating Expenses", r => r.category === "Operating Expenses")
-      if (otherExpenses.length > 0) addSection("Other Expenses", r => r.category === "Other" && r.type === "Expense")
-
-      const netRow = ["Net Profit / Loss"]
-      projects.forEach(p => {
-        const rev = projSubtotal(r => r.type === "Revenue", p.id)
-        const exp = projSubtotal(r => r.type === "Expense", p.id)
-        netRow.push(fmt(rev - exp))
-      })
-      netRow.push("", fmt(netProfit))
-      sheetData.push(netRow)
-
-      const ws = XLSX.utils.aoa_to_sheet(sheetData)
-      ws["!cols"] = [{ wch: 40 }, ...projects.map(() => ({ wch: 18 })), { wch: 18 }, { wch: 18 }]
-      XLSX.utils.book_append_sheet(wb, ws, "Profit & Loss")
+      const profitRow = (label: string, costs: (r: any) => boolean, total: number) => {
+        const isRev = (r: any) => r.type === "Revenue"
+        return { c: [label,
+          ...projects.map(p => amt(projSubtotal(isRev, p.id) - projSubtotal(costs, p.id))),
+          amt(projUnallocatedSubtotal(isRev) - projUnallocatedSubtotal(costs)), amt(total)] }
+      }
+      addSection("revenue", "Income / Revenue", "Total Revenue", r => r.type === "Revenue")
+      if (directExpenses.length > 0) addSection("direct", "Cost of Goods Sold / Direct Expenses", "Total Direct Expenses", r => r.category === "Direct Expenses")
+      lines.push(profitRow("Gross Profit", r => r.category === "Direct Expenses", grossProfit))
+      if (operatingExpenses.length > 0) addSection("operating", "Operating Expenses", "Total Operating Expenses", r => r.category === "Operating Expenses")
+      if (otherExpenses.length > 0) addSection("other", "Other Expenses", "Total Other Expenses", r => r.category === "Other" && r.type === "Expense")
+      lines.push(profitRow("Net Profit / Loss", r => r.type === "Expense", netProfit))
     }
 
-    XLSX.writeFile(wb, `Profit_Loss_${startDate}_to_${endDate}.xlsx`)
+    downloadExcel({
+      fileBase: `Profit_Loss_${compareMode ? "Compare_" : ""}${startDate}_to_${endDate}`,
+      title: `${companyName || "OneAccounts"} - Profit & Loss Statement`,
+      subtitle: `From ${startDate} to ${endDate}` + (tagFilterLabel ? "   |   " + tagFilterLabel : ""),
+      sheets: [outlineSheet({ name: "Profit & Loss", heads, lines })],
+    })
   }
 
   const handleExportPDF = async () => {
@@ -569,7 +538,10 @@ export default function ProfitLossPage() {
             <option value="activity">{tagLabels.activity}</option>
           </select>
         )}
-        <div className="oa-export-group" style={{ marginLeft: "auto" }}>
+        <div style={{ marginLeft: "auto" }}>
+          <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll(["revenue", "direct", "operating", "other"])} />
+        </div>
+        <div className="oa-export-group">
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF}><Download size={14} /> PDF</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
         </div>
@@ -585,10 +557,11 @@ export default function ProfitLossPage() {
         <>
           <div className="section">
             <div className="section-head" onClick={() => navigateToTrialBalance("Revenue")}>
+              <FoldButton open={fold.isOpen("revenue")} onToggle={() => fold.toggle("revenue")} label="Income / Revenue" />
               <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--success-solid)" }} />
               <span className="section-title-text">Income / Revenue</span>
             </div>
-            {revenueAccounts.map((a, i) => (
+            {fold.isOpen("revenue") && revenueAccounts.map((a, i) => (
               <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                 <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                 <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
@@ -604,10 +577,11 @@ export default function ProfitLossPage() {
           {directExpenses.length > 0 && (
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense", "Direct Expenses")}>
+                <FoldButton open={fold.isOpen("direct")} onToggle={() => fold.toggle("direct")} label="Cost of Goods Sold / Direct Expenses" />
                 <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--danger-solid)" }} />
                 <span className="section-title-text">Cost of Goods Sold / Direct Expenses</span>
               </div>
-              {directExpenses.map((a, i) => (
+              {fold.isOpen("direct") && directExpenses.map((a, i) => (
                 <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
@@ -629,10 +603,11 @@ export default function ProfitLossPage() {
           {operatingExpenses.length > 0 && (
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense", "Operating Expenses")}>
+                <FoldButton open={fold.isOpen("operating")} onToggle={() => fold.toggle("operating")} label="Operating Expenses" />
                 <div style={{ width: 4, height: 16, borderRadius: 2, background: "#F59E0B" }} />
                 <span className="section-title-text">Operating Expenses</span>
               </div>
-              {operatingExpenses.map((a, i) => (
+              {fold.isOpen("operating") && operatingExpenses.map((a, i) => (
                 <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
@@ -649,10 +624,11 @@ export default function ProfitLossPage() {
           {otherExpenses.length > 0 && (
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense")}>
+                <FoldButton open={fold.isOpen("other")} onToggle={() => fold.toggle("other")} label="Other Expenses" />
                 <div style={{ width: 4, height: 16, borderRadius: 2, background: "#8B5CF6" }} />
                 <span className="section-title-text">Other Expenses</span>
               </div>
-              {otherExpenses.map((a, i) => (
+              {fold.isOpen("other") && otherExpenses.map((a, i) => (
                 <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
@@ -703,11 +679,11 @@ export default function ProfitLossPage() {
               <tbody>
                 {/* Revenue */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--success)" }}>Income / Revenue</td>
+                  <td className="td-account" style={{ color: "var(--success)" }}><FoldButton open={fold.isOpen("revenue")} onToggle={() => fold.toggle("revenue")} label="Income / Revenue" />Income / Revenue</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
-                {compareRows.filter(r => r.type === "Revenue").map(row => (
+                {fold.isOpen("revenue") && compareRows.filter(r => r.type === "Revenue").map(row => (
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
@@ -728,11 +704,11 @@ export default function ProfitLossPage() {
 
                 {/* Direct Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--danger)" }}>Cost of Goods Sold / Direct Expenses</td>
+                  <td className="td-account" style={{ color: "var(--danger)" }}><FoldButton open={fold.isOpen("direct")} onToggle={() => fold.toggle("direct")} label="Cost of Goods Sold / Direct Expenses" />Cost of Goods Sold / Direct Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
-                {compareRows.filter(r => r.category === "Direct Expenses").map(row => (
+                {fold.isOpen("direct") && compareRows.filter(r => r.category === "Direct Expenses").map(row => (
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
@@ -779,11 +755,11 @@ export default function ProfitLossPage() {
 
                 {/* Operating Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--warning)" }}>Operating Expenses</td>
+                  <td className="td-account" style={{ color: "var(--warning)" }}><FoldButton open={fold.isOpen("operating")} onToggle={() => fold.toggle("operating")} label="Operating Expenses" />Operating Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
-                {compareRows.filter(r => r.category === "Operating Expenses").map(row => (
+                {fold.isOpen("operating") && compareRows.filter(r => r.category === "Operating Expenses").map(row => (
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
@@ -804,11 +780,11 @@ export default function ProfitLossPage() {
 
                 {/* Other Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "#8B5CF6" }}>Other Expenses</td>
+                  <td className="td-account" style={{ color: "#8B5CF6" }}><FoldButton open={fold.isOpen("other")} onToggle={() => fold.toggle("other")} label="Other Expenses" />Other Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
-                {compareRows.filter(r => r.category === "Other" && r.type === "Expense").map(row => (
+                {fold.isOpen("other") && compareRows.filter(r => r.category === "Other" && r.type === "Expense").map(row => (
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
