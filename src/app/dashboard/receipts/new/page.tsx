@@ -112,7 +112,7 @@ export default function NewReceiptPage() {
     try {
       const { data } = await supabase
         .from("customers")
-        .select("id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate")
+        .select("id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate, archived_at")
         .eq("company_id", companyId)
         .is("deleted_at", null)
         .order("name")
@@ -386,7 +386,7 @@ export default function NewReceiptPage() {
   }, [])
 
   // ── Customer selection ──
-  const filteredCustomers = customers.filter(c =>
+  const filteredCustomers = customers.filter(c => !c.archived_at || Math.abs(Number(c.balance) || 0) > 0.005).filter(c =>
     c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
     c.code.toLowerCase().includes(customerSearch.toLowerCase()) ||
     (c.phone || "").includes(customerSearch)

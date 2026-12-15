@@ -81,7 +81,7 @@ function SalesOrderFormContent() {
     if (!companyId) return
     supabase.from("companies").select("business_type").eq("id", companyId).single()
       .then(({ data }) => setBusinessType((data as any)?.business_type || ""))
-    supabase.from("customers").select("id, code, name, phone, currency_code")
+    supabase.from("customers").select("id, code, name, phone, currency_code, archived_at")
       .eq("company_id", companyId).is("deleted_at", null).order("name")
       .then(r => r.data && setCustomers(r.data))
     supabase.from("products").select("id, code, name, alt_name, sale_price, qty_on_hand, default_tax_code_id")
@@ -202,7 +202,7 @@ function SalesOrderFormContent() {
   }
 
   const pickedCustomer = customers.find(c => c.id === customerId)
-  const custMatches = customers.filter(c => !customerSearch.trim() || searchMatches(customerSearch, c.code, c.name, c.phone)).slice(0, 40)
+  const custMatches = customers.filter(c => !c.archived_at).filter(c => !customerSearch.trim() || searchMatches(customerSearch, c.code, c.name, c.phone)).slice(0, 40)
 
   // ---- attachments ----
   const addFiles = async (files: FileList | null) => {

@@ -100,7 +100,7 @@ export default function NewPaymentPage() {
     try {
       const { data } = await supabase
         .from("suppliers")
-        .select("id, code, name, phone, balance, opening_balance, currency_code, opening_fc, opening_rate")
+        .select("id, code, name, phone, balance, opening_balance, currency_code, opening_fc, opening_rate, archived_at, deleted_at")
         .eq("company_id", companyId)
         .order("name")
       if (data) {
@@ -304,7 +304,7 @@ export default function NewPaymentPage() {
     return () => document.removeEventListener("mousedown", handler)
   }, [])
 
-  const filteredSuppliers = suppliers.filter(s =>
+  const filteredSuppliers = suppliers.filter(s => !s.deleted_at && (!s.archived_at || Math.abs(Number(s.balance) || 0) > 0.005)).filter(s =>
     s.name.toLowerCase().includes(supplierSearch.toLowerCase()) ||
     s.code.toLowerCase().includes(supplierSearch.toLowerCase()) ||
     (s.phone || "").includes(supplierSearch)

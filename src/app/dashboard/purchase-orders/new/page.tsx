@@ -93,7 +93,7 @@ export default function NewPurchaseOrderPage() {
     const targetId = cid || companyId
     if (!targetId || !hasFeature("purchase_orders")) return
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance")
+      .select("id,code,name,phone,balance,archived_at")
       .eq("company_id", targetId)
       .is("deleted_at", null)
       .order("name")
@@ -118,7 +118,7 @@ export default function NewPurchaseOrderPage() {
   }
 
   // Supplier search/filter
-  const filteredSuppliers = suppliers.filter(s =>
+  const filteredSuppliers = suppliers.filter(s => !s.archived_at).filter(s =>
     s.name.toLowerCase().includes(supplierSearch.toLowerCase()) ||
     s.code.toLowerCase().includes(supplierSearch.toLowerCase())
   )
