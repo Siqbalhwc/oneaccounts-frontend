@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
       const expenses = days.map(d => round2(expenseByDay[d] || 0))
       const netProfit = grossProfit.map((v, i) => round2(v - discounts[i] - expenses[i]))
       if (totalDiscount !== 0) {
-        rows.push({ label: 'Less: Cash Sale Discounts', values: discounts, total: sum(discounts) })
+        rows.push({ label: 'Less: Discounts Allowed', values: discounts, total: sum(discounts) })
       }
       rows.push({ label: 'Less: Administrative & Selling Expenses', values: expenses, total: sum(expenses) })
       rows.push({ label: 'Net Profit', values: netProfit, total: sum(netProfit), bold: true })

@@ -95,7 +95,7 @@ export default function PLAnalysisPage() {
       data.rows.forEach((r: any) => lines.push({ c: [r.name, r.income, r.cogs, r.grossProfit] }))
       lines.push({ c: ["Gross Total", data.totals.income, data.totals.cogs, data.totals.grossProfit] })
       if (!data.filtered) {
-        if (Number(data.unallocatedDiscounts || 0) !== 0) lines.push({ c: ["Less: Cash Sale Discounts", "", "", data.unallocatedDiscounts] })
+        if (Number(data.unallocatedDiscounts || 0) !== 0) lines.push({ c: ["Less: Discounts Allowed", "", "", data.unallocatedDiscounts] })
         lines.push({ c: ["Less: Administrative & Selling Expenses (Unallocated)", "", "", data.unallocatedExpenses] })
         lines.push({ c: ["Net Profit", "", "", data.totals.netProfit] })
       }
@@ -238,7 +238,7 @@ function GroupTable({ data, groupBy }: { data: any; groupBy: string }) {
           <>
             {Number(data.unallocatedDiscounts || 0) !== 0 && (
               <tr>
-                <td style={tdLabel}>Less: Cash Sale Discounts</td>
+                <td style={tdLabel}>Less: Discounts Allowed</td>
                 <td style={tdVal}></td><td style={tdVal}></td>
                 <td style={tdVal}>{fmt(data.unallocatedDiscounts)}</td>
               </tr>
