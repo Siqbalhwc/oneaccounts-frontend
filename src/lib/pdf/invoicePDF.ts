@@ -54,6 +54,9 @@ export interface InvoiceItem {
   alt_name?:     string | null
   tax_rate?:     number
   tax_amount?:   number
+  discount_amount?: number   // line discount (amount); printed in a Disc. column only when any line has one
+  discount_pct?:    number   // line discount entered as a percentage (shown under the amount)
+  net_amount?:      number   // line value after discount and before tax; falls back to total
 }
 
 export interface InvoicePDFData {
@@ -91,6 +94,7 @@ export interface InvoicePDFData {
   subtotal:   number
   total:      number
   totalTax?:  number
+  totalDiscount?: number   // sum of line discounts; when > 0 the summary shows Gross, Discount and Net
   paid:       number
   balanceDue: number
 
@@ -126,7 +130,8 @@ function taxText(ntn?: string | null, strn?: string | null): string {
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const cur = data.currency || "PKR"
   const pkr = (n: number) => cur + " " + fmtMoney(n)
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+
   enableUnicodeText(doc)
 
   const PW = 210
@@ -138,8 +143,9 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   // ── LOGO & COMPANY INFO ─────────────────────────────────────────
   const LOGO_SIZE = 18
   const LOGO_X = ML
-  // When our logo is hidden, everything in the header moves down 30 mm so the company letterhead has room.
-  const LOGO_Y = data.hideLogo ? 6 + 30 : 6
+  // When our logo is hidden, everything in the header moves down 38 mm so the company letterhead has room
+  // and the NTN / STRN line does not sit tight against it.
+  const LOGO_Y = data.hideLogo ? 6 + 38 : 6
   let logoData: string | null = null
   if (data.logoUrl && !data.hideLogo) logoData = await loadImage(data.logoUrl)
   if (logoData) doc.addImage(logoData, "PNG", LOGO_X, LOGO_Y, LOGO_SIZE, LOGO_SIZE)
@@ -309,70 +315,53 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const ROW_H = 9
   const HEADER_ROW_H = ROW_H
 
-  const hasTax = data.totalTax && data.totalTax > 0
+  const hasTax = !!(data.totalTax && data.totalTax > 0)
+  const hasDisc = data.items.some(i => Number(i.discount_amount || 0) > 0)
   // Optional "Alt Name / SKU" column: only when at least one line has a value.
   const hasAlt = data.items.some(i => !!(i.alt_name && String(i.alt_name).trim()))
 
-  // Column widths – new proportions with Tax and Amount equal
+  // Column widths: Img | # | Description | [Alt] | Qty | Rate | [Disc.] | [Tax %] | Net Amount
   const COL_IMG_W  = 18
   const COL_NUM_W  = 8
-  const COL_AMT_W  = 36            // wider, shared by Tax and Amount
-  // With the optional Alt Name / SKU column, the number columns are made slightly narrower to make room
-  // (COL_AMT_W itself is untouched because the totals block below uses it).
+  const COL_AMT_W  = 36            // width of the totals block below (kept)
   const COL_ALT_W   = hasAlt ? 28 : 0
-  const COL_AMTC_W  = hasAlt ? 30 : COL_AMT_W   // Amount column width inside the table
-  const COL_TAX_W   = hasTax ? (hasAlt ? 24 : COL_AMT_W) : 0
-  const COL_PRICE_W = hasTax ? (hasAlt ? 22 : 26) : (hasAlt ? 26 : 32)
+  const COL_AMTC_W  = hasAlt ? 30 : COL_AMT_W   // Net Amount column width inside the table
+  const COL_PRICE_W = hasAlt ? 22 : 26
+  const COL_DISC_W  = hasDisc ? (hasAlt ? 18 : 22) : 0
+  const COL_TAX_W   = hasTax ? 16 : 0
   const COL_QTY_W   = hasAlt ? 14 : 16
-  const COL_DESC_W  = CW - COL_IMG_W - COL_NUM_W - COL_ALT_W - COL_QTY_W - COL_PRICE_W - COL_TAX_W - COL_AMTC_W
+  const COL_DESC_W  = CW - COL_IMG_W - COL_NUM_W - COL_ALT_W - COL_QTY_W - COL_PRICE_W - COL_DISC_W - COL_TAX_W - COL_AMTC_W
+
+  // Column layout in one list so separators and header text always line up
+  const cols: { key: string; w: number; label: string; align: "center" | "left" }[] = [
+    { key: "img",   w: COL_IMG_W,   label: "Img",         align: "center" },
+    { key: "num",   w: COL_NUM_W,   label: "#",           align: "center" },
+    { key: "desc",  w: COL_DESC_W,  label: "Description", align: "left"   },
+  ]
+  if (hasAlt)  cols.push({ key: "alt",  w: COL_ALT_W,  label: "Alt Name / SKU", align: "center" })
+  cols.push({ key: "qty",  w: COL_QTY_W,   label: "Qty",              align: "center" })
+  cols.push({ key: "rate", w: COL_PRICE_W, label: `Rate (${cur})`,    align: "center" })
+  if (hasDisc) cols.push({ key: "disc", w: COL_DISC_W, label: "Disc.", align: "center" })
+  if (hasTax)  cols.push({ key: "tax",  w: COL_TAX_W,  label: "Tax %", align: "center" })
+  cols.push({ key: "net",  w: COL_AMTC_W,  label: `Net Amount (${cur})`, align: "center" })
 
   // Navy background
   filledRect(doc, ML, tableY, CW, HEADER_ROW_H, NAVY)
 
-  // White vertical separators
+  // White vertical separators + header text
   doc.setDrawColor(...WHITE).setLineWidth(0.2)
-  let sepX = ML + COL_IMG_W
-  doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  sepX += COL_NUM_W
-  doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  sepX += COL_DESC_W
-  doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  if (hasAlt) {
-    sepX += COL_ALT_W
-    doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  }
-  sepX += COL_QTY_W
-  doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  sepX += COL_PRICE_W
-  doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  if (hasTax) {
-    sepX += COL_TAX_W
-    doc.line(sepX, tableY, sepX, tableY + HEADER_ROW_H)
-  }
-
-  // Header text
   const headerTextY = tableY + HEADER_ROW_H / 2 + 1.5
-  doc.setFont("helvetica", "bold").setFontSize(7.5).setTextColor(...WHITE)
-
-  const imgCenterX   = ML + COL_IMG_W / 2
-  const numCenterX   = ML + COL_IMG_W + COL_NUM_W / 2
-  const descLeftX    = ML + COL_IMG_W + COL_NUM_W + 2
-  const altCenterX   = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W / 2
-  const qtyCenterX   = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W / 2
-  const priceCenterX = ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W / 2
-  const taxCenterX   = hasTax ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W / 2 : 0
-  const amtCenterX   = hasTax
-    ? ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_TAX_W + COL_AMTC_W / 2
-    : ML + COL_IMG_W + COL_NUM_W + COL_DESC_W + COL_ALT_W + COL_QTY_W + COL_PRICE_W + COL_AMTC_W / 2
-
-  doc.text("Img",        imgCenterX, headerTextY, { align: "center" })
-  doc.text("#",          numCenterX, headerTextY, { align: "center" })
-  doc.text("Description", descLeftX,  headerTextY, { align: "left" })
-  if (hasAlt) doc.text("Alt Name / SKU", altCenterX, headerTextY, { align: "center" })
-  doc.text("Qty",        qtyCenterX, headerTextY, { align: "center" })
-  doc.text(`Price (${cur})`, priceCenterX, headerTextY, { align: "center" })
-  if (hasTax) doc.text(`Tax (${cur})`, taxCenterX, headerTextY, { align: "center" })
-  doc.text(`Amount (${cur})`, amtCenterX, headerTextY, { align: "center" })
+  let cx = ML
+  cols.forEach((c, idx) => {
+    if (idx < cols.length - 1) {
+      doc.setDrawColor(...WHITE).setLineWidth(0.2)
+      doc.line(cx + c.w, tableY, cx + c.w, tableY + HEADER_ROW_H)
+    }
+    doc.setFont("helvetica", "bold").setFontSize(c.key === "net" || c.key === "rate" ? 7 : 7.5).setTextColor(...WHITE)
+    if (c.align === "left") doc.text(c.label, cx + 2, headerTextY, { align: "left" })
+    else doc.text(c.label, cx + c.w / 2, headerTextY, { align: "center" })
+    cx += c.w
+  })
 
   // ── TABLE BODY ───────────────────────────────────────────────────
   const bodyStartY = tableY + HEADER_ROW_H
@@ -415,10 +404,15 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
       fmtQty(item.qty),
       fmtRate(item.unit_price),
     ]
-    if (hasTax) {
-      row.push(item.tax_amount && item.tax_amount > 0 ? num(item.tax_amount) : "—")
+    if (hasDisc) {
+      const da = Number(item.discount_amount || 0)
+      const dp = Number(item.discount_pct || 0)
+      row.push(da > 0 ? (dp > 0 ? `${num(da)}\n(${dp}%)` : num(da)) : "—")
     }
-    row.push(num(item.total))
+    if (hasTax) {
+      row.push(item.tax_rate && item.tax_rate > 0 ? `${item.tax_rate}%` : "—")
+    }
+    row.push(num(item.net_amount ?? item.total))
     return row
   })
 
@@ -432,7 +426,8 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   if (hasAlt) columnStyles[ci++] = { cellWidth: COL_ALT_W, halign: "left", fontSize: 7.5 }
   columnStyles[ci++] = { cellWidth: COL_QTY_W, halign: "center" }
   columnStyles[ci++] = { cellWidth: COL_PRICE_W, halign: "right" }
-  if (hasTax) columnStyles[ci++] = { cellWidth: COL_TAX_W, halign: "right" }
+  if (hasDisc) columnStyles[ci++] = { cellWidth: COL_DISC_W, halign: "right" }
+  if (hasTax) columnStyles[ci++] = { cellWidth: COL_TAX_W, halign: "center" }
   columnStyles[ci++] = { cellWidth: COL_AMTC_W, halign: "right", fontStyle: "bold" }
 
   autoTable(doc, {
@@ -479,16 +474,31 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
 
   let SY = afterTable + 6
 
-  // Subtotal
+  // Gross / Discount (only when the invoice has a discount), then Net Amount
+  const totDisc = Number(data.totalDiscount || 0)
+  if (totDisc > 0) {
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.setTextColor(...MUTED)
+    doc.text("Gross Amount", labelX, SY)
+    doc.setTextColor(...DARK)
+    doc.text(num(data.subtotal + totDisc), amtRightX, SY, { align: "right" })
+    SY += 5.5
+    doc.setTextColor(...MUTED)
+    doc.text("Discount", labelX, SY)
+    doc.setTextColor(...DARK)
+    doc.text("- " + num(totDisc), amtRightX, SY, { align: "right" })
+    SY += 5.5
+  }
   doc.setFont("helvetica", "normal")
   doc.setFontSize(9)
   doc.setTextColor(...MUTED)
-  doc.text("Subtotal", labelX, SY)
+  doc.text("Net Amount", labelX, SY)
   doc.setTextColor(...DARK)
   doc.text(num(data.subtotal), amtRightX, SY, { align: "right" })
   SY += 5.5
 
-  // Tax label with rate if available
+  // Sales Tax label with the rate when every taxed line has the same rate
   let effectiveRate: number | null = null
   if (hasTax && data.items.length > 0) {
     const rates = new Set<number>()
@@ -501,10 +511,10 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     }
   }
   const taxLabel = hasTax
-    ? (effectiveRate ? `Tax (${effectiveRate}%)` : "Tax")
-    : "Tax (0%)"
+    ? (effectiveRate ? `Sales Tax (${effectiveRate}%)` : "Sales Tax")
+    : "Sales Tax (0%)"
 
-  doc.setFont("helvetica", "bold")
+  doc.setFont("helvetica", "normal")
   doc.setTextColor(...MUTED)
   doc.text(taxLabel, labelX, SY)
   doc.setTextColor(...DARK)
@@ -513,12 +523,12 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
 
   // Total box
   const TOTAL_H = ROW_H
-  const boxX = amtLeftX - 2
-  filledRect(doc, boxX, SY - 3, amtRightX - boxX + 2, TOTAL_H, NAVY)
+  const boxX = labelX - 3   // starts left of the label so "Total Invoice" sits inside the navy box
+  filledRect(doc, boxX, SY - 3, amtRightX - boxX, TOTAL_H, NAVY)
   doc.setFont("helvetica", "bold")
   doc.setFontSize(9)
   doc.setTextColor(...WHITE)
-  doc.text("Total", labelX, SY + TOTAL_H / 2 - 0.5)
+  doc.text("Total Invoice", labelX, SY + TOTAL_H / 2 - 0.5)
   doc.text(pkr(data.total), amtRightX, SY + TOTAL_H / 2 - 0.5, { align: "right" })
   SY += TOTAL_H + 2
 
