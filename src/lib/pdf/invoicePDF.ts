@@ -316,6 +316,12 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const HEADER_ROW_H = ROW_H
 
   const hasTax = !!(data.totalTax && data.totalTax > 0)
+  // Net of tax per line = qty x rate less any line discount. Worked out here (not read from item.total)
+  // because an edited invoice stores item.total WITH tax while a new one stores it without.
+  const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
+  const netOf = (i: InvoiceItem) =>
+    i.net_amount != null ? Number(i.net_amount) : Math.max(0, r2(Number(i.qty || 0) * Number(i.unit_price || 0)) - Number(i.discount_amount || 0))
+  const netSum = r2(data.items.reduce((sum, i) => sum + netOf(i), 0))
   const hasDisc = data.items.some(i => Number(i.discount_amount || 0) > 0)
   // Optional "Alt Name / SKU" column: only when at least one line has a value.
   const hasAlt = data.items.some(i => !!(i.alt_name && String(i.alt_name).trim()))
@@ -397,7 +403,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     }
 
     const row = [
-      i,               // image index (will be drawn manually)
+      "",              // image cell (the picture is drawn manually below)
       i + 1,
       desc,
       ...(hasAlt ? [String(item.alt_name ?? "").trim()] : []),
@@ -412,7 +418,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     if (hasTax) {
       row.push(item.tax_rate && item.tax_rate > 0 ? `${item.tax_rate}%` : "—")
     }
-    row.push(num(item.net_amount ?? item.total))
+    row.push(num(netOf(item)))
     return row
   })
 
@@ -482,7 +488,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     doc.setTextColor(...MUTED)
     doc.text("Gross Amount", labelX, SY)
     doc.setTextColor(...DARK)
-    doc.text(num(data.subtotal + totDisc), amtRightX, SY, { align: "right" })
+    doc.text(num(netSum + totDisc), amtRightX, SY, { align: "right" })
     SY += 5.5
     doc.setTextColor(...MUTED)
     doc.text("Discount", labelX, SY)
@@ -495,7 +501,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.setTextColor(...MUTED)
   doc.text("Net Amount", labelX, SY)
   doc.setTextColor(...DARK)
-  doc.text(num(data.subtotal), amtRightX, SY, { align: "right" })
+  doc.text(num(netSum), amtRightX, SY, { align: "right" })
   SY += 5.5
 
   // Sales Tax label with the rate when every taxed line has the same rate
