@@ -600,6 +600,7 @@ function NewInvoicePageContent() {
       if (p.reference) setReference(p.reference)
       if (p.notes) setNotes(p.notes)
       if (p.wht) { setWhtCodeId(p.wht.codeId); setWhtRate(p.wht.rate); setWhtManual(false) }
+      if (p.discountAccountId) setDiscAcc(String(p.discountAccountId))
     },
   })
 

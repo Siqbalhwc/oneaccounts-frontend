@@ -85,8 +85,8 @@ export const SO_CSS = `
   .so-dd-item:last-child { border-bottom: none; }
   .so-dd-item:hover { background: var(--card-hover); }
   .so-line { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--card-alt); }
-  .so-line-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) 90px 120px 130px 120px 34px; gap: 8px; align-items: end; }
-  .so-line-grid.notax { grid-template-columns: minmax(0, 2.4fr) 90px 120px 120px 34px; }
+  .so-line-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) 90px 120px 150px 130px 120px 34px; gap: 8px; align-items: end; }
+  .so-line-grid.notax { grid-template-columns: minmax(0, 2.4fr) 90px 120px 150px 120px 34px; }
   .so-steps { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .so-step { font-size: 11px; font-weight: 700; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-muted); background: transparent; }
   .so-step.on { background: var(--primary-bg); color: var(--primary); border-color: var(--primary); }

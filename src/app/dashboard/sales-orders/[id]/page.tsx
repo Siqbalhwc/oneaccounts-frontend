@@ -259,7 +259,7 @@ export default function SalesOrderDetailPage() {
                 <table className="so-table">
                   <thead><tr>
                     <th>Item</th><th style={{ textAlign: "right" }}>Ordered</th><th style={{ textAlign: "right" }}>Invoiced</th>
-                    <th style={{ textAlign: "right" }}>Pending</th><th style={{ textAlign: "right" }}>Rate</th>
+                    <th style={{ textAlign: "right" }}>Pending</th><th style={{ textAlign: "right" }}>Rate</th>{items.some(x => Number(x.discount_amount || 0) > 0) && <th style={{ textAlign: "right" }}>Discount</th>}
                     <th style={{ textAlign: "right" }}>Amount</th><th style={{ textAlign: "right" }}>Available</th>
                   </tr></thead>
                   <tbody>
@@ -272,6 +272,7 @@ export default function SalesOrderDetailPage() {
                           <td className="r">{fmtQty(i.invoiced_qty)}</td>
                           <td className="r" style={{ fontWeight: 700 }}>{fmtQty(i.pending_qty)}</td>
                           <td className="r">{fmtMoney(i.unit_price)}</td>
+                          {items.some(x => Number(x.discount_amount || 0) > 0) && <td className="r" style={{ color: "var(--text-muted)" }}>{Number(i.discount_amount || 0) > 0 ? `${fmtMoney(i.discount_amount)}${i.discount_type === "percent" ? ` (${Number(i.discount_value)}%)` : ""}` : "-"}</td>}
                           <td className="r">{fmtMoney(i.total)}</td>
                           <td className="r" style={short ? { color: "var(--danger)", fontWeight: 700 } : undefined}>
                             {i.product_id ? fmtQty(i.available) : "-"}
@@ -306,6 +307,7 @@ export default function SalesOrderDetailPage() {
             <div className="so-card">
               <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
               <div className="so-row"><span className="so-muted">Subtotal</span><span className="so-num">{fmtMoney(o.subtotal)}</span></div>
+              {Number(o.total_discount) > 0 && <div className="so-row"><span className="so-muted">Discount</span><span className="so-num">- {fmtMoney(o.total_discount)}</span></div>}
               {Number(o.total_tax) > 0 && <div className="so-row"><span className="so-muted">Tax</span><span className="so-num">{fmtMoney(o.total_tax)}</span></div>}
               <div className="so-row total"><span>Total</span><span className="so-num">{fmtMoney(o.total)}</span></div>
               {whtEst > 0 && (

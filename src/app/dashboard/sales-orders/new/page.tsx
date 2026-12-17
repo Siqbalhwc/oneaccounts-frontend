@@ -22,9 +22,11 @@ type Line = {
   qty: string
   unit_price: string
   tax_code_id: string
+  discount_type: string      // "amount" or "percent"
+  discount_value: string
 }
 const newKey = () => Math.random().toString(36).slice(2)
-const newLine = (): Line => ({ key: newKey(), product_id: null, description: "", qty: "1", unit_price: "", tax_code_id: "" })
+const newLine = (): Line => ({ key: newKey(), product_id: null, description: "", qty: "1", unit_price: "", tax_code_id: "", discount_type: "amount", discount_value: "" })
 const today = () => new Date().toISOString().split("T")[0]
 
 function SalesOrderFormContent() {
@@ -58,6 +60,14 @@ function SalesOrderFormContent() {
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
   const [lines, setLines] = useState<Line[]>([newLine()])
+  // Discount Allowed: account the discounts will be posted to when the order is invoiced ("" = default Discount Allowed)
+  const [discAcc, setDiscAcc] = useState<string>("")
+  const [discAccounts, setDiscAccounts] = useState<any[]>([])
+  useEffect(() => {
+    if (!companyId) return
+    supabase.from("accounts").select("id, code, name").eq("company_id", companyId).eq("type", "Expense").order("code")
+      .then(({ data }) => setDiscAccounts(data || []))
+  }, [companyId, supabase])
   const [openPicker, setOpenPicker] = useState<string | null>(null)
 
   const [whtCodeId, setWhtCodeId] = useState("")
@@ -108,6 +118,7 @@ function SalesOrderFormContent() {
       setCustomerSearch(((data as any).customer?.name) || "")
       setOrderDate(o.order_date); setDeliveryDate(o.delivery_date || "")
       setReference(o.reference || ""); setNotes(o.notes || "")
+      setDiscAcc(o.discount_account_id ? String(o.discount_account_id) : "")
       if (o.wht_tax_code_id) {
         setWhtCodeId(String(o.wht_tax_code_id)); setWhtRate(Number(o.wht_rate || 0))
         setWhtAmount(Number(o.wht_amount || 0)); setWhtManual(true)
@@ -115,6 +126,8 @@ function SalesOrderFormContent() {
       const its = ((data as any).items || []).map((i: any) => ({
         key: newKey(), product_id: i.product_id, description: i.description || i.product_name || "",
         qty: String(i.qty), unit_price: String(i.unit_price), tax_code_id: i.tax_code_id ? String(i.tax_code_id) : "",
+        discount_type: i.discount_type === "percent" ? "percent" : "amount",
+        discount_value: Number(i.discount_value || 0) > 0 ? String(i.discount_value) : "",
       }))
       setLines(its.length ? its : [newLine()])
       setLoadingOrder(false)
@@ -157,10 +170,16 @@ function SalesOrderFormContent() {
   const taxRateOf = (id: string) => Number((taxCodes.find((t: any) => String(t.id) === id) || {}).rate || 0)
   const calc = lines.map(l => {
     const amt = round2(Number(l.qty || 0) * Number(l.unit_price || 0))
-    const tax = taxEnabled && l.tax_code_id ? round2(amt * taxRateOf(l.tax_code_id) / 100) : 0
-    return { amt, tax, total: round2(amt + tax) }
+    // discount first; tax is worked out on the amount AFTER the discount
+    const dv = Math.max(Number(l.discount_value) || 0, 0)
+    const disc = l.discount_type === "percent" ? round2(amt * Math.min(dv, 100) / 100) : round2(Math.min(dv, amt))
+    const net = round2(amt - disc)
+    const tax = taxEnabled && l.tax_code_id ? round2(net * taxRateOf(l.tax_code_id) / 100) : 0
+    return { amt, disc, net, tax, total: round2(net + tax) }
   })
-  const subtotal = round2(calc.reduce((s, c) => s + c.amt, 0))
+  const grossTotal = round2(calc.reduce((s, c) => s + c.amt, 0))
+  const discTotal = round2(calc.reduce((s, c) => s + c.disc, 0))
+  const subtotal = round2(grossTotal - discTotal)             // after discount, before tax
   const taxTotal = round2(calc.reduce((s, c) => s + c.tax, 0))
   const grandTotal = round2(subtotal + taxTotal)
 
@@ -237,16 +256,20 @@ function SalesOrderFormContent() {
     if (lines.some(l => !l.product_id && !l.description.trim())) { setError("Choose a product or type a description on every line."); return }
     if (lines.some(l => !(Number(l.qty) > 0))) { setError("Enter a quantity greater than zero on every line."); return }
     if (lines.some(l => l.unit_price === "" || Number(l.unit_price) < 0)) { setError("Enter the rate on every line."); return }
+    if (lines.some((l, n) => Number(l.discount_value) > 0 && (l.discount_type === "percent" ? Number(l.discount_value) > 100 : Number(l.discount_value) > calc[n].amt + 0.005))) {
+      setError("A discount cannot be more than the line amount."); return
+    }
     if (whtCodeId && round2(whtAmount || 0) > grandTotal) { setError("Withholding tax cannot be more than the order total."); return }
 
     postingRef.current = true; setSaving(true)
     try {
       const { data: u } = await supabase.auth.getUser()
       const email = u.user?.email || "system"
-      const items = lines.map(l => ({
+      const items = lines.map((l, n) => ({
         product_id: l.product_id, description: l.description,
         qty: Number(l.qty), unit_price: Number(l.unit_price),
         tax_code_id: taxEnabled && l.tax_code_id ? l.tax_code_id : null,
+        ...(calc[n].disc > 0 ? { discount_type: l.discount_type, discount_value: Number(l.discount_value) || 0, discount_account_id: discAcc ? Number(discAcc) : null } : {}),
       }))
       const wht = {
         p_wht_tax_code_id: taxEnabled && whtCodeId ? whtCodeId : null,
@@ -413,6 +436,18 @@ function SalesOrderFormContent() {
                         <label className="so-label">Rate</label>
                         <input className="so-input so-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(l.key, { unit_price: e.target.value })} />
                       </div>
+                      <div>
+                        <label className="so-label">Discount</label>
+                        <div style={{ display: "flex", gap: 4 }}>
+                          <select className="so-select" style={{ width: 54, flex: "none", padding: "0 4px" }} value={l.discount_type} onChange={e => setLine(l.key, { discount_type: e.target.value })}>
+                            <option value="amount">Rs</option>
+                            <option value="percent">%</option>
+                          </select>
+                          <input className="so-input so-num" inputMode="decimal" placeholder="0" style={{ minWidth: 0 }} value={l.discount_value}
+                            title={calc[idx].disc > 0 ? `Discount ${fmtMoney(calc[idx].disc)}` : "Discount on this line"}
+                            onChange={e => setLine(l.key, { discount_value: e.target.value.replace(/[^0-9.]/g, "") })} />
+                        </div>
+                      </div>
                       {taxEnabled && (
                         <div>
                           <label className="so-label">Tax</label>
@@ -448,9 +483,19 @@ function SalesOrderFormContent() {
           <div className="so-side">
             <div className="so-card">
               <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
-              <div className="so-row"><span className="so-muted">Subtotal</span><span className="so-num">{fmtMoney(subtotal)}</span></div>
+              <div className="so-row"><span className="so-muted">Subtotal</span><span className="so-num">{fmtMoney(grossTotal)}</span></div>
+              {discTotal > 0 && <div className="so-row"><span className="so-muted">Discount</span><span className="so-num">- {fmtMoney(discTotal)}</span></div>}
               {taxEnabled && <div className="so-row"><span className="so-muted">Tax</span><span className="so-num">{fmtMoney(taxTotal)}</span></div>}
               <div className="so-row total"><span>Total</span><span className="so-num">{fmtMoney(grandTotal)}</span></div>
+              {discTotal > 0 && (
+                <div style={{ marginTop: 10 }}>
+                  <label className="so-label">Discount account</label>
+                  <select className="so-select" value={discAcc} onChange={e => setDiscAcc(e.target.value)}>
+                    <option value="">{(() => { const d = discAccounts.find((a: any) => a.code === "5108"); return d ? `Default - ${d.code} ${d.name}` : "Default - Discount Allowed (created automatically)" })()}</option>
+                    {discAccounts.map((a: any) => <option key={a.id} value={String(a.id)}>{a.code} - {a.name}</option>)}
+                  </select>
+                </div>
+              )}
               {whtEst > 0 && (
                 <>
                   <div className="so-row"><span className="so-muted">WHT (estimate)</span><span className="so-num">- {fmtMoney(whtEst)}</span></div>

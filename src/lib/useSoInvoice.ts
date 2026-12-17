@@ -21,6 +21,7 @@ interface Prefill {
   reference: string
   notes: string
   wht: { codeId: string; rate: number } | null
+  discountAccountId: number | null
 }
 
 interface Args {
@@ -64,6 +65,13 @@ export function useSoInvoice({ soParam, editId, companyId, customers, supabase, 
           const rate = Number(i.tax_rate || 0)
           pending[i.id] = qty
           names[i.id] = i.product_name || i.description || "item"
+          // Discount of the order line: a percentage stays the same; a fixed amount is carried in proportion to the quantity invoiced
+          const dType = i.discount_type === "percent" || i.discount_type === "amount" ? i.discount_type : null
+          const ordered = Number(i.qty)
+          const gross = round2(qty * price)
+          const dVal = dType === "percent" ? Number(i.discount_value || 0)
+            : dType === "amount" && ordered > 0 ? round2(Number(i.discount_amount || 0) * qty / ordered) : 0
+          const dAmt = dType === "percent" ? round2(gross * Math.min(dVal, 100) / 100) : round2(Math.min(dVal, gross))
           return {
             so_item_id: i.id,
             product_id: i.product_id || null,
@@ -78,7 +86,11 @@ export function useSoInvoice({ soParam, editId, companyId, customers, supabase, 
             location_id: null, activity_id: null, project_id: null, donor_id: null,
             tax_code_id: i.tax_code_id ? String(i.tax_code_id) : null,
             tax_rate: rate,
-            tax_amount: round2(round2(qty * price) * rate / 100),
+            tax_amount: round2(round2(gross - dAmt) * rate / 100),
+            discount_type: dAmt > 0 ? dType : null,
+            discount_value: dAmt > 0 ? dVal : 0,
+            // a fixed amount keeps following the quantity if it is reduced on the invoice
+            disc_per_unit: dAmt > 0 && dType === "amount" && ordered > 0 ? Number(i.discount_amount || 0) / ordered : null,
           }
         })
       if (items.length === 0) { setError("Nothing is left to invoice on this order."); return }
@@ -90,6 +102,7 @@ export function useSoInvoice({ soParam, editId, companyId, customers, supabase, 
         reference: o.reference ? `${o.reference} / ${o.so_no}` : o.so_no,
         notes: o.notes || "",
         wht: o.wht_tax_code_id ? { codeId: String(o.wht_tax_code_id), rate: Number(o.wht_rate || 0) } : null,
+        discountAccountId: o.discount_account_id ? Number(o.discount_account_id) : null,
       })
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
