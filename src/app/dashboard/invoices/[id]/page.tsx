@@ -37,6 +37,9 @@ interface InvoiceItem {
   tax_name_snapshot?: string
   tax_rate?: number
   tax_amount?: number
+  discount_type?: string | null
+  discount_value?: number
+  discount_amount?: number
 }
 
 interface Invoice {
@@ -46,6 +49,8 @@ interface Invoice {
   due_date: string
   total: number
   total_tax: number
+  total_discount?: number
+  discount_account_id?: number | null
   paid: number
   status: string
   reference?: string
@@ -246,8 +251,11 @@ export default function InvoiceDetailPage() {
         description: item.description || "", qty: item.qty || 0, unit_price: item.unit_price || 0,
         total: item.total || 0, image_path: item.product_image || null, alt_name: item.product_alt_name || null,
         product_id: item.product_code || null, product_name: item.product_name || "",
-        tax_rate: item.tax_rate || 0, tax_amount: item.tax_amount || 0
+        tax_rate: item.tax_rate || 0, tax_amount: item.tax_amount || 0,
+        discount_amount: item.discount_amount || 0,
+        discount_pct: item.discount_type === "percent" && (item.discount_amount || 0) > 0 ? (item.discount_value || 0) : 0
       })),
+      totalDiscount: invoice.total_discount || 0,
       currency: (invoice as any).currency_code || "PKR",
       subtotal: subTotal, total: invoice.total, totalTax: invoice.total_tax || 0,
       paid: invoice.paid || 0, balanceDue: invoice.status === "Returned" ? 0 : invoice.total - (invoice.paid || 0)
@@ -277,6 +285,8 @@ export default function InvoiceDetailPage() {
 
   const isReturned = invoice.status === "Returned"
   const balanceDue = isReturned ? 0 : invoice.total - (invoice.paid || 0)
+  const hasDisc = (invoice.items || []).some(i => Number(i.discount_amount || 0) > 0)
+  const nCols = 5 + (taxEnabled ? 2 : 0) + (hasDisc ? 1 : 0)   // columns of the items table
   const isOverdue  = invoice.status !== "Paid" && new Date(invoice.due_date) < new Date()
   const totalDebit  = journalLines.reduce((s, l) => s + l.debit, 0)
   const totalCredit = journalLines.reduce((s, l) => s + l.credit, 0)
@@ -365,6 +375,12 @@ export default function InvoiceDetailPage() {
             <div className="label">Total</div>
             <div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} code={(invoice as any).currency_code || "PKR"} />{fmtMoney(invoice.total)}</div>
           </div>
+          {(invoice.total_discount || 0) > 0 && (
+            <div>
+              <div className="label">Discount</div>
+              <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(invoice.total_discount || 0)}</div>
+            </div>
+          )}
           {taxEnabled && invoice.total_tax > 0 && (
             <div>
               <div className="label">Tax</div>
@@ -407,6 +423,7 @@ export default function InvoiceDetailPage() {
                   <th>Description</th>
                   <th style={{ textAlign: "center" }}>Qty</th>
                   <th style={{ textAlign: "right" }}>Unit Price</th>
+                  {hasDisc && <th style={{ textAlign: "right" }}>Discount</th>}
                   {taxEnabled && <th style={{ textAlign: "right" }}>Tax Rate</th>}
                   <th style={{ textAlign: "right" }}>Total</th>
                   {taxEnabled && <th style={{ textAlign: "right" }}>Tax</th>}
@@ -422,18 +439,27 @@ export default function InvoiceDetailPage() {
                     <td style={{ color: "var(--text-muted)" }}>{item.product_code ? item.description : ""}</td>
                     <td style={{ textAlign: "center" }}>{fmtQty(item.qty)}</td>
                     <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtRate(item.unit_price)}</td>
+                    {hasDisc && <td style={{ textAlign: "right", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{Number(item.discount_amount || 0) > 0 ? `${fmtMoney(item.discount_amount || 0)}${item.discount_type === "percent" ? ` (${item.discount_value}%)` : ""}` : "—"}</td>}
                     {taxEnabled && <td style={{ textAlign: "right", color: "var(--text-muted)" }}>{(item.tax_rate ?? 0) > 0 ? `${item.tax_rate}%` : "—"}</td>}
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(item.total)}</td>
                     {taxEnabled && <td style={{ textAlign: "right", color: (item.tax_amount ?? 0) > 0 ? "#EF4444" : "var(--text-muted)" }}>{(item.tax_amount ?? 0) > 0 ? fmtMoney(item.tax_amount ?? 0) : "—"}</td>}
                   </tr>
                 ))}
               </tbody>
-              {taxEnabled && invoice.total_tax > 0 && (
+              {(hasDisc || (taxEnabled && invoice.total_tax > 0)) && (
                 <tfoot>
-                  <tr style={{ background: "var(--card-hover)", fontWeight: 700 }}>
-                    <td colSpan={taxEnabled ? 6 : 4} style={{ textAlign: "right" }}>Total Tax</td>
-                    <td style={{ textAlign: "right", color: "#EF4444", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(invoice.total_tax)}</td>
-                  </tr>
+                  {hasDisc && (
+                    <tr style={{ background: "var(--card-hover)", fontWeight: 700 }}>
+                      <td colSpan={nCols - 1} style={{ textAlign: "right" }}>Total Discount</td>
+                      <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(invoice.total_discount || 0)}</td>
+                    </tr>
+                  )}
+                  {taxEnabled && invoice.total_tax > 0 && (
+                    <tr style={{ background: "var(--card-hover)", fontWeight: 700 }}>
+                      <td colSpan={nCols - 1} style={{ textAlign: "right" }}>Total Tax</td>
+                      <td style={{ textAlign: "right", color: "#EF4444", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(invoice.total_tax)}</td>
+                    </tr>
+                  )}
                 </tfoot>
               )}
             </table>

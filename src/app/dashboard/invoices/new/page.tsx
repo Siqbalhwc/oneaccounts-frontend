@@ -118,6 +118,15 @@ function NewInvoicePageContent() {
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
   const [tempAttachKey] = useState(() => `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
+  // Discount Allowed: the account the discounts are posted to ("" = the company's default "Discount Allowed" account)
+  const [discAcc, setDiscAcc] = useState<string>("")
+  const [discAccounts, setDiscAccounts] = useState<any[]>([])
+  useEffect(() => {
+    if (!companyId) return
+    supabase.from("accounts").select("id, code, name").eq("company_id", companyId).eq("type", "Expense").order("code")
+      .then(({ data }) => setDiscAccounts(data || []))
+  }, [companyId])
+
   const isNGO = businessType === "ngo"
   // Optional-tags mode: Trading / Service companies with the "analytic_tags" feature
   const tagMode = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
@@ -227,6 +236,7 @@ function NewInvoicePageContent() {
         setReference(bill.reference || "")
         setNotes(bill.notes || "")
         setOrigNo(bill.invoice_no || "")
+        setDiscAcc(bill.discount_account_id ? String(bill.discount_account_id) : "")
         setManualNo(bill.invoice_no || "")
         dc.loadStored(bill)
 
@@ -262,7 +272,8 @@ function NewInvoicePageContent() {
                 original_qty: item.qty,
                 unit_price: dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price,
                 cost_price: item.cost_snapshot ?? item.cost_price ?? 0,
-                total: dc.isStoredForeign(bill) ? item.total_fc : item.total,
+                // the line amount before tax and discount (the stored item total already includes tax, so it is rebuilt from qty x rate)
+                total: round2(Number(item.qty || 0) * Number(dc.isStoredForeign(bill) ? item.unit_price_fc : item.unit_price)),
                 location_id: item.location_id || null,
                 activity_id: item.activity_id || null,
                 project_id: item.project_id || null,
@@ -270,6 +281,8 @@ function NewInvoicePageContent() {
                 tax_code_id: item.tax_code_id ? String(item.tax_code_id) : null,
                 tax_rate: item.tax_rate || 0,
                 tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),
+                discount_type: item.discount_type || null,
+                discount_value: Number(item.discount_value || 0),
               }))
               setItems(loaded)
             }
@@ -420,6 +433,10 @@ function NewInvoicePageContent() {
 
     if (field === "qty" || field === "unit_price" || field === "total") {
       updated[idx] = applyLineEdit(updated[idx], field, value)
+      // a fixed discount on a sales-order line follows the quantity invoiced (e.g. 1,000 on 100 units becomes 600 on 60)
+      if (updated[idx].disc_per_unit != null && updated[idx].discount_type === "amount") {
+        updated[idx].discount_value = round2(Number(updated[idx].disc_per_unit) * Number(updated[idx].qty || 0))
+      }
       if (updated[idx].tax_rate > 0) {
         updated[idx].tax_amount = lineTaxOf(updated[idx].qty, updated[idx].unit_price, updated[idx].tax_rate)
       } else {
@@ -435,6 +452,18 @@ function NewInvoicePageContent() {
       }
     }
 
+    setItems(updated)
+  }
+
+  // Line discount: an amount or a percentage. Tax is always worked out on the amount AFTER the discount (see calcItems).
+  const setLineDiscount = (idx: number, patch: { discount_type?: string | null; discount_value?: any }) => {
+    const updated = [...items]
+    const cur: any = { ...updated[idx], ...patch }
+    if (cur.so_item_id != null) {
+      const q = Number(cur.qty || 0)
+      cur.disc_per_unit = cur.discount_type === "amount" && q > 0 ? Number(cur.discount_value || 0) / q : null
+    }
+    updated[idx] = cur
     setItems(updated)
   }
 
@@ -503,8 +532,30 @@ function NewInvoicePageContent() {
     setShowHistory(true)
   }
 
-  const totalAmount = round2(items.reduce((s, i) => s + round2(i.total || 0), 0))
-  const totalTaxAmount = round2(items.reduce((s, i) => s + round2(i.tax_amount || 0), 0))
+  // One calculation for every line: discount first, then tax on the amount after discount.
+  // (Foreign-currency invoices do not take a discount yet.)
+  const discOn = !dc.isForeign
+  const calcItems = items.map((it: any) => {
+    const gross = round2(Number(it.qty || 0) * Number(it.unit_price || 0))
+    const dType = discOn && (it.discount_type === "percent" || it.discount_type === "amount") ? it.discount_type : null
+    const dVal = Math.max(Number(it.discount_value) || 0, 0)
+    let disc = 0
+    if (dType === "percent") disc = round2(gross * Math.min(dVal, 100) / 100)
+    else if (dType === "amount") disc = round2(Math.min(dVal, gross))
+    const net = round2(gross - disc)
+    const tax = Number(it.tax_rate) > 0 ? round2(net * Number(it.tax_rate) / 100) : 0
+    return { ...it, discount_amount: disc, net_amount: net, tax_amount: tax }
+  })
+  // what is sent to the database for the discount of a line
+  const discFields = (i: any) => ({
+    discount_type: i.discount_amount > 0 ? i.discount_type : null,
+    discount_value: i.discount_amount > 0 ? (Number(i.discount_value) || 0) : 0,
+    discount_account_id: i.discount_amount > 0 && discAcc ? Number(discAcc) : null,
+  })
+  const grossAmount = round2(items.reduce((s, i) => s + round2(i.total || 0), 0))
+  const totalDiscount = round2(calcItems.reduce((s, i) => s + (i.discount_amount || 0), 0))
+  const totalAmount = round2(grossAmount - totalDiscount)          // amount after discount, before tax
+  const totalTaxAmount = round2(calcItems.reduce((s, i) => s + round2(i.tax_amount || 0), 0))
   const grandTotal = round2(totalAmount + totalTaxAmount)
 
   // Withholding tax estimate (customer deducts it when paying)
@@ -629,7 +680,7 @@ function NewInvoicePageContent() {
           automationConfig = settings?.invoice_automation_config || {}
           automationAllowed = true
         }
-        const payloadItems = items.map(i => ({
+        const payloadItems = calcItems.map(i => ({
           product_id: i.product_id || null,
           description: i.description,
           qty: i.qty,
@@ -642,6 +693,7 @@ function NewInvoicePageContent() {
           tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
           tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
           tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
+          ...discFields(i),
         }))
         const { data, error: rpcError } = await supabase.rpc('update_invoice_transaction', {
           p_invoice_id: Number(editId),
@@ -701,7 +753,7 @@ function NewInvoicePageContent() {
         automationConfig = settings?.invoice_automation_config || {}
         automationAllowed = true
       }
-      const payloadItems = items.map(i => ({
+      const payloadItems = calcItems.map(i => ({
         product_id: i.product_id || null,
         description: i.description,
         qty: i.qty,
@@ -715,6 +767,7 @@ function NewInvoicePageContent() {
         tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
         tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
         so_item_id: i.so_item_id || null,
+        ...discFields(i),
       }))
       const { data, error: rpcError } = await supabase.rpc(so.order ? 'create_so_invoice_transaction' : (invOpts.manualNo && manualNo.trim() ? 'create_invoice_with_number' : 'create_invoice_transaction'), {
         p_company_id: companyId,
@@ -830,7 +883,7 @@ function NewInvoicePageContent() {
       paymentTerms: selectedCustomer.payment_terms || null,
       reference: reference || undefined,
       notes: notes || null,
-      items: items.map(i => ({
+      items: calcItems.map(i => ({
         description: i.description || "",
         qty: i.qty || 0,
         unit_price: i.unit_price || 0,
@@ -841,7 +894,11 @@ function NewInvoicePageContent() {
         product_name: i.product_name || "",
         tax_rate: i.tax_rate || 0,
         tax_amount: i.tax_amount || 0,
+        discount_amount: i.discount_amount || 0,
+        discount_pct: i.discount_type === "percent" && i.discount_amount > 0 ? (Number(i.discount_value) || 0) : 0,
+        net_amount: i.net_amount,
       })),
+      totalDiscount: totalDiscount,
       subtotal: totalAmount,
       total: grandTotal,
       status: "Unpaid",
@@ -923,7 +980,7 @@ function NewInvoicePageContent() {
       paymentTerms: selectedCustomer.payment_terms || null,
       reference: reference || undefined,
       notes: notes || null,
-      items: items.map(i => ({
+      items: calcItems.map(i => ({
         description: i.description || "",
         qty: i.qty || 0,
         unit_price: i.unit_price || 0,
@@ -934,7 +991,11 @@ function NewInvoicePageContent() {
         product_name: i.product_name || "",
         tax_rate: i.tax_rate || 0,
         tax_amount: i.tax_amount || 0,
+        discount_amount: i.discount_amount || 0,
+        discount_pct: i.discount_type === "percent" && i.discount_amount > 0 ? (Number(i.discount_value) || 0) : 0,
+        net_amount: i.net_amount,
       })),
+      totalDiscount: totalDiscount,
       subtotal: totalAmount,
       total: grandTotal,
       status: "Unpaid",
@@ -981,8 +1042,8 @@ function NewInvoicePageContent() {
   // (Product, Description, Price, Total, Tax Amt, Cost) while still guaranteeing a
   // usable minimum so the horizontal-scroll wrapper kicks in correctly on small screens.
   const tableCols = taxEnabled
-    ? "60px minmax(180px,1.2fr) minmax(240px,2fr) 80px minmax(110px,0.8fr) 110px minmax(120px,0.9fr) minmax(120px,0.9fr) minmax(110px,0.8fr) 50px"
-    : "60px minmax(180px,1.2fr) minmax(240px,2fr) 80px minmax(110px,1fr) minmax(120px,1fr) minmax(110px,1fr) 50px"
+    ? "60px minmax(180px,1.2fr) minmax(240px,2fr) 80px minmax(110px,0.8fr) minmax(170px,1.1fr) 110px minmax(120px,0.9fr) minmax(120px,0.9fr) minmax(110px,0.8fr) 50px"
+    : "60px minmax(180px,1.2fr) minmax(240px,2fr) 80px minmax(110px,1fr) minmax(170px,1.1fr) minmax(120px,1fr) minmax(110px,1fr) 50px"
 
   return (
     <div className="invoice-page" style={{ padding: "12px 16px", background: "var(--bg)", minHeight: "100%", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
@@ -1045,6 +1106,8 @@ function NewInvoicePageContent() {
         .inv-item-row .inv-cell-tax { justify-content: flex-end; color: var(--text-muted); font-size: 11px; }
         .inv-item-row .inv-cell-cost { justify-content: flex-end; color: var(--text-muted); font-size: 11px; }
         .inv-item-row .delete-btn { background: none; border: none; cursor: pointer; color: var(--danger); display: flex; align-items: center; justify-content: center; padding: 4px; min-height: 34px; }
+        .inv-item-row .disc-wrapper { display: flex; align-items: center; gap: 4px; width: 100%; }
+        .inv-item-row .disc-note { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
         .inv-item-row .tax-wrapper { display: flex; align-items: center; gap: 6px; width: 100%; }
         .inv-item-row .tax-wrapper select { flex: 1; min-width: 60px; }
         .tax-badge { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: var(--info-bg); color: var(--info); border: 1px solid var(--info-border); white-space: nowrap; flex-shrink: 0; }
@@ -1232,6 +1295,19 @@ function NewInvoicePageContent() {
             <div className="desktop-summary">
               <div className="inv-card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{dc.code}</span></div>
+                {totalDiscount > 0 && (
+                  <>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}><span>Amount</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(grossAmount)}</span></div>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}><span>Discount</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(totalDiscount)}</span></div>
+                    <div style={{ margin: "6px 0 10px" }}>
+                      <label style={{ fontSize: 11, color: "var(--text-muted)", display: "block", marginBottom: 3 }}>Discount account</label>
+                      <select className="inv-select" style={{ height: 32, fontSize: 12, width: "100%" }} value={discAcc} onChange={e => setDiscAcc(e.target.value)}>
+                        <option value="">{(() => { const d = discAccounts.find((a: any) => a.code === "5108"); return d ? `Default - ${d.code} ${d.name}` : "Default - Discount Allowed (created automatically)" })()}</option>
+                        {discAccounts.map((a: any) => <option key={a.id} value={String(a.id)}>{a.code} - {a.name}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}><span>Total</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(grandTotal)}</span></div>
                 {taxEnabled && totalTaxAmount > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>Tax</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalTaxAmount)}</span></div>}
                 {whtEst > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}><span>WHT (est.)</span><span style={{ fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(whtEst)}</span></div>}
@@ -1305,13 +1381,14 @@ function NewInvoicePageContent() {
             {items.length > 0 && (
               <div className="inv-card" style={{ padding: "16px 12px" }}>
                 <div className="table-scroll-wrap">
-                  <div style={{ minWidth: taxEnabled ? '1180px' : '950px' }}>
+                  <div style={{ minWidth: taxEnabled ? '1360px' : '1120px' }}>
                     <div className="inv-item-header">
                       <span className="header-center"></span>
                       <span>Product</span>
                       <span>Description</span>
                       <span className="header-center">Qty</span>
                       <span className="header-right">Price</span>
+                      <span className="header-center">Discount</span>
                       {taxEnabled && <span className="header-center">Tax %</span>}
                       <span className="header-right">Total</span>
                       {taxEnabled && <span className="header-right">Tax Amt</span>}
@@ -1355,6 +1432,19 @@ function NewInvoicePageContent() {
                           <LineCalcInput className="inv-input" style={{ height: 32, fontSize: 12, textAlign: "center", borderColor: stockError ? "var(--danger)" : undefined }} value={lineDisplay(item, "qty")} locked={getLock(item) === "qty"} onChange={v => updateItem(idx, "qty", v)} onLock={() => toggleLineLock(idx, "qty")} />
                           <LineCalcInput className="inv-input" style={{ height: 32, fontSize: 12, textAlign: "right" }} value={lineDisplay(item, "unit_price")} locked={getLock(item) === "rate"} onChange={v => updateItem(idx, "unit_price", v)} onLock={() => toggleLineLock(idx, "rate")} />
 
+                          {discOn ? (
+                            <div className="disc-wrapper" title={calcItems[idx] && calcItems[idx].discount_amount > 0 ? `Discount ${fmtMoney(calcItems[idx].discount_amount)} - line after discount ${fmtMoney(calcItems[idx].net_amount)}` : "Discount on this line"}>
+                              <select className="inv-select" style={{ height: 32, fontSize: 11, width: 50, flex: "none", padding: "0 2px" }} value={item.discount_type || "amount"} onChange={e => setLineDiscount(idx, { discount_type: e.target.value })}>
+                                <option value="amount">Rs</option>
+                                <option value="percent">%</option>
+                              </select>
+                              <input className="inv-input" inputMode="decimal" style={{ height: 32, fontSize: 12, textAlign: "right", minWidth: 50, flex: 1 }} value={item.discount_value === 0 || item.discount_value == null ? "" : String(item.discount_value)} placeholder="0" onChange={e => setLineDiscount(idx, { discount_type: item.discount_type || "amount", discount_value: e.target.value.replace(/[^0-9.]/g, "") })} />
+                              {item.discount_type === "percent" && calcItems[idx] && calcItems[idx].discount_amount > 0 && <span className="disc-note">-{fmtMoney(calcItems[idx].discount_amount)}</span>}
+                            </div>
+                          ) : (
+                            <div className="inv-cell inv-cell-tax" title="Discount is not available on foreign-currency invoices yet">—</div>
+                          )}
+
                           {taxEnabled && (
                             <div className="tax-wrapper">
                               <select className="inv-select" style={{ height: 32, fontSize: 11, flex: 1, minWidth: 60 }} value={item.tax_code_id || ""} onChange={e => updateTax(idx, e.target.value || null)}>
@@ -1369,7 +1459,7 @@ function NewInvoicePageContent() {
 
                           {taxEnabled && (
                             <div className="inv-cell inv-cell-tax">
-                              {item.tax_amount > 0 ? fmtMoney(item.tax_amount) : "—"}
+                              {calcItems[idx] && calcItems[idx].tax_amount > 0 ? fmtMoney(calcItems[idx].tax_amount) : "—"}
                             </div>
                           )}
 
@@ -1431,6 +1521,7 @@ function NewInvoicePageContent() {
               <div className="total-label">Total</div>
               <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
+              {totalDiscount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>after discount {fmtMoney(totalDiscount)}</div>}
               {whtEst > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>WHT est. {fmtMoney(whtEst)}</div>}
               {hasStockErrors && <div style={{ fontSize: 10, color: "var(--danger)" }}>⚠️ Stock issues</div>}
             </div>
