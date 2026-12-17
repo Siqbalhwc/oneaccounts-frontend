@@ -81,7 +81,7 @@ function SalesOrderFormContent() {
     if (!companyId) return
     supabase.from("companies").select("business_type").eq("id", companyId).single()
       .then(({ data }) => setBusinessType((data as any)?.business_type || ""))
-    supabase.from("customers").select("id, code, name, phone, currency_code, archived_at")
+    supabase.from("customers").select("id, code, old_customer_id, name, phone, currency_code, archived_at")
       .eq("company_id", companyId).is("deleted_at", null).order("name")
       .then(r => r.data && setCustomers(r.data))
     supabase.from("products").select("id, code, name, alt_name, sale_price, qty_on_hand, default_tax_code_id")
@@ -202,7 +202,7 @@ function SalesOrderFormContent() {
   }
 
   const pickedCustomer = customers.find(c => c.id === customerId)
-  const custMatches = customers.filter(c => !c.archived_at).filter(c => !customerSearch.trim() || searchMatches(customerSearch, c.code, c.name, c.phone)).slice(0, 40)
+  const custMatches = customers.filter(c => !c.archived_at).filter(c => !customerSearch.trim() || searchMatches(customerSearch, c.code, c.old_customer_id, c.name, c.phone)).slice(0, 40)
 
   // ---- attachments ----
   const addFiles = async (files: FileList | null) => {
@@ -345,7 +345,7 @@ function SalesOrderFormContent() {
                 <div style={{ gridColumn: "1 / -1" }} ref={custBoxRef}>
                   <label className="so-label">Customer</label>
                   <div style={{ position: "relative" }}>
-                    <input className="so-input" placeholder="Search customer by name, code or phone" value={customerSearch}
+                    <input className="so-input" placeholder="Search customer by name, code, old ID or phone" value={customerSearch}
                       onFocus={() => setShowCustomers(true)}
                       onChange={e => { setCustomerSearch(e.target.value); setCustomerId(null); setShowCustomers(true) }} />
                     {showCustomers && (
@@ -356,7 +356,7 @@ function SalesOrderFormContent() {
                           return (
                             <div key={c.id} className="so-dd-item" style={foreign ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
                               onClick={() => { if (foreign) return; setCustomerId(c.id); setCustomerSearch(c.name); setShowCustomers(false) }}>
-                              <span><strong>{c.name}</strong> <span className="so-muted">{c.code}</span></span>
+                              <span><strong>{c.name}</strong> <span className="so-muted">{c.code}{c.old_customer_id ? ` · Old ID: ${c.old_customer_id}` : ""}</span></span>
                               <span className="so-muted">{foreign ? `${c.currency_code} - not supported` : c.phone || ""}</span>
                             </div>
                           )
@@ -364,7 +364,7 @@ function SalesOrderFormContent() {
                       </div>
                     )}
                   </div>
-                  {pickedCustomer && <div className="so-muted" style={{ fontSize: 11, marginTop: 4 }}>{pickedCustomer.code}</div>}
+                  {pickedCustomer && <div className="so-muted" style={{ fontSize: 11, marginTop: 4 }}>{pickedCustomer.code}{pickedCustomer.old_customer_id ? ` · Old ID: ${pickedCustomer.old_customer_id}` : ""}</div>}
                 </div>
                 <div>
                   <label className="so-label">Order date</label>

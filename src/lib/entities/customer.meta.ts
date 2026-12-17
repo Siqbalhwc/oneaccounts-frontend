@@ -25,7 +25,7 @@ export const customerMeta: EntityConfig = {
   entity: 'customer',
   displayName: 'Customer',
   apiBase: '/api/customers',
-  searchFields: ['code', 'name', 'phone', 'email'],
+  searchFields: ['code', 'old_customer_id', 'name', 'phone', 'email'],
   quickCreate: {
     enabled: true,
     fields: [

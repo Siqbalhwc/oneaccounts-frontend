@@ -597,6 +597,7 @@ export default function EntityPicker({
           <span style={styles.selectedChip}>
             {value.code ? `${value.code} — ` : ""}
             {value.name}
+            {value.old_customer_id ? <span style={{ color: "var(--text-muted)", fontWeight: 400, fontSize: compact ? 10 : 11 }}>(Old ID: {value.old_customer_id})</span> : null}
           </span>
         ) : (
           <span style={styles.triggerPlaceholder}>
@@ -651,6 +652,9 @@ export default function EntityPicker({
                       {r.code ? `${r.code} — ` : ""}
                       {r.name}
                     </span>
+                    {r.old_customer_id && (
+                      <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>Old ID: {r.old_customer_id}</span>
+                    )}
                     {config.searchResultExtra && config.searchResultExtra(r) && (
                       <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>
                         {config.searchResultExtra(r)}

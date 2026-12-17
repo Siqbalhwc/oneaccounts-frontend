@@ -112,7 +112,7 @@ export default function NewReceiptPage() {
     try {
       const { data } = await supabase
         .from("customers")
-        .select("id, code, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate, archived_at")
+        .select("id, code, old_customer_id, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate, archived_at")
         .eq("company_id", companyId)
         .is("deleted_at", null)
         .order("name")
@@ -167,7 +167,7 @@ export default function NewReceiptPage() {
         if (data.party_id) {
           setCustomerId(data.party_id)
           supabase.from("customers")
-            .select("id,code,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate")
+            .select("id,code,old_customer_id,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate")
             .eq("id", data.party_id)
             .single()
             .then(({ data: cust }) => {
@@ -389,6 +389,7 @@ export default function NewReceiptPage() {
   const filteredCustomers = customers.filter(c => !c.archived_at || Math.abs(Number(c.balance) || 0) > 0.005).filter(c =>
     c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
     c.code.toLowerCase().includes(customerSearch.toLowerCase()) ||
+    (c.old_customer_id || "").toLowerCase().includes(customerSearch.toLowerCase()) ||
     (c.phone || "").includes(customerSearch)
   )
 
@@ -784,7 +785,7 @@ export default function NewReceiptPage() {
                   <div className="cust-wrap" ref={customerRef}>
                     {selectedCustomer ? (
                       <div className="cust-selected-badge" onClick={clearCustomer}>
-                        <span>👤</span><span style={{ flex: 1 }}>{selectedCustomer.code} — {selectedCustomer.name}</span>
+                        <span>👤</span><span style={{ flex: 1 }}>{selectedCustomer.code} — {selectedCustomer.name}{selectedCustomer.old_customer_id ? ` (Old ID: ${selectedCustomer.old_customer_id})` : ""}</span>
                         <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: PKR {fmtMoney(selectedCustomer.balance || 0)}</span>
                         <button style={{ marginLeft: 4, background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); clearCustomer(); }}><X size={14} /></button>
                         <button
@@ -800,7 +801,7 @@ export default function NewReceiptPage() {
                       <>
                         <div className="cust-input-row">
                           <Search size={14} style={{ position: "absolute", left: 10, color: "var(--text-muted)" }} />
-                          <input data-first-field className="inv-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code or phone..." value={customerSearch}
+                          <input data-first-field className="inv-input" style={{ paddingLeft: 32, paddingRight: 32 }} placeholder="Search by name, code, old ID or phone..." value={customerSearch}
                             onChange={e => { setCustomerSearch(e.target.value); setShowCustomerList(true) }}
                             onFocus={() => { if (!isProgrammaticFocus()) setShowCustomerList(true) }} autoComplete="off"
                           />
@@ -813,7 +814,7 @@ export default function NewReceiptPage() {
                             ) : (
                               filteredCustomers.map(c => (
                                 <div key={c.id} className="cust-option" onMouseDown={() => selectCustomer(c)}>
-                                  <div><div className="cust-option-name">{c.name}</div><div className="cust-option-meta">{c.code}{c.phone ? ` · ${c.phone}` : ""}</div></div>
+                                  <div><div className="cust-option-name">{c.name}</div><div className="cust-option-meta">{c.code}{c.old_customer_id ? ` · Old ID: ${c.old_customer_id}` : ""}{c.phone ? ` · ${c.phone}` : ""}</div></div>
                                   <div className="cust-option-bal">{fmtMoney(c.balance || 0)}</div>
                                 </div>
                               ))
