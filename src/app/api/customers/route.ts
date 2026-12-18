@@ -209,7 +209,7 @@ export async function PUT(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id, ntn, strn, old_customer_id } = await request.json()
+  const { id, code, name, phone, email, address, country_code, payment_terms, opening_balance, default_location_id, default_activity_id, default_sales_officer_id, ntn, strn, old_customer_id } = await request.json()
 
   const phoneError = validatePhone(phone)
   if (phoneError) {
@@ -246,6 +246,7 @@ export async function PUT(request: NextRequest) {
       opening_balance: newOpeningBalance,
       ...(default_location_id !== undefined ? { default_location_id } : {}),
       ...(default_activity_id !== undefined ? { default_activity_id } : {}),
+      ...(default_sales_officer_id !== undefined ? { default_sales_officer_id } : {}),
     })
     .eq('id', id)
     .select('*')
@@ -488,3 +489,4 @@ export async function DELETE(request: NextRequest) {
 
   return NextResponse.json({ success: true })
 }
+// stage2-sales-officer

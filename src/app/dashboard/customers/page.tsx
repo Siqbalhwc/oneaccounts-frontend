@@ -34,6 +34,8 @@ const CUST_COLS = [
   { key: "currency", label: "Currency", defaultOn: false },
   { key: "fc_balance", label: "Balance (currency)", defaultOn: false },
   { key: "status", label: "Status", defaultOn: false },
+  { key: "location", label: "Location", defaultOn: false },
+  { key: "sales_officer", label: "Sales Officer", defaultOn: false },
 ]
 const CUST_MONEY = ["balance", "opening_balance", "fc_balance"]
 
@@ -72,7 +74,7 @@ export default function CustomersPage() {
   )
   const router = useRouter()
   const { role, loading: roleLoading } = useRole()
-  const { hasFeature } = usePlan()
+  const { hasFeature, businessType } = usePlan()
   const showImportExport = hasFeature("csv_import_export")
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -94,6 +96,24 @@ export default function CustomersPage() {
   const [suppliersForLink, setSuppliersForLink] = useState<any[]>([])
   // Multi-Currency: balance of each foreign customer in its own currency (empty when none)
   const [fcBal, setFcBal] = useState<Record<number, { ccy: string; bal: number }>>({})
+  // Location (optional tags) and Sales Officer (optional feature): names for columns, filters and export
+  const locOn = hasFeature("analytic_tags") && businessType !== "" && businessType !== "ngo" && businessType !== "construction"
+  const offOn = hasFeature("sales_officers")
+  const [locMap, setLocMap] = useState<Record<number, string>>({})
+  const [offMap, setOffMap] = useState<Record<number, string>>({})
+  const [locLabel, setLocLabel] = useState("Location")
+  const [locationFilter, setLocationFilter] = usePersistedState<string>("locationFilter", "all")
+  const [officerFilter, setOfficerFilter] = usePersistedState<string>("officerFilter", "all")
+  const filtersActive = !!search || balanceFilter !== "all" || (locOn && locationFilter !== "all") || (offOn && officerFilter !== "all")
+  useEffect(() => {
+    if (!companyId) return
+    supabase.from("locations").select("id, name").eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(({ data }: any) => { const m: Record<number, string> = {}; (data || []).forEach((r: any) => { m[r.id] = r.name }); setLocMap(m) })
+    supabase.from("sales_officers").select("id, name").eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(({ data }: any) => { const m: Record<number, string> = {}; (data || []).forEach((r: any) => { m[r.id] = r.name }); setOffMap(m) })
+    supabase.from("companies").select("location_label").eq("id", companyId).single()
+      .then(({ data }: any) => { if (data?.location_label) setLocLabel(data.location_label) })
+  }, [companyId])
 
   const refreshLinkData = () => {
     if (!companyId) return
@@ -171,6 +191,14 @@ export default function CustomersPage() {
   }
   const filtered = visibleCustomers.filter((c) => {
     if (!balanceOk(c.balance)) return false
+    if (locOn && locationFilter !== "all") {
+      if (locationFilter === "none") { if (c.default_location_id) return false }
+      else if (String(c.default_location_id ?? "") !== locationFilter) return false
+    }
+    if (offOn && officerFilter !== "all") {
+      if (officerFilter === "none") { if (c.default_sales_officer_id) return false }
+      else if (String(c.default_sales_officer_id ?? "") !== officerFilter) return false
+    }
     if (!search.trim()) return true
     return searchMatches(search, c.code, c.old_customer_id, c.name, c.phone, c.email)
   })
@@ -190,8 +218,11 @@ export default function CustomersPage() {
 
   // COLUMN-PICKER + EXCEL-EXPORT
   const colPick = useColumnPicker("customers", CUST_COLS, companyId)
+  const custCols = CUST_COLS
+    .filter(c => (c.key !== "location" || locOn) && (c.key !== "sales_officer" || offOn))
+    .map(c => c.key === "location" ? { ...c, label: locLabel } : c)
   const isOn = colPick.isOn
-  const extraOn = CUST_COLS.slice(4).filter(c => isOn(c.key))
+  const extraOn = custCols.slice(4).filter(c => isOn(c.key))
   const colCount = CUST_COLS.slice(0, 4).filter(c => isOn(c.key)).length + extraOn.length + 1
   const custValue = (c: any, key: string): string | number => {
     switch (key) {
@@ -203,6 +234,8 @@ export default function CustomersPage() {
       case "currency": return c.currency_code || "PKR"
       case "fc_balance": return fcBal[c.id] ? fcBal[c.id].bal : ""
       case "status": return c.archived_at ? "Archived" : "Active"
+      case "location": return locMap[c.default_location_id] || ""
+      case "sales_officer": return offMap[c.default_sales_officer_id] || ""
       default: return c[key] ?? ""
     }
   }
@@ -215,11 +248,13 @@ export default function CustomersPage() {
     const parts: string[] = []
     if (balanceFilter !== "all") parts.push("Balance: " + ({ owe: "Owes me", zero: "Zero balance", advance: "Advance (credit)" } as any)[balanceFilter])
     if (search.trim()) parts.push("Search: " + search.trim())
+    if (locOn && locationFilter !== "all") parts.push(locLabel + ": " + (locationFilter === "none" ? "Unassigned" : (locMap[Number(locationFilter)] || locationFilter)))
+    if (offOn && officerFilter !== "all") parts.push("Sales Officer: " + (officerFilter === "none" ? "Unassigned" : (offMap[Number(officerFilter)] || officerFilter)))
     if (showArchived) parts.push("Including archived")
     downloadExcel({
       fileBase: "Customers_" + xToday(), title: "Customers", subtitle: parts.join("   |   ") || "All customers",
       sheets: [{ name: "Customers", rows: sortedFiltered, value: custValue,
-        cols: pickedCols(CUST_COLS, isOn, kinds, ["balance", "opening_balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
+        cols: pickedCols(custCols, isOn, kinds, ["balance", "opening_balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
     })
   }
 
@@ -637,14 +672,28 @@ export default function CustomersPage() {
             <option value="zero">Zero balance</option>
             <option value="advance">Advance (credit)</option>
           </select>
-          {(search || balanceFilter !== "all") && (
-            <button type="button" className="cust-clear" onClick={() => { setSearch(""); setBalanceFilter("all") }}>Clear filters</button>
+          {locOn && (
+            <select className="cust-select" value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} aria-label={locLabel}>
+              <option value="all">All {locLabel.toLowerCase()}s</option>
+              <option value="none">Unassigned</option>
+              {Object.keys(locMap).map(id => <option key={id} value={id}>{locMap[Number(id)]}</option>)}
+            </select>
+          )}
+          {offOn && (
+            <select className="cust-select" value={officerFilter} onChange={(e) => setOfficerFilter(e.target.value)} aria-label="Sales Officer">
+              <option value="all">All sales officers</option>
+              <option value="none">Unassigned</option>
+              {Object.keys(offMap).map(id => <option key={id} value={id}>{offMap[Number(id)]}</option>)}
+            </select>
+          )}
+          {filtersActive && (
+            <button type="button" className="cust-clear" onClick={() => { setSearch(""); setBalanceFilter("all"); setLocationFilter("all"); setOfficerFilter("all") }}>Clear filters</button>
           )}
           <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", cursor: "pointer", whiteSpace: "nowrap" }}>
             <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
             Show Archived
           </label>
-          <ColumnPicker cols={CUST_COLS} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
+          <ColumnPicker cols={custCols} isOn={isOn} onToggle={colPick.toggle} onReset={colPick.reset} isDefault={colPick.isDefault} />
           <ExcelButton onExport={exportExcel} disabled={loading || sortedFiltered.length === 0} />
         </div>
 
@@ -676,7 +725,7 @@ export default function CustomersPage() {
                 ) : sortedFiltered.length === 0 ? (
                   <tr>
                     <td colSpan={colCount} style={{ ...tdStyle, textAlign: "center", color: "var(--text-muted)", padding: 40 }}>
-                      {(search || balanceFilter !== "all") ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}
+                      {filtersActive ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}
                     </td>
                   </tr>
                 ) : (
@@ -744,7 +793,7 @@ export default function CustomersPage() {
               </div>
             ))
           ) : sortedFiltered.length === 0 ? (
-            <div className="cust-card-empty">{(search || balanceFilter !== "all") ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}</div>
+            <div className="cust-card-empty">{filtersActive ? "No customers match your filters." : <>No customers found. {canEdit && "Add a customer to get started."}</>}</div>
           ) : (
             sortedFiltered.map((cust) => {
               const balance = cust.balance || 0
@@ -765,6 +814,11 @@ export default function CustomersPage() {
                     </div>
                   </div>
                   {cust.phone && <div className="cust-card-phone">{cust.phone}</div>}
+                  {[(locOn && isOn("location")) ? locMap[cust.default_location_id] : "", (offOn && isOn("sales_officer")) ? offMap[cust.default_sales_officer_id] : ""].filter(Boolean).length > 0 && (
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+                      {[(locOn && isOn("location")) ? locMap[cust.default_location_id] : "", (offOn && isOn("sales_officer")) ? offMap[cust.default_sales_officer_id] : ""].filter(Boolean).join(" \u00B7 ")}
+                    </div>
+                  )}
                   <div className="cust-card-actions">
                     <ActionSlots
                       slot1={{
@@ -816,3 +870,4 @@ export default function CustomersPage() {
     </RoleGuard>
   )
 }
+// stage2-sales-officer

@@ -30,6 +30,7 @@ const FEATURE_CODES = [
   "show_ntn_strn",
   "manual_invoice_no",
   "sales_orders",
+  "sales_officers",
 ]
 
 interface PlanContextType {
@@ -262,3 +263,4 @@ export function PlanProvider({ children }: { children: ReactNode }) {
 export function usePlan() {
   return useContext(PlanContext)
 }
+// stage2-sales-officer

@@ -16,7 +16,7 @@ const FEATURE_CODES = [
   "invoice_automation","profit_allocation","inventory","investors",
   "balance_sheet","whatsapp_invoice","payment_reminders",
   "csv_import_export","email_reports","purchase_orders","tax_management",
-  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no","sales_orders","hide_balance_box",
+  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no","sales_orders","sales_officers","hide_balance_box",
 ]
 const FEATURE_LABELS: Record<string, string> = {
   asset_management: "Fixed Asset Management",   // ← added
@@ -37,6 +37,7 @@ const FEATURE_LABELS: Record<string, string> = {
   manual_invoice_no: "Allow manual invoice / bill number",
   hide_balance_box: "Hide account balance box (Opening Balance / Total Receivable) on invoice, bill, receipt and payment",
   sales_orders: "Sales Orders (order, invoice and return in one connected flow; Trading)",
+  sales_officers: "Sales Officers (default officer on customers, frozen on invoices, cash sales and receipts; reports by officer)",
 }
 const ADDON_FEATURES = ["whatsapp_invoice", "inventory", "purchase_orders"]
 const ADDON_LABELS: Record<string, string> = {
@@ -904,3 +905,4 @@ export default function SuperAdminPage() {
     </div>
   )
 }
+// stage2-sales-officer

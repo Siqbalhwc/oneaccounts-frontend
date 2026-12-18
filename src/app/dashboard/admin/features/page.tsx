@@ -22,6 +22,7 @@ const FEATURE_CODES = [
   "material_management",
   "analytic_tags",
   "sales_orders",
+  "sales_officers",
 ]
 
 const FEATURE_INFO: Record<string, { label: string; desc: string; icon: string }> = {
@@ -38,6 +39,7 @@ const FEATURE_INFO: Record<string, { label: string; desc: string; icon: string }
   payroll:              { label: "Payroll",                   desc: "Process employee salaries, generate payslips, and post payroll journal entries", icon: "💵" },
   analytic_tags:        { label: "Location & Activity Tags",  desc: "Optional Location and Activity on invoice, bill and cash sale lines, with Profit & Loss by Location / Activity", icon: "📍" },
   sales_orders:         { label: "Sales Orders",              desc: "Sales order, then invoice, then return, each step linked to the one before (Trading)", icon: "\u{1F4DD}" },
+  sales_officers:       { label: "Sales Officers",            desc: "Sales officer list, default officer on customers, officer shown on customer list; officer-wise sales and receipts reports", icon: "\u{1F464}" },
   material_management:  { label: "Material Management",       desc: "Track raw material, WIP, and finished goods flow through gate passes, production runs, and stock ledger", icon: "🏭" },
 }
 
@@ -477,3 +479,4 @@ export default function FeatureManagerPage() {
     </div>
   )
 }
+// stage2-sales-officer

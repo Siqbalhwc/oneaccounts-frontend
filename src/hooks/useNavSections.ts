@@ -95,6 +95,7 @@ const baseNavSections: NavSection[] = [
   { section: 'SYSTEM', items: [
     { label: 'Settings',        icon: '⚙️', href: '/dashboard/settings' },
     { label: 'Locations & Activities', icon: '📍', href: '/dashboard/settings/projects', feature: 'analytic_tags' },
+    { label: 'Sales Officers', icon: '\u{1F464}', href: '/dashboard/settings/sales-officers', feature: 'sales_officers' },
     { label: 'Fiscal Periods',  icon: '📅', href: '/dashboard/settings/periods' },
     { label: 'Upgrade Plan',    icon: '⭐', href: '/dashboard/upgrade' },
   ]},
@@ -363,3 +364,4 @@ export function useNavSections() {
 
   return { sections, businessType }
 }
+// stage2-sales-officer

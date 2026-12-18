@@ -70,6 +70,23 @@ export default function NewCustomerPage() {
   const [tagActivities, setTagActivities] = useState<any[]>([])
   const [defaultLocationId, setDefaultLocationId] = useState<number | null>(null)
   const [defaultActivityId, setDefaultActivityId] = useState<number | null>(null)
+  // Sales Officer (optional feature "sales_officers")
+  const [officers, setOfficers] = useState<any[]>([])
+  const [defaultOfficerId, setDefaultOfficerId] = useState<number | null>(null)
+  const [addingOfficer, setAddingOfficer] = useState(false)
+  const [newOfficerName, setNewOfficerName] = useState("")
+  const addOfficer = async () => {
+    const nm = newOfficerName.trim()
+    if (!nm) return
+    const dup = officers.find(o => String(o.name).trim().toLowerCase() === nm.toLowerCase())
+    if (dup) { setDefaultOfficerId(dup.id); setAddingOfficer(false); setNewOfficerName(""); return }
+    const { data, error: addErr } = await supabase.from("sales_officers").insert({ company_id: companyId, name: nm }).select("id, name, is_active").single()
+    if (addErr || !data) { setError(addErr?.message || "Could not add the sales officer"); return }
+    setOfficers(prev => [...prev, data].sort((a, b) => String(a.name).localeCompare(String(b.name))))
+    setDefaultOfficerId((data as any).id)
+    setAddingOfficer(false)
+    setNewOfficerName("")
+  }
   const tagMode = hasFeature("analytic_tags") && tagBusinessType !== "" && tagBusinessType !== "ngo" && tagBusinessType !== "construction"
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -97,6 +114,8 @@ export default function NewCustomerPage() {
         .then(r => r.data && setTagLocations(r.data))
       supabase.from("activities").select("id, name").eq("company_id", cid).is("deleted_at", null).order("name")
         .then(r => r.data && setTagActivities(r.data))
+      supabase.from("sales_officers").select("id, name, is_active").eq("company_id", cid).is("deleted_at", null).order("name")
+        .then(r => r.data && setOfficers(r.data))
 
       const { data: summary } = await supabase
         .from("customers")
@@ -141,6 +160,7 @@ export default function NewCustomerPage() {
           if (customer.currency_code && customer.currency_code !== "PKR" && customer.opening_fc !== null && customer.opening_fc !== undefined) setOpeningBalance(String(customer.opening_fc))
           setDefaultLocationId((customer as any).default_location_id ?? null)
           setDefaultActivityId((customer as any).default_activity_id ?? null)
+          setDefaultOfficerId((customer as any).default_sales_officer_id ?? null)
         }
       } else {
         const { data: nextCode, error: codeErr } = await supabase.rpc("next_party_code", { p_company_id: cid, p_kind: "customer" })
@@ -214,6 +234,7 @@ export default function NewCustomerPage() {
             payment_terms: paymentTerms,
             opening_balance: balance,
             ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
+            ...(hasFeature("sales_officers") ? { default_sales_officer_id: defaultOfficerId } : {}),
           }),
         })
 
@@ -251,6 +272,7 @@ export default function NewCustomerPage() {
         payment_terms: paymentTerms,
         ...(isForeign ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
         ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
+        ...(hasFeature("sales_officers") ? { default_sales_officer_id: defaultOfficerId } : {}),
         created_by: userEmail,
         updated_by: userEmail,
       })
@@ -301,6 +323,8 @@ export default function NewCustomerPage() {
     setOpeningRate("")
     setDefaultLocationId(null)
     setDefaultActivityId(null)
+    setDefaultOfficerId(null)
+    setAddingOfficer(false)
     setPhoneError("")
     focusFirstField()
     setTimeout(() => setFlash(null), 4000)
@@ -398,6 +422,33 @@ export default function NewCustomerPage() {
                 </select>
               </div>
             </div>
+            {hasFeature("sales_officers") && (
+              <div className="inline-group" style={{ marginTop: 12 }}>
+                <div>
+                  <label className="label">Sales Officer</label>
+                  <select className="select" value={addingOfficer ? "__new__" : (defaultOfficerId ?? "")} onChange={e => {
+                    const v = e.target.value
+                    if (v === "__new__") setAddingOfficer(true)
+                    else { setAddingOfficer(false); setDefaultOfficerId(v ? Number(v) : null) }
+                  }}>
+                    <option value="">{"\u2014"} None {"\u2014"}</option>
+                    {officers.filter(o => o.is_active || o.id === defaultOfficerId).map(o => <option key={o.id} value={o.id}>{o.name}{o.is_active ? "" : " (inactive)"}</option>)}
+                    <option value="__new__">+ Add new sales officer...</option>
+                  </select>
+                </div>
+                {addingOfficer && (
+                  <div>
+                    <label className="label">New sales officer name</label>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input className="input" value={newOfficerName} onChange={e => setNewOfficerName(e.target.value)} autoFocus
+                        onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addOfficer() } }} />
+                      <button type="button" className="oa-btn oa-btn-primary" onClick={addOfficer}>Add</button>
+                      <button type="button" className="oa-btn oa-btn-outline" onClick={() => { setAddingOfficer(false); setNewOfficerName("") }}>Cancel</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             {tagMode && (
               <div className="inline-group" style={{ marginTop: 12 }}>
                 <div>
@@ -455,3 +506,4 @@ export default function NewCustomerPage() {
     </div>
   )
 }
+// stage2-sales-officer
