@@ -15,6 +15,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
+import EditInvoiceDetails from "@/components/EditInvoiceDetails"
 import { useRole } from "@/contexts/RoleContext"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
@@ -104,6 +105,9 @@ export default function InvoiceDetailPage() {
   const { role } = useRole()
   const canReturn = role === "admin" || role === "accountant"
   const [showReturn, setShowReturn] = useState(false)
+  const [showEditDetails, setShowEditDetails] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const canEditDetails = role === "admin" || role === "accountant"
   // ?return=full opens the old full-return window (for invoices that cannot be returned item by item)
   useEffect(() => {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("return") === "full") setShowReturn(true)
@@ -211,7 +215,7 @@ export default function InvoiceDetailPage() {
           })))
         }
       })
-  }, [companyId, invoiceId])
+  }, [companyId, invoiceId, reloadKey])
 
   useEffect(() => {
     if (!companyId || !invoiceId) return
@@ -328,6 +332,7 @@ export default function InvoiceDetailPage() {
         </div>
         <div className="oa-detail-actions">
           {!isReturned && !(invoice as any).so_id && !(itemReturns && Number((invoice as any).returned_amount || 0) > 0) && <button className="oa-btn" onClick={() => router.push(`/dashboard/invoices/new?id=${invoice.id}`)}><Pencil size={14} /> Edit</button>}
+          {(invoice as any).so_id && canEditDetails && !(invoice as any).reversed_at && <button className="oa-btn" onClick={() => setShowEditDetails(true)} title="Change the invoice number, reference or notes"><Pencil size={14} /> Edit details</button>}
           {!isReturned && canReturn && !isForeignDoc(invoice) && <button className="oa-btn" onClick={() => (itemReturns ? router.push(`/dashboard/sales-returns/create?invoice=${invoice.id}`) : setShowReturn(true))} title={itemReturns ? "Return items from this invoice" : "Fully reverse this invoice"}><Undo2 size={14} /> Return</button>}
           {isReturned && <span className="badge badge-returned">Returned</span>}
           {waLink && hasFeature("whatsapp_invoice") && <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp" onClick={hasFeature(SHARE_FEATURE) ? (e) => { e.preventDefault(); sendWhatsAppWithLink({ secureOn: true, docType: "invoice", docId: invoice.id, build: buildWaLink }) } : undefined}><Send size={14} /> WhatsApp</a>}
@@ -342,7 +347,7 @@ export default function InvoiceDetailPage() {
         <div role="status" className="card" style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px solid var(--primary)", background: "var(--primary-bg, var(--card-alt))", padding: "12px 14px" }}>
           <Link2Off size={16} style={{ flexShrink: 0, marginTop: 2, color: "var(--primary)" }} />
           <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--text)", flex: 1, minWidth: 0 }}>
-            <b>Created from Sales Order{soInfo?.so_no ? ` ${soInfo.so_no}` : ""}.</b> It is tied to the order&apos;s quantities, stock and returns, so it cannot be edited here.
+            <b>Created from Sales Order{soInfo?.so_no ? ` ${soInfo.so_no}` : ""}.</b> It is tied to the order&apos;s quantities, stock and returns, so its items and amounts cannot be edited. Use <b>Edit details</b> for the number, reference and notes.
             To change it, use <b>Return</b> to take the items back, then invoice the order again.
             {soInfo?.id ? <> <a href={`/dashboard/sales-orders/${soInfo.id}`} style={{ color: "var(--primary)", fontWeight: 700 }}>Open the order</a>.</> : null}
           </div>
@@ -500,6 +505,12 @@ export default function InvoiceDetailPage() {
         </div>
       )}
 
+      {showEditDetails && companyId && (
+        <EditInvoiceDetails companyId={companyId} invoiceId={invoice.id} invoiceNo={invoice.invoice_no}
+          reference={(invoice as any).reference || ""} notes={invoice.notes || ""}
+          hasReturns={isReturned || Number((invoice as any).returned_amount || 0) > 0}
+          onClose={() => setShowEditDetails(false)} onSaved={() => { setShowEditDetails(false); setReloadKey(k => k + 1) }} />
+      )}
       {showReturn && invoice.company_id && (
         <SalesReturnModal
           invoice={{ id: invoice.id, invoice_no: invoice.invoice_no, date: invoice.date, total: invoice.total, company_id: invoice.company_id }}
