@@ -13,6 +13,8 @@ import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
+import { useDocOfficer } from "@/lib/useDocOfficer"
+import SalesOfficerField from "@/components/SalesOfficerField"
 import { SHARE_FEATURE, getShareUrl } from "@/lib/shareLinkClient"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from "@/lib/line-calc"
@@ -148,7 +150,7 @@ function NewInvoicePageContent() {
         .then(r => r.data && setActivities(r.data))
 
       supabase.from("customers")
-        .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn")
+        .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn,default_sales_officer_id")
         .eq("company_id", cid)
         .order("name")
         .then(r => { if (r.data) setCustomers(r.data) })
@@ -308,7 +310,7 @@ function NewInvoicePageContent() {
     if (!companyId) return
     setRefreshingCustomers(true)
     supabase.from("customers")
-      .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn")
+      .select("id,code,name,phone,balance,country_code,payment_terms,currency_code,ntn,strn,default_sales_officer_id")
       .eq("company_id", companyId)
       .order("name")
       .then(r => {
@@ -603,6 +605,22 @@ function NewInvoicePageContent() {
       if (p.discountAccountId) setDiscAcc(String(p.discountAccountId))
     },
   })
+  // Sales Officer (optional feature "sales_officers"): the database fills the default; the form offers an override
+  const officerOn = hasFeature("sales_officers")
+  const officer = useDocOfficer(supabase, companyId, officerOn)
+  useEffect(() => {
+    if (!officerOn || !so.order || !companyId) return
+    ;(async () => {
+      const { data: o } = await supabase.from("sales_orders").select("sales_officer_id").eq("id", so.order!.id).eq("company_id", companyId).maybeSingle()
+      let id: number | null = (o as any)?.sales_officer_id ?? null
+      if (id == null) {
+        const { data: c } = await supabase.from("customers").select("default_sales_officer_id").eq("id", so.order!.customer_id).eq("company_id", companyId).maybeSingle()
+        id = (c as any)?.default_sales_officer_id ?? null
+      }
+      officer.setDefault(id)
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [so.order?.id, companyId, officerOn])
 
   const uploadAttachment = async (file: File) => {
     if (!companyId) return
@@ -809,6 +827,10 @@ function NewInvoicePageContent() {
       if (newInvoiceId) {
         const whtErr = await saveWht(Number(newInvoiceId))
         if (whtErr) whtWarn = " BUT the withholding tax was not saved (" + whtErr + "). Open this invoice with Edit to add it."
+      }
+      if (newInvoiceId && !editId) {
+        const offErr = await officer.save("invoice", newInvoiceId)
+        if (offErr) whtWarn += " BUT the sales officer could not be set (" + offErr + "). It kept the customer's default; an admin can change it from the invoice."
       }
       postedRef.current = true
       setSavedInvoiceId(newInvoiceId || null)
@@ -1180,10 +1202,12 @@ function NewInvoicePageContent() {
                       setCustomerId(Number(record.id))
                       setSelectedCustomer(record)
                       applyCustomerTags(record)
+                      officer.fromCustomer(record)
                       setCustomerSearch(record.name)
                       setShowCustomerList(false)
                     } else {
                       clearCustomer()
+                      officer.fromCustomer(null)
                     }
                   }}
                   label="Customer"
@@ -1198,6 +1222,7 @@ function NewInvoicePageContent() {
                 </div>
                 <div className="inv-row" style={{ marginTop: 10 }}>
                   <div><label className="inv-label">Reference</label><input className="inv-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Customer PO #" /></div>
+                  {officerOn && !editId && <SalesOfficerField officers={officer.officers} value={officer.officerId} onChange={officer.choose} labelClass="inv-label" inputClass="inv-input" />}
                   <div><label className="inv-label">Notes</label><input className="inv-input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Additional notes" /></div>
                 </div>
                 {invOpts.manualNo && (
@@ -1552,3 +1577,4 @@ export default function Page() {
     </Suspense>
   )
 }
+// stage3b-sales-officer

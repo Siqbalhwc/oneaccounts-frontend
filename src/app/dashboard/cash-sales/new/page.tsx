@@ -11,6 +11,8 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { usePlan } from "@/contexts/PlanContext"
+import { useDocOfficer } from "@/lib/useDocOfficer"
+import SalesOfficerField from "@/components/SalesOfficerField"
 import { applyTagNames, getLabelSet, type BusinessType } from "@/lib/labels"
 
 function NewCashSalePageContent() {
@@ -40,6 +42,8 @@ function NewCashSalePageContent() {
   const [items, setItems] = useState<any[]>([])
   // Optional tags (Trading / Service companies with the "analytic_tags" feature)
   const { hasFeature } = usePlan()
+  const officerOn = hasFeature("sales_officers")
+  const officer = useDocOfficer(supabase, companyId, officerOn)
   const [businessType, setBusinessType] = useState("")
   const [tagNames, setTagNames] = useState<{ location: string; activity: string }>({ location: "", activity: "" })
   const [locations, setLocations] = useState<any[]>([])
@@ -305,8 +309,10 @@ function NewCashSalePageContent() {
         return
       }
 
+      const offErr = await officer.save("cash_sale", data.cash_sale_id)
+      officer.reset()
       setSavedSaleNo(data.sale_no)
-      setFlash("Cash sale " + data.sale_no + " posted successfully.")
+      setFlash("Cash sale " + data.sale_no + " posted successfully." + (offErr ? " BUT the sales officer could not be set (" + offErr + "). An admin can change it from the cash sale." : ""))
       setItems([])
       setSelectedCustomer(null)
       setCustomerId(null)
@@ -385,13 +391,18 @@ function NewCashSalePageContent() {
                 entityType="customer"
                 value={selectedCustomer}
                 onChange={(record: any) => {
-                  if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record); applyCustomerTags(record) }
-                  else { setCustomerId(null); setSelectedCustomer(null) }
+                  if (record) { setCustomerId(Number(record.id)); setSelectedCustomer(record); applyCustomerTags(record); officer.fromCustomer(record) }
+                  else { setCustomerId(null); setSelectedCustomer(null); officer.fromCustomer(null) }
                 }}
                 label=""
               />
             </div>
 
+            {officerOn && !isEditMode && (
+              <div style={{ marginBottom: 14 }}>
+                <SalesOfficerField officers={officer.officers} value={officer.officerId} onChange={officer.choose} labelClass="cs-label" inputClass="cs-input" />
+              </div>
+            )}
             <div className="cs-two-col" style={{ marginBottom: 14 }}>
               <div>
                 <label className="cs-label">Sale Date</label>
@@ -629,3 +640,4 @@ export default function NewCashSalePage() {
     </Suspense>
   )
 }
+// stage3b-sales-officer

@@ -9,6 +9,8 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Upload } from "lucide-react"
 import { useTheme } from "@/contexts/ThemeContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useDocOfficer } from "@/lib/useDocOfficer"
+import SalesOfficerField from "@/components/SalesOfficerField"
 import { round2, fmtMoney } from "@/lib/money"
 import { normBase, baseFactor, fetchTaxTotals } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -49,6 +51,8 @@ export default function NewReceiptPage() {
   const isDark = themeMode === "dark" || themeMode === "oneaccounts"
 
   const [companyId, setCompanyId] = useState("")
+  const officerOn = hasFeature("sales_officers")
+  const officer = useDocOfficer(supabase, companyId, officerOn)
   const [customers, setCustomers] = useState<any[]>([])
   const [customerId, setCustomerId] = useState<number | null>(null)
   const [customerSearch, setCustomerSearch] = useState("")
@@ -112,7 +116,7 @@ export default function NewReceiptPage() {
     try {
       const { data } = await supabase
         .from("customers")
-        .select("id, code, old_customer_id, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate, archived_at")
+        .select("id, code, old_customer_id, name, phone, balance, opening_balance, country_code, currency_code, opening_fc, opening_rate, archived_at, default_sales_officer_id")
         .eq("company_id", companyId)
         .is("deleted_at", null)
         .order("name")
@@ -167,7 +171,7 @@ export default function NewReceiptPage() {
         if (data.party_id) {
           setCustomerId(data.party_id)
           supabase.from("customers")
-            .select("id,code,old_customer_id,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate")
+            .select("id,code,old_customer_id,name,phone,balance,opening_balance,country_code,currency_code,opening_fc,opening_rate,default_sales_officer_id")
             .eq("id", data.party_id)
             .single()
             .then(({ data: cust }) => {
@@ -396,6 +400,7 @@ export default function NewReceiptPage() {
   const selectCustomer = (c: any) => {
     setCustomerId(c.id)
     setSelectedCustomer(c)
+    officer.fromCustomer(c)
     setCustomerSearch(c.name)
     setShowCustomerList(false)
     setCustomerOpeningBalance(c.opening_balance || 0)
@@ -404,6 +409,7 @@ export default function NewReceiptPage() {
   const clearCustomer = () => {
     setCustomerId(null)
     setSelectedCustomer(null)
+    officer.fromCustomer(null)
     setCustomerSearch("")
     setShowCustomerList(true)
     setInvoices([])
@@ -643,6 +649,11 @@ export default function NewReceiptPage() {
           return
         }
         setFlash("✅ Receipt saved successfully!")
+        {
+          const offErr = await officer.save("receipt", data?.receipt_id)
+          if (offErr) setFlash("Receipt saved. BUT the sales officer could not be set (" + offErr + "). An admin can change it from the receipt.")
+          officer.reset()
+        }
         if (data?.receipt_id) {
           try {
             await supabase.rpc('link_receipt_attachments', { p_company_id: companyId, p_temp_key: tempAttachKey, p_receipt_id: data.receipt_id })
@@ -851,6 +862,11 @@ export default function NewReceiptPage() {
                 </div>
               </div>
               <FxCashBox fx={fx} kind="receipt" amount={totalAmount} lines={fxLines} rowClass="inv-row" labelClass="inv-label" inputClass="inv-input" />
+              {officerOn && !editId && !isDonation && (
+                <div className="inv-row" style={{ marginTop: 10 }}>
+                  <SalesOfficerField officers={officer.officers} value={officer.officerId} onChange={officer.choose} labelClass="inv-label" inputClass="inv-input" />
+                </div>
+              )}
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
                   <label className="inv-label">Reference</label>
@@ -1098,3 +1114,4 @@ export default function NewReceiptPage() {
     </div>
   )
 }
+// stage3b-sales-officer

@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Plus, Trash2, Upload, X, FileText } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useDocOfficer } from "@/lib/useDocOfficer"
+import SalesOfficerField from "@/components/SalesOfficerField"
 import { useCompany } from "@/contexts/CompanyContext"
 import CurrencyTag from "@/components/CurrencyTag"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -40,6 +42,14 @@ function SalesOrderFormContent() {
   const { role } = useRole()
   const { hasFeature, loading: planLoading } = usePlan()
   const { companyId } = useCompany()
+  const officerOn = hasFeature("sales_officers")
+  const officer = useDocOfficer(supabase, companyId, officerOn)
+  useEffect(() => {
+    if (!officerOn || !editId || !companyId) return
+    supabase.from("sales_orders").select("sales_officer_id").eq("id", Number(editId)).eq("company_id", companyId).maybeSingle()
+      .then((r: any) => officer.setDefault(r?.data?.sales_officer_id ?? null))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [officerOn, editId, companyId])
   const canEdit = role === "admin" || role === "accountant"
   const featureOn = hasFeature("sales_orders")
   const taxEnabled = hasFeature("tax_management")
@@ -91,7 +101,7 @@ function SalesOrderFormContent() {
     if (!companyId) return
     supabase.from("companies").select("business_type").eq("id", companyId).single()
       .then(({ data }) => setBusinessType((data as any)?.business_type || ""))
-    supabase.from("customers").select("id, code, old_customer_id, name, phone, currency_code, archived_at")
+    supabase.from("customers").select("id, code, old_customer_id, name, phone, currency_code, archived_at, default_sales_officer_id")
       .eq("company_id", companyId).is("deleted_at", null).order("name")
       .then(r => r.data && setCustomers(r.data))
     supabase.from("products").select("id, code, name, alt_name, sale_price, qty_on_hand, default_tax_code_id")
@@ -284,6 +294,7 @@ function SalesOrderFormContent() {
           p_confirm: mode === "confirm" ? true : mode === "draft" ? false : null, ...wht,
         })
         if (e) { setError(e.message); return }
+        { const offErr = await officer.save("sales_order", (data as any).id); if (offErr) window.alert("The order was saved, but the sales officer could not be set: " + offErr) }
         router.push(`/dashboard/sales-orders/${(data as any).id}`)
       } else {
         const { data, error: e } = await supabase.rpc("create_sales_order", {
@@ -297,6 +308,7 @@ function SalesOrderFormContent() {
         if (attachments.length > 0) {
           await supabase.rpc("link_sales_order_attachments", { p_company_id: companyId, p_temp_key: tempKey, p_so_id: newId })
         }
+        { const offErr = await officer.save("sales_order", newId, true); if (offErr) window.alert("The order was saved, but the sales officer could not be set: " + offErr) }
         router.push(`/dashboard/sales-orders/${newId}`)
       }
     } catch (err: any) {
@@ -378,7 +390,7 @@ function SalesOrderFormContent() {
                           const foreign = (c.currency_code || "PKR") !== "PKR"
                           return (
                             <div key={c.id} className="so-dd-item" style={foreign ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
-                              onClick={() => { if (foreign) return; setCustomerId(c.id); setCustomerSearch(c.name); setShowCustomers(false) }}>
+                              onClick={() => { if (foreign) return; setCustomerId(c.id); setCustomerSearch(c.name); setShowCustomers(false); if (!editId) officer.fromCustomer(c) }}>
                               <span><strong>{c.name}</strong> <span className="so-muted">{c.code}{c.old_customer_id ? ` · Old ID: ${c.old_customer_id}` : ""}</span></span>
                               <span className="so-muted">{foreign ? `${c.currency_code} - not supported` : c.phone || ""}</span>
                             </div>
@@ -397,6 +409,11 @@ function SalesOrderFormContent() {
                   <label className="so-label">Expected delivery</label>
                   <input className="so-input" type="date" value={deliveryDate} min={orderDate} onChange={e => setDeliveryDate(e.target.value)} />
                 </div>
+                {officerOn && (
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <SalesOfficerField officers={officer.officers} value={officer.officerId} onChange={officer.choose} labelClass="so-label" inputClass="so-input" />
+                  </div>
+                )}
                 <div style={{ gridColumn: "1 / -1" }}>
                   <label className="so-label">Customer PO / reference</label>
                   <input className="so-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Optional" />
@@ -573,3 +590,4 @@ export default function NewSalesOrderPage() {
     </Suspense>
   )
 }
+// stage3b-sales-officer
