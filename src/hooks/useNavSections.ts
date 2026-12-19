@@ -22,20 +22,22 @@ export interface NavSection { section: string; displayLabel?: string; feature?: 
 // ── Base navigation ──
 const baseNavSections: NavSection[] = [
   { section: 'MAIN', items: [{ label: 'Dashboard', icon: '📊', href: '/dashboard' }] },
-  { section: 'CRM', items: [
+  { section: 'SALES', items: [
     { label: 'Customers',      icon: '👥', href: '/dashboard/customers' },
     { label: 'Sales Orders',   icon: '\u{1F4DD}', href: '/dashboard/sales-orders', feature: 'sales_orders' },
     { label: 'Sales Invoices', icon: '🧾', href: '/dashboard/invoices'  },
+    { label: 'Cash Sales',     icon: '💵', href: '/dashboard/cash-sales' },
+    { label: 'Receipts',       icon: '💰', href: '/dashboard/receipts'  },
+    { label: 'Advance Refunds', icon: '↩️', href: '/dashboard/advance-refunds' },
     { label: 'Recurring Billing', icon: '🔁', href: '/dashboard/recurring', feature: 'recurring_billing' },
     { label: 'Portal Access', icon: '🔑', href: '/dashboard/portal', feature: 'portal', adminOnly: true },
-    { label: 'Cash Sales',     icon: '💵', href: '/dashboard/cash-sales' },  // ← new
-    { label: 'Receipts',       icon: '💰', href: '/dashboard/receipts'  },
+  ]},
+  { section: 'PURCHASE', items: [
     { label: 'Suppliers',      icon: '🚚', href: '/dashboard/suppliers' },
+    { label: 'Purchase Orders',icon: '📋', href: '/dashboard/purchase-orders', feature: 'purchase_orders' },
     { label: 'Purchase Bills', icon: '📦', href: '/dashboard/bills'     },
     { label: 'Cash Purchases', icon: '🛒', href: '/dashboard/cash-purchases' },
-    { label: 'Purchase Orders',icon: '📋', href: '/dashboard/purchase-orders', feature: 'purchase_orders' },
     { label: 'Payments',       icon: '💳', href: '/dashboard/payments'  },
-    { label: 'Advance Refunds', icon: '↩️', href: '/dashboard/advance-refunds' },
   ]},
   { section: 'BANKING', items: [
     { label: 'Bank Accounts',  icon: '🏦', href: '/dashboard/banking/bank-accounts'  },

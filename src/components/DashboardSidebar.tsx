@@ -8,7 +8,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { usePlan } from "@/contexts/PlanContext"
 import { useTheme } from "@/contexts/ThemeContext"
 import ThemeToggleButton from "@/components/ThemeToggleButton"
-import { ChevronLeft, ChevronRight, ChevronDown, LogOut, LayoutDashboard, Users, Landmark, Boxes, Banknote, Factory, BookOpen, Settings, FolderKanban, type LucideIcon } from "lucide-react"
+import { ChevronLeft, ChevronRight, ChevronDown, LogOut, LayoutDashboard, Receipt, ShoppingCart, Landmark, Boxes, Banknote, Factory, BookOpen, Settings, FolderKanban, type LucideIcon } from "lucide-react"
 import { useNavSections, matchesItem, getSectionForPath, type NavItem, type NavSection } from "@/hooks/useNavSections"
 
 export default function DashboardSidebar({
@@ -298,7 +298,7 @@ function NavLink({ item, collapsed, isNew, markVisited, isActive, textColor, mut
 
 // ── Collapsed rail: one icon + short name per MODULE, full menu in a hover/click flyout (Odoo style) ──
 const RAIL_ICONS: Record<string, LucideIcon> = {
-  MAIN: LayoutDashboard, CRM: Users, BANKING: Landmark, INVENTORY: Boxes,
+  MAIN: LayoutDashboard, SALES: Receipt, PURCHASE: ShoppingCart, BANKING: Landmark, INVENTORY: Boxes,
   PAYROLL: Banknote, MATERIALS: Factory, ACCOUNTING: BookOpen, SYSTEM: Settings,
 }
 
