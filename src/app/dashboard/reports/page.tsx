@@ -1,10 +1,12 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Scale, TrendingUp, BarChart3, BookOpen, Users, Truck, Calendar, FileText, ClipboardList, LineChart, Activity } from "lucide-react"
+import { Scale, TrendingUp, BarChart3, BookOpen, Users, Truck, Calendar, FileText, ClipboardList, LineChart, Activity, UserCheck } from "lucide-react"
+import { usePlan } from "@/contexts/PlanContext"
 
 export default function ReportsPage() {
   const router = useRouter()
+  const { hasFeature } = usePlan()
 
   const reports = [
     { title: "Trial Balance",        desc: "Debits must equal Credits",           icon: <Scale size={24} />,       href: "/dashboard/reports/trial-balance",  color: "var(--primary)" },
@@ -18,6 +20,7 @@ export default function ReportsPage() {
     { title: "Invoice Print",        desc: "Print or share invoice via WhatsApp",  icon: <FileText size={24} />,      href: "/dashboard/invoices",               color: "var(--success)" },
     { title: "Budget vs Actual",     desc: "Compare budget to actual by activity", icon: <ClipboardList size={24} />, href: "/dashboard/reports/budget-vs-actual", color: "#0F9D58" },
     { title: "P&L Analysis",         desc: "Profit & Loss by day, product or customer", icon: <Activity size={24} />,      href: "/dashboard/reports/pl-analysis",     color: "#EC4899" },
+    ...(hasFeature("sales_officers") ? [{ title: "Sales by Sales Officer", desc: "Sales, returns and receipts by officer and location", icon: <UserCheck size={24} />, href: "/dashboard/reports/sales-officer", color: "#0EA5E9" }] : []),
   ]
 
   return (
@@ -56,3 +59,4 @@ export default function ReportsPage() {
     </div>
   )
 }
+// stage4b-sales-officer
