@@ -7,6 +7,7 @@ import { useParams, useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Printer, Send, Paperclip, FileText, Link2Off } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
+import DocOfficerInfo from "@/components/DocOfficerInfo"
 import { usePlan } from "@/contexts/PlanContext"
 import { generateReceiptPDF } from "@/lib/pdf/receiptPDF"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -299,6 +300,7 @@ export default function ReceiptDetailPage() {
             <div className="label">Bank Account</div>
             <div className="value">{bank ? `${bank.bank_name} · ${bank.account_number || "—"}` : "—"}</div>
           </div>
+          <DocOfficerInfo kind="receipt" docId={receipt.id} />
           <div>
             <div className="label">Reference</div>
             <div className="value">{receipt.reference || "—"}</div>
@@ -417,3 +419,4 @@ export default function ReceiptDetailPage() {
     </div>
   )
 }
+// stage3c-sales-officer

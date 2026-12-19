@@ -17,6 +17,7 @@ import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import { getWhatsAppLink } from "@/lib/whatsapp"
 import { useRole } from "@/contexts/RoleContext"
+import DocOfficerInfo from "@/components/DocOfficerInfo"
 import CashSaleReturnModal from "@/components/CashSaleReturnModal"
 import CashSaleBalancePaymentModal, { ExistingBalancePayment } from "@/components/CashSaleBalancePaymentModal"
 
@@ -460,6 +461,7 @@ export default function CashSaleDetailPage() {
                 </>}
           </div>
           {isReturned && sale.returned_at && <div><div className="label">Returned On</div><div className="value">{sale.returned_at}</div></div>}
+          <DocOfficerInfo kind="cash_sale" docId={sale.id} />
           {sale.reference && <div><div className="label">Reference</div><div className="value">{sale.reference}</div></div>}
           {sale.notes && <div><div className="label">Notes</div><div className="value">{sale.notes}</div></div>}
         </div>
@@ -625,3 +627,4 @@ export default function CashSaleDetailPage() {
     </div>
   )
 }
+// stage3c-sales-officer

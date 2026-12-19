@@ -17,6 +17,7 @@ import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/share
 import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
 import EditInvoiceDetails from "@/components/EditInvoiceDetails"
 import { useRole } from "@/contexts/RoleContext"
+import DocOfficerInfo from "@/components/DocOfficerInfo"
 import SalesReturnModal from "@/components/SalesReturnModal"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -412,6 +413,7 @@ export default function InvoiceDetailPage() {
               </div>
             </div>
           )}
+          <DocOfficerInfo kind="invoice" docId={invoice.id} />
           {invoice.reference && <div><div className="label">Reference</div><div className="value">{invoice.reference}</div></div>}
           {invoice.notes && <div><div className="label">Notes</div><div className="value">{invoice.notes}</div></div>}
         </div>
@@ -552,3 +554,4 @@ export default function InvoiceDetailPage() {
     </div>
   )
 }
+// stage3c-sales-officer

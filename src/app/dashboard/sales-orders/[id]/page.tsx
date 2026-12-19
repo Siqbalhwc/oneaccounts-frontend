@@ -8,6 +8,7 @@ import RecordHistory from "@/components/RecordHistory"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRole } from "@/contexts/RoleContext"
+import DocOfficerInfo from "@/components/DocOfficerInfo"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -244,6 +245,7 @@ export default function SalesOrderDetailPage() {
                 <div><span className="so-label">Customer</span><div style={{ fontSize: 13, fontWeight: 600 }}>{cust.name || "-"}</div><div className="so-muted" style={{ fontSize: 12 }}>{cust.code}{cust.phone ? ` · ${cust.phone}` : ""}</div></div>
                 <div><span className="so-label">Order date</span><div style={{ fontSize: 13 }}>{fmtDate(o.order_date)}</div></div>
                 <div><span className="so-label">Expected delivery</span><div style={{ fontSize: 13 }}>{fmtDate(o.delivery_date)}</div></div>
+                <DocOfficerInfo kind="sales_order" docId={o.id} variant="so" />
               </div>
               {(o.reference || o.notes) && (
                 <div className="so-grid2" style={{ marginTop: 14 }}>
@@ -345,3 +347,4 @@ export default function SalesOrderDetailPage() {
     </div>
   )
 }
+// stage3c-sales-officer
