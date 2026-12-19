@@ -607,13 +607,21 @@ function FoldCard({ title, hint, open, onToggle, children }: { title: string; hi
 }
 
 const SO_FORM_CSS = `
-  .so-page .so-line-grid { grid-template-columns: minmax(260px, 1fr) 100px 130px 190px 150px 140px 36px; }
-  .so-page .so-line-grid.notax { grid-template-columns: minmax(260px, 1fr) 100px 130px 190px 140px 36px; }
+  .so-cols { margin-bottom: 16px; }
+  /* every line = item on its own full-width row, then the numbers on a flexible row (never wider than the card) */
+  .so-page .so-line-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.4fr) 36px; }
+  .so-page .so-line-grid.notax { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 2fr) minmax(0, 1.4fr) 36px; }
+  .so-page .so-line-grid > .so-span2 { grid-column: 1 / -1; }
+  /* very wide screens: everything on one row */
+  @media (min-width: 1600px) {
+    .so-page .so-line-grid { grid-template-columns: minmax(240px, 1fr) 100px 130px 190px 150px 140px 36px; }
+    .so-page .so-line-grid.notax { grid-template-columns: minmax(240px, 1fr) 100px 130px 190px 140px 36px; }
+    .so-page .so-line-grid > .so-span2 { grid-column: auto; }
+  }
   .so-fold { padding: 10px 14px; }
   .so-fold-head { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; padding: 4px 0; cursor: pointer; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; }
   .so-fold-hint { font-size: 12px; font-weight: 500; margin-left: auto; }
   .so-lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-  @media (max-width: 1180px) { .so-page .so-line-grid { grid-template-columns: minmax(200px, 1fr) 90px 120px 180px 130px 120px 36px; } .so-page .so-line-grid.notax { grid-template-columns: minmax(200px, 1fr) 90px 120px 180px 120px 36px; } }
   @media (max-width: 960px) { .so-page .so-line-grid, .so-page .so-line-grid.notax { grid-template-columns: repeat(2, minmax(0, 1fr)); } .so-lower { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 480px) { .so-page .so-line-grid, .so-page .so-line-grid.notax { grid-template-columns: minmax(0, 1fr); } }
 `
@@ -627,3 +635,4 @@ export default function NewSalesOrderPage() {
 }
 // stage3b-sales-officer
 // so-layout-v2
+// so-layout-v3
