@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Plus, Trash2, Upload, X, FileText } from "lucide-react"
+import { Plus, Trash2, Upload, X, FileText, ChevronRight } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { useDocOfficer } from "@/lib/useDocOfficer"
@@ -318,6 +318,12 @@ function SalesOrderFormContent() {
     }
   }
 
+  // folded optional sections; they open by themselves when they already hold something
+  const [whtOpen, setWhtOpen] = useState(false)
+  const [attOpen, setAttOpen] = useState(false)
+  useEffect(() => { if (whtCodeId) setWhtOpen(true) }, [whtCodeId])
+  useEffect(() => { if (attachments.length > 0) setAttOpen(true) }, [attachments.length])
+
   // ---- guards ----
   if (planLoading || businessType === null || loadingOrder) {
     return <div className="so-page"><style>{SO_CSS}</style><div className="so-muted" style={{ padding: 24, textAlign: "center" }}>Loading...</div></div>
@@ -356,7 +362,7 @@ function SalesOrderFormContent() {
 
   return (
     <div className="so-page">
-      <style>{SO_CSS}</style>
+      <style>{SO_CSS}{SO_FORM_CSS}</style>
       <div className="so-shell">
         <div className="so-head">
           <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
@@ -372,7 +378,7 @@ function SalesOrderFormContent() {
         {anyShort && <div className="so-alert so-alert-warn">Some items are short of stock. You can save this order as a draft, but it cannot be confirmed until the stock is available. A confirmed order holds its stock for the customer.</div>}
 
         <div className="so-cols">
-          {/* LEFT: the order */}
+          {/* LEFT: the order details */}
           <div>
             <div className="so-card">
               <h3>Order details</h3>
@@ -410,93 +416,19 @@ function SalesOrderFormContent() {
                   <input className="so-input" type="date" value={deliveryDate} min={orderDate} onChange={e => setDeliveryDate(e.target.value)} />
                 </div>
                 {officerOn && (
-                  <div style={{ gridColumn: "1 / -1" }}>
+                  <div>
                     <SalesOfficerField officers={officer.officers} value={officer.officerId} onChange={officer.choose} labelClass="so-label" inputClass="so-input" />
                   </div>
                 )}
-                <div style={{ gridColumn: "1 / -1" }}>
+                <div style={officerOn ? undefined : { gridColumn: "1 / -1" }}>
                   <label className="so-label">Customer PO / reference</label>
                   <input className="so-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Optional" />
                 </div>
               </div>
             </div>
-
-            <div className="so-card">
-              <h3>Items</h3>
-              {lines.map((l, idx) => {
-                const warn = stockWarn(l)
-                const matches = products.filter(p => !l.description.trim() || searchMatches(l.description, p.code, p.name, p.alt_name)).slice(0, 40)
-                return (
-                  <div key={l.key} className="so-line">
-                    <div className={`so-line-grid${taxEnabled ? "" : " notax"}`}>
-                      <div className="so-span2" style={{ position: "relative" }} data-picker>
-                        <label className="so-label">Item</label>
-                        <input className="so-input" placeholder="Search product or type a description" value={l.description}
-                          onFocus={() => setOpenPicker(l.key)}
-                          onChange={e => { setLine(l.key, { description: e.target.value, product_id: null }); setOpenPicker(l.key) }} />
-                        {openPicker === l.key && matches.length > 0 && (
-                          <div className="so-dd">
-                            {matches.map(p => (
-                              <div key={p.id} className="so-dd-item" onMouseDown={e => { e.preventDefault(); pickProduct(l.key, p) }}>
-                                <span><strong>{p.name}</strong> <span className="so-muted">{p.code}</span></span>
-                                <span className="so-muted">Stock {Number(p.qty_on_hand || 0)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <label className="so-label">Qty</label>
-                        <input className="so-input so-num" inputMode="decimal" value={l.qty} onChange={e => setLine(l.key, { qty: e.target.value })} />
-                      </div>
-                      <div>
-                        <label className="so-label">Rate</label>
-                        <input className="so-input so-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(l.key, { unit_price: e.target.value })} />
-                      </div>
-                      <div>
-                        <label className="so-label">Discount</label>
-                        <div style={{ display: "flex", gap: 4 }}>
-                          <select className="so-select" style={{ width: 54, flex: "none", padding: "0 4px" }} value={l.discount_type} onChange={e => setLine(l.key, { discount_type: e.target.value })}>
-                            <option value="amount">Rs</option>
-                            <option value="percent">%</option>
-                          </select>
-                          <input className="so-input so-num" inputMode="decimal" placeholder="0" style={{ minWidth: 0 }} value={l.discount_value}
-                            title={calc[idx].disc > 0 ? `Discount ${fmtMoney(calc[idx].disc)}` : "Discount on this line"}
-                            onChange={e => setLine(l.key, { discount_value: e.target.value.replace(/[^0-9.]/g, "") })} />
-                        </div>
-                      </div>
-                      {taxEnabled && (
-                        <div>
-                          <label className="so-label">Tax</label>
-                          <select className="so-select" value={l.tax_code_id} onChange={e => setLine(l.key, { tax_code_id: e.target.value })}>
-                            <option value="">No tax</option>
-                            {lineTaxCodes.map((t: any) => <option key={t.id} value={String(t.id)}>{t.code} ({t.rate}%)</option>)}
-                          </select>
-                        </div>
-                      )}
-                      <div>
-                        <label className="so-label">Amount</label>
-                        <div className="so-input so-num" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", fontWeight: 700 }}>{fmtMoney(calc[idx].total)}</div>
-                      </div>
-                      <div>
-                        <button className="so-btn" style={{ padding: 0, width: 34 }} aria-label="Remove line" disabled={lines.length === 1}
-                          onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={15} /></button>
-                      </div>
-                    </div>
-                    {warn && <div className="so-alert so-alert-err" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{warn}</div>}
-                  </div>
-                )
-              })}
-              <button className="so-btn" onClick={() => setLines(ls => [...ls, newLine()])}><Plus size={15} /> Add item</button>
-            </div>
-
-            <div className="so-card">
-              <h3>Notes</h3>
-              <textarea className="so-textarea" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Delivery instructions, terms or internal notes" />
-            </div>
           </div>
 
-          {/* RIGHT: summary, WHT, attachments, actions */}
+          {/* RIGHT: summary and actions */}
           <div className="so-side">
             <div className="so-card">
               <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
@@ -521,9 +453,90 @@ function SalesOrderFormContent() {
               )}
             </div>
 
+            <div className="so-actions-desktop" style={{ display: "flex", flexDirection: "column", gap: 8 }}>{ActionButtons}</div>
+          </div>
+        </div>
+
+        {/* ITEMS: full width */}
+        <div className="so-card">
+          <h3>Items</h3>
+          {lines.map((l, idx) => {
+            const warn = stockWarn(l)
+            const matches = products.filter(p => !l.description.trim() || searchMatches(l.description, p.code, p.name, p.alt_name)).slice(0, 40)
+            return (
+              <div key={l.key} className="so-line">
+                <div className={`so-line-grid${taxEnabled ? "" : " notax"}`}>
+                  <div className="so-span2" style={{ position: "relative" }} data-picker>
+                    <label className="so-label">Item</label>
+                    <input className="so-input" placeholder="Search product or type a description" value={l.description}
+                      onFocus={() => setOpenPicker(l.key)}
+                      onChange={e => { setLine(l.key, { description: e.target.value, product_id: null }); setOpenPicker(l.key) }} />
+                    {openPicker === l.key && matches.length > 0 && (
+                      <div className="so-dd">
+                        {matches.map(p => (
+                          <div key={p.id} className="so-dd-item" onMouseDown={e => { e.preventDefault(); pickProduct(l.key, p) }}>
+                            <span><strong>{p.name}</strong> <span className="so-muted">{p.code}</span></span>
+                            <span className="so-muted">Stock {Number(p.qty_on_hand || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <label className="so-label">Qty</label>
+                    <input className="so-input so-num" inputMode="decimal" value={l.qty} onChange={e => setLine(l.key, { qty: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="so-label">Rate</label>
+                    <input className="so-input so-num" inputMode="decimal" value={l.unit_price} onChange={e => setLine(l.key, { unit_price: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="so-label">Discount</label>
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <select className="so-select" style={{ width: 54, flex: "none", padding: "0 4px" }} value={l.discount_type} onChange={e => setLine(l.key, { discount_type: e.target.value })}>
+                        <option value="amount">Rs</option>
+                        <option value="percent">%</option>
+                      </select>
+                      <input className="so-input so-num" inputMode="decimal" placeholder="0" style={{ minWidth: 0 }} value={l.discount_value}
+                        title={calc[idx].disc > 0 ? `Discount ${fmtMoney(calc[idx].disc)}` : "Discount on this line"}
+                        onChange={e => setLine(l.key, { discount_value: e.target.value.replace(/[^0-9.]/g, "") })} />
+                    </div>
+                  </div>
+                  {taxEnabled && (
+                    <div>
+                      <label className="so-label">Tax</label>
+                      <select className="so-select" value={l.tax_code_id} onChange={e => setLine(l.key, { tax_code_id: e.target.value })}>
+                        <option value="">No tax</option>
+                        {lineTaxCodes.map((t: any) => <option key={t.id} value={String(t.id)}>{t.code} ({t.rate}%)</option>)}
+                      </select>
+                    </div>
+                  )}
+                  <div>
+                    <label className="so-label">Amount</label>
+                    <div className="so-input so-num" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", fontWeight: 700 }}>{fmtMoney(calc[idx].total)}</div>
+                  </div>
+                  <div>
+                    <button className="so-btn" style={{ padding: 0, width: 34 }} aria-label="Remove line" disabled={lines.length === 1}
+                      onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><Trash2 size={15} /></button>
+                  </div>
+                </div>
+                {warn && <div className="so-alert so-alert-err" style={{ margin: "8px 0 0", padding: "6px 10px", fontSize: 12 }}>{warn}</div>}
+              </div>
+            )
+          })}
+          <button className="so-btn" onClick={() => setLines(ls => [...ls, newLine()])}><Plus size={15} /> Add item</button>
+        </div>
+
+        <div className="so-lower">
+          <div>
+            <div className="so-card">
+              <h3>Notes</h3>
+              <textarea className="so-textarea" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Delivery instructions, terms or internal notes" />
+            </div>
+          </div>
+          <div>
             {taxEnabled && (
-              <div className="so-card">
-                <h3>Withholding tax</h3>
+              <FoldCard title="Withholding tax" hint={whtEst > 0 ? "Estimated WHT " + fmtMoney(whtEst) : "None"} open={whtOpen} onToggle={() => setWhtOpen(o => !o)}>
                 <label className="so-label">Tax code</label>
                 <select className="so-select" value={whtCodeId} onChange={e => {
                   const id = e.target.value; setWhtCodeId(id); setWhtManual(false)
@@ -549,11 +562,9 @@ function SalesOrderFormContent() {
                 <p className="so-muted" style={{ fontSize: 11, margin: "8px 0 0" }}>
                   Only an estimate. It is copied to the invoice, and the actual tax withheld is entered on the receipt.
                 </p>
-              </div>
+              </FoldCard>
             )}
-
-            <div className="so-card">
-              <h3>Attachments</h3>
+            <FoldCard title="Attachments" hint={attachments.length > 0 ? attachments.length + " attached" : "None"} open={attOpen} onToggle={() => setAttOpen(o => !o)}>
               <input id="so-files" type="file" multiple style={{ display: "none" }} onChange={e => { addFiles(e.target.files); e.currentTarget.value = "" }} />
               <label htmlFor="so-files" style={{ display: "block", border: "1.5px dashed var(--border-strong)", borderRadius: 10, padding: 14, textAlign: "center", cursor: "pointer", color: "var(--text-muted)", fontSize: 12 }}>
                 <Upload size={18} style={{ display: "block", margin: "0 auto 4px" }} />
@@ -567,9 +578,7 @@ function SalesOrderFormContent() {
                   <button className="so-btn" style={{ padding: 4, minHeight: 28 }} aria-label="Remove attachment" onClick={() => removeAttachment(a)}><X size={14} /></button>
                 </div>
               ))}
-            </div>
-
-            <div className="so-actions-desktop" style={{ display: "flex", flexDirection: "column", gap: 8 }}>{ActionButtons}</div>
+            </FoldCard>
           </div>
         </div>
 
@@ -583,6 +592,32 @@ function SalesOrderFormContent() {
   )
 }
 
+// Collapsible card (closed by default) used for the optional Withholding tax and Attachments sections
+function FoldCard({ title, hint, open, onToggle, children }: { title: string; hint?: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div className="so-card so-fold">
+      <button type="button" className="so-fold-head" aria-expanded={open} onClick={onToggle}>
+        <ChevronRight size={16} style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .2s", flexShrink: 0 }} />
+        <span>{title}</span>
+        {hint && <span className="so-muted so-fold-hint">{hint}</span>}
+      </button>
+      {open && <div style={{ marginTop: 12 }}>{children}</div>}
+    </div>
+  )
+}
+
+const SO_FORM_CSS = `
+  .so-page .so-line-grid { grid-template-columns: minmax(260px, 1fr) 100px 130px 190px 150px 140px 36px; }
+  .so-page .so-line-grid.notax { grid-template-columns: minmax(260px, 1fr) 100px 130px 190px 140px 36px; }
+  .so-fold { padding: 10px 14px; }
+  .so-fold-head { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; padding: 4px 0; cursor: pointer; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; }
+  .so-fold-hint { font-size: 12px; font-weight: 500; margin-left: auto; }
+  .so-lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 1180px) { .so-page .so-line-grid { grid-template-columns: minmax(200px, 1fr) 90px 120px 180px 130px 120px 36px; } .so-page .so-line-grid.notax { grid-template-columns: minmax(200px, 1fr) 90px 120px 180px 120px 36px; } }
+  @media (max-width: 960px) { .so-page .so-line-grid, .so-page .so-line-grid.notax { grid-template-columns: repeat(2, minmax(0, 1fr)); } .so-lower { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 480px) { .so-page .so-line-grid, .so-page .so-line-grid.notax { grid-template-columns: minmax(0, 1fr); } }
+`
+
 export default function NewSalesOrderPage() {
   return (
     <Suspense fallback={<div className="so-page"><div className="so-muted" style={{ padding: 24, textAlign: "center" }}>Loading...</div></div>}>
@@ -591,3 +626,4 @@ export default function NewSalesOrderPage() {
   )
 }
 // stage3b-sales-officer
+// so-layout-v2
