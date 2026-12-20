@@ -1,6 +1,8 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
+import { addDaysISO } from "@/lib/reportPeriod"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -82,8 +84,10 @@ export default function NewBillPage() {
   const [productSearch, setProductSearch] = useState("")
   const [showProductList, setShowProductList] = useState(false)
 
-  const [billDate, setBillDate] = useState(new Date().toISOString().split("T")[0])
-  const [dueDate, setDueDate] = useState(new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+
+  const [billDate, setBillDate] = useState(today)
+  const [dueDate, setDueDate] = useState(() => addDaysISO(today(), 30))
   const [reference, setReference] = useState("")
   const [manualNo, setManualNo] = useState("")
   const [origNo, setOrigNo] = useState("")   // the number the document has now (edit mode)

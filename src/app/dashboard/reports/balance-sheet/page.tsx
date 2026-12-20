@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { Download, Printer } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -18,7 +19,7 @@ import DrillLink from "@/components/DrillLink"
 import ReportDateBar from "@/components/ReportDateBar"
 import ReportStyles from "@/components/ReportStyles"
 import { useFiscalStartMonth } from "@/hooks/useFiscalStartMonth"
-import { fiscalYearStartForDate, addDaysISO, todayISO, formatDisplayDate } from "@/lib/reportPeriod"
+import { fiscalYearStartForDate, addDaysISO, formatDisplayDate } from "@/lib/reportPeriod"
 import { ledgerHref } from "@/lib/reportDrill"
 
 // ── helpers ────────────────────────────────────────────────────────
@@ -148,7 +149,8 @@ function BalanceSheetContent() {
   const fold = useFold() // FOLD-EXPORT
   const searchParams = useSearchParams()
   const fy = useFiscalStartMonth()
-  const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", searchParams.get("asOfDate") || todayISO())
+  const { today, formatDateTime } = useCompanyTime()
+  const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", searchParams.get("asOfDate") || today())
   const [loadError, setLoadError] = useState("")
   const hasLoaded = useRef(false)
   // Profit of the fiscal year that contains the as-at date (null = not known yet / could not be read)
@@ -757,7 +759,7 @@ function BalanceSheetContent() {
       </div>
 
       <div className="filter-bar">
-        <ReportDateBar mode="asat" start={asOfDate} end={asOfDate} startMonth={fy.startMonth} onChange={(_a, b) => setAsOfDate(b)} />
+        <ReportDateBar mode="asat" start={asOfDate} end={asOfDate} startMonth={fy.startMonth} today={today()} onChange={(_a, b) => setAsOfDate(b)} />
         <div style={{ marginLeft: "auto" }}>
           <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll([...CURRENT_ASSET_CATS, ...FIXED_ASSET_CATS, ...LIABILITY_CATS, "Other Assets", "Other Liabilities", "Equity"])} />
         </div>
@@ -780,7 +782,7 @@ function BalanceSheetContent() {
       </div>
 
       <div style={{ padding: "12px 32px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--text-soft)" }}>
-        <span>Generated {new Date().toLocaleString("en-PK")}</span>
+        <span>Generated {formatDateTime(new Date())}</span>
         <span>OneAccounts · {companyName || ""}</span>
       </div>
     </div>

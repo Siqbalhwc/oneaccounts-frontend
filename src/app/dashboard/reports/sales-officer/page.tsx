@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { UserCheck, RefreshCw } from "lucide-react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createClient } from "@/lib/supabase/client"
@@ -12,11 +13,6 @@ import { fmtMoney } from "@/lib/money"
 import { generateTableReportPDF } from "@/lib/pdf/tableReportPDF"
 import { fetchCompanyContact } from "@/lib/pdf/reportCommon"
 
-function firstOfMonth() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`
-}
-function today() { return new Date().toISOString().slice(0, 10) }
 
 type Opt = { id: number; name: string }
 type SRow = { officerId: number | null; officerName: string; locId: number | null; locName: string; sn: number; st: number; rn: number; rt: number }
@@ -60,6 +56,9 @@ function buildLines(rows: SRow[], mode: GroupMode): Line[] {
 }
 
 export default function SalesOfficerReportPage() {
+  const { today: companyToday } = useCompanyTime()
+  const today = () => companyToday()
+  const firstOfMonth = () => `${companyToday().slice(0, 8)}01`
   const supabase = useMemo(() => createClient(), [])
   const { companyId, companyName, companyTagline, logoUrl } = useCompany()
   const { hasFeature, loading: planLoading } = usePlan()

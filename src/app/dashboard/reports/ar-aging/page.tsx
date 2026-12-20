@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { netOffsets } from "@/lib/agingNet"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -137,8 +138,8 @@ export default function ARAgingPage() {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
   // Local calendar date (toISOString gives the UTC date, which is "yesterday" in the early morning in Pakistan)
-  const _now = new Date()
-  const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`
+  const { today: companyToday } = useCompanyTime()
+  const today = companyToday()
   const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", today)
   // Age from: invoice date (default) or due date
   const [ageBasis, setAgeBasis] = usePersistedState<"invoice" | "due">("ageBasis", "invoice")

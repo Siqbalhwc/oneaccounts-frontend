@@ -1,19 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createClient } from "@/lib/supabase/client"
 import { useCompany } from "@/contexts/CompanyContext"
 import ExcelButton from "@/components/ExcelButton"
 import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
 
-function firstOfMonth() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`
-}
-function today() {
-  return new Date().toISOString().slice(0, 10)
-}
 function fmt(n: number | null | undefined) {
   if (n === null || n === undefined) return "—"
   const val = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(Math.abs(n))
@@ -26,6 +20,9 @@ function fmtDate(d: string) {
 type Option = { id: number; name: string }
 
 export default function PLAnalysisPage() {
+  const { today: companyToday } = useCompanyTime()
+  const today = () => companyToday()
+  const firstOfMonth = () => `${companyToday().slice(0, 8)}01`
   const { companyId, companyName, companyTagline, logoUrl } = useCompany()
   const [groupBy, setGroupBy] = useState<"day" | "product" | "customer">("day")
   const [startDate, setStartDate] = usePersistedState("startDate", firstOfMonth())

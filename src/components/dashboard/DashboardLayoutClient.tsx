@@ -62,7 +62,7 @@ export default function DashboardLayoutClient({
   if (isMobile) {
     return (
       <BreadcrumbProvider>   {/* ← new wrapper */}
-        <CompanyProvider value={{ companyId: tenant.companyId, companyName: tenant.companyName, companyTagline: tenant.companyTagline, logoUrl: tenant.companyLogo }}>
+        <CompanyProvider value={{ companyId: tenant.companyId, companyName: tenant.companyName, companyTagline: tenant.companyTagline, logoUrl: tenant.companyLogo, timeZone: tenant.timeZone, countryCode: tenant.countryCode, currency: tenant.currency }}>
           <QueryProvider>
             <SessionMonitor>
               <TrialGuard>
@@ -90,7 +90,7 @@ export default function DashboardLayoutClient({
           logoUrl={tenant.companyLogo} companyName={tenant.companyName} companyTagline={tenant.companyTagline}
         />
         <div className="dl-main">
-          <CompanyProvider value={{ companyId: tenant.companyId, companyName: tenant.companyName, companyTagline: tenant.companyTagline, logoUrl: tenant.companyLogo }}>
+          <CompanyProvider value={{ companyId: tenant.companyId, companyName: tenant.companyName, companyTagline: tenant.companyTagline, logoUrl: tenant.companyLogo, timeZone: tenant.timeZone, countryCode: tenant.countryCode, currency: tenant.currency }}>
             <QueryProvider>
               <SessionMonitor>
                 <TrialGuard>

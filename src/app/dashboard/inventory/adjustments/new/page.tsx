@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Save, CheckCircle } from "lucide-react"
@@ -18,7 +19,8 @@ export default function NewAdjustmentPage() {
   const [productId, setProductId] = useState<number | null>(null)
   const [qty, setQty] = useState("")
   const [reason, setReason] = useState("")
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+  const [date, setDate] = useState(today)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [flash, setFlash] = useState<string | null>(null)

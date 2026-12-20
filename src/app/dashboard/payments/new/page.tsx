@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
 import AccountPicker from "@/components/AccountPicker"
 import BackButton from "@/components/BackButton"
@@ -63,7 +64,9 @@ export default function NewPaymentPage() {
   const [bills, setBills] = useState<any[]>([])
   const [netAllocations, setNetAllocations] = useState<Record<string, number>>({})
 
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+
+  const [paymentDate, setPaymentDate] = useState(today)
   const [paymentAmount, setPaymentAmount] = useState<number | "">("")
   const [openingPkrRemaining, setOpeningPkrRemaining] = useState(0)
   // Multi-Currency: the payment currency is the vendor's currency (nothing changes for PKR vendors)

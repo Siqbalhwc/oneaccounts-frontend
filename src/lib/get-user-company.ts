@@ -27,6 +27,14 @@ export async function getUserCompany() {
     .eq('company_id', membership.company_id)
     .maybeSingle()
 
+  // 3. Regional profile (country, time zone, base currency). Pakistan defaults if it cannot be read,
+  //    which is how every company behaved before this setting existed.
+  const { data: profile } = await supabase
+    .from('companies')
+    .select('country_code, timezone, base_currency_code')
+    .eq('id', membership.company_id)
+    .maybeSingle()
+
   return {
     userId: user.id,
     email: user.email!,
@@ -35,5 +43,8 @@ export async function getUserCompany() {
     companyName: settings?.business_name || 'OneAccounts',
     companyLogo: settings?.logo_url || '/logo.png',
     companyTagline: settings?.tagline || 'by Siqbal',
+    timeZone: (profile as any)?.timezone || 'Asia/Karachi',
+    countryCode: (profile as any)?.country_code || 'PK',
+    currency: (profile as any)?.base_currency_code || 'PKR',
   }
 }

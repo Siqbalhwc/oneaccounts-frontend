@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { Suspense } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useState, useEffect, useRef, Fragment } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -80,7 +81,9 @@ function NewInvoicePageContent() {
   const [projects, setProjects] = useState<any[]>([])
   const [donors, setDonors] = useState<any[]>([])
 
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+
+  const [invoiceDate, setInvoiceDate] = useState(today)
   const [dueDate, setDueDate] = useState("")
   const [reference, setReference] = useState("")
   const [manualNo, setManualNo] = useState("")

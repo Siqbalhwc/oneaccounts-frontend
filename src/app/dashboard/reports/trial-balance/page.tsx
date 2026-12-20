@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, Fragment } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react"
@@ -62,9 +63,10 @@ export default function TrialBalancePage() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  const now = new Date()
+  const { today } = useCompanyTime()
+  const now = new Date(`${today()}T12:00:00`)   // noon of the company date
   const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
+  const [endDate, setEndDate] = usePersistedState("endDate", today())
 
   const [trialData, setTrialData] = useState<any[]>([])
   const [loading, setLoading] = useState(true)

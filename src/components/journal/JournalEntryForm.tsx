@@ -4,6 +4,7 @@
 //  edit -> update_journal_entry   (only entries posted manually from this screen; goes back to the entry after saving)
 // Colours come from theme variables only; status is shown with a dot + text so it stays readable in all 3 themes.
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Trash2, CheckCircle2, AlertTriangle, Lock } from "lucide-react"
@@ -54,7 +55,8 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
   const [fcBanks, setFcBanks] = useState<Record<number, string>>({})
 
   const [entryNo, setEntryNo] = useState("")
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+  const [entryDate, setEntryDate] = useState(today)
   const [description, setDescription] = useState("")
   const [lines, setLines] = useState<Line[]>([blankLine(), blankLine()])
 

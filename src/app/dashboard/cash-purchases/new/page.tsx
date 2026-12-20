@@ -1,5 +1,6 @@
 "use client"
 import { Suspense, useState, useEffect } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -28,7 +29,8 @@ function NewCashPurchasePageContent() {
   const [companyId, setCompanyId] = useState("")
   const [loadingEdit, setLoadingEdit] = useState(isEditMode)
   const [editPurchaseNo, setEditPurchaseNo] = useState("")
-  const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+  const [purchaseDate, setPurchaseDate] = useState(today)
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
 

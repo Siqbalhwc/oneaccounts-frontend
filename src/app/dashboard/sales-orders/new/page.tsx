@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Plus, Trash2, Upload, X, FileText, ChevronRight } from "lucide-react"
@@ -29,9 +30,9 @@ type Line = {
 }
 const newKey = () => Math.random().toString(36).slice(2)
 const newLine = (): Line => ({ key: newKey(), product_id: null, description: "", qty: "1", unit_price: "", tax_code_id: "", discount_type: "amount", discount_value: "" })
-const today = () => new Date().toISOString().split("T")[0]
 
 function SalesOrderFormContent() {
+  const { today } = useCompanyTime()
   const router = useRouter()
   const params = useSearchParams()
   const editId = params.get("id")

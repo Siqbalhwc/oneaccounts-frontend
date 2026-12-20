@@ -8,15 +8,16 @@ import { rangePresets, asAtPresets } from "@/lib/reportPeriod"
 //   mode "range": start and end dates (Profit & Loss)
 //   mode "asat" : a single "as at" date (Balance Sheet)
 export default function ReportDateBar({
-  mode, start, end, startMonth, onChange,
+  mode, start, end, startMonth, today, onChange,
 }: {
   mode: "range" | "asat"
   start: string
   end: string
   startMonth: number
+  today?: string   // today in the company time zone
   onChange: (start: string, end: string) => void
 }) {
-  const presets = useMemo(() => (mode === "range" ? rangePresets(startMonth) : asAtPresets(startMonth)), [mode, startMonth])
+  const presets = useMemo(() => (mode === "range" ? rangePresets(startMonth, today) : asAtPresets(startMonth, today)), [mode, startMonth, today])
   const matched = presets.find(p => {
     const [s, e] = p.range()
     return mode === "range" ? s === start && e === end : e === end

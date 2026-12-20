@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Search, Upload, X, FileText, PackageCheck, Recycle, Check, Info } from "lucide-react"
@@ -63,10 +64,10 @@ type Ctx = {
   scrap_account_ready: boolean
 }
 type LineState = { qty: string; disp: "good" | "scrap"; cost: string }
-const today = () => new Date().toISOString().split("T")[0]
 const fmtDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-")
 
 function CreateReturnContent() {
+  const { today } = useCompanyTime()
   const router = useRouter()
   const params = useSearchParams()
   const invoiceParam = params.get("invoice")

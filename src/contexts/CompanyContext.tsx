@@ -7,6 +7,9 @@ interface CompanyData {
   companyName: string
   companyTagline: string
   logoUrl: string | null
+  timeZone: string           // company time zone (IANA), Pakistan until a company chooses another
+  countryCode: string
+  currency: string           // base currency
 }
 
 const CompanyContext = createContext<CompanyData>({
@@ -14,6 +17,9 @@ const CompanyContext = createContext<CompanyData>({
   companyName: "",
   companyTagline: "",
   logoUrl: null,
+  timeZone: "Asia/Karachi",
+  countryCode: "PK",
+  currency: "PKR",
 })
 
 export function CompanyProvider({

@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -35,9 +36,10 @@ export default function ProductLedgerPage() {
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
-  const now = new Date()
+  const { today } = useCompanyTime()
+  const now = new Date(`${today()}T12:00:00`)   // noon of the company date
   const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
+  const [endDate, setEndDate] = usePersistedState("endDate", today())
 
   const [sortField, setSortField] = usePersistedState<SortField>("sortField", "date")
   const [sortDir, setSortDir] = usePersistedState<SortDir>("sortDir", "asc")

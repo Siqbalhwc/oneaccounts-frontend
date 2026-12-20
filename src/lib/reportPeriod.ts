@@ -56,8 +56,8 @@ function monthEnd(y: number, m0: number): Date {
 }
 
 // Date-range presets (Profit & Loss)
-export function rangePresets(startMonth: number): PeriodPreset[] {
-  const now = new Date()
+export function rangePresets(startMonth: number, todayStr?: string): PeriodPreset[] {
+  const now = todayStr ? parseISO(todayStr) : new Date()
   const today = toISODate(now)
   const fyStart = parseISO(fiscalYearStartISO(startMonth, now))
   const monthsIntoFY = (now.getFullYear() - fyStart.getFullYear()) * 12 + (now.getMonth() - fyStart.getMonth())
@@ -79,8 +79,8 @@ export function rangePresets(startMonth: number): PeriodPreset[] {
 }
 
 // "As at" presets (Balance Sheet): [start unused, end]
-export function asAtPresets(startMonth: number): PeriodPreset[] {
-  const now = new Date()
+export function asAtPresets(startMonth: number, todayStr?: string): PeriodPreset[] {
+  const now = todayStr ? parseISO(todayStr) : new Date()
   const today = toISODate(now)
   const fyStart = parseISO(fiscalYearStartISO(startMonth, now))
   const monthsIntoFY = (now.getFullYear() - fyStart.getFullYear()) * 12 + (now.getMonth() - fyStart.getMonth())

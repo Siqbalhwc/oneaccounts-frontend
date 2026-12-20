@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
@@ -19,7 +20,7 @@ import { round2 } from "@/lib/money"
 import ReportDateBar from "@/components/ReportDateBar"
 import ReportStyles from "@/components/ReportStyles"
 import { useFiscalStartMonth } from "@/hooks/useFiscalStartMonth"
-import { fiscalYearStartISO, todayISO, formatDisplayDate, comparisonRange, type CompareMode } from "@/lib/reportPeriod"
+import { fiscalYearStartForDate, formatDisplayDate, comparisonRange, type CompareMode } from "@/lib/reportPeriod"
 import { ledgerHref } from "@/lib/reportDrill"
 
 function getCategory(account: any): string {
@@ -80,9 +81,10 @@ export default function ProfitLossPage() {
 
   const searchParams = useSearchParams()
   const fy = useFiscalStartMonth()
-  const defaultStart = `${new Date().getFullYear()}-01-01`
+  const { today } = useCompanyTime()
+  const defaultStart = `${today().slice(0, 4)}-01-01`
   const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || defaultStart)
-  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || todayISO())
+  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || today())
   const [loadError, setLoadError] = useState("")
   const badRange = !!startDate && !!endDate && startDate > endDate
 
@@ -93,7 +95,7 @@ export default function ProfitLossPage() {
     fyApplied.current = true
     if (searchParams.get("startDate")) return
     if (startDate === defaultStart) {
-      const fs = fiscalYearStartISO(fy.startMonth)
+      const fs = fiscalYearStartForDate(fy.startMonth, today())
       if (fs !== startDate) setStartDate(fs)
     }
   }, [fy.ready])
@@ -668,7 +670,7 @@ export default function ProfitLossPage() {
 
       {/* Filters */}
       <div className="filter-bar">
-        <ReportDateBar mode="range" start={startDate} end={endDate} startMonth={fy.startMonth} onChange={(a, b) => { setStartDate(a); setEndDate(b) }} />
+        <ReportDateBar mode="range" start={startDate} end={endDate} startMonth={fy.startMonth} today={today()} onChange={(a, b) => { setStartDate(a); setEndDate(b) }} />
         {!compareMode && (
           <select className="project-select" style={{ width: 200 }} value={cmpMode} onChange={e => setCmpMode(e.target.value as CompareMode)} aria-label="Compare with an earlier period">
             <option value="none">No comparison</option>

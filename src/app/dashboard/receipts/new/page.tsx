@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
 import AccountPicker from "@/components/AccountPicker"
 import BackButton from "@/components/BackButton"
@@ -81,7 +82,9 @@ export default function NewReceiptPage() {
   const [invTax, setInvTax] = useState<Record<string, number>>({})   // GST per invoice (to find the net total for "net" WHT codes)
   const [rateEdits, setRateEdits] = useState<Record<string, number>>({})   // WHT rate typed by the user for one invoice
 
-  const [receiptDate, setReceiptDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+
+  const [receiptDate, setReceiptDate] = useState(today)
   const [receiptAmount, setReceiptAmount] = useState<number | "">("")
   const [notes, setNotes] = useState("")
   const [reference, setReference] = useState("")

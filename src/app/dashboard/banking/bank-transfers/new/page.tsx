@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -19,7 +20,8 @@ export default function NewBankTransferPage() {
   const [toAccountId, setToAccountId] = useState<number | null>(null)
   const [amount, setAmount] = useState("")
   const [amountFc, setAmountFc] = useState("")   // Multi-Currency: the foreign amount when a foreign bank is involved
-  const [transferDate, setTransferDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+  const [transferDate, setTransferDate] = useState(today)
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
   const [loading, setLoading] = useState(false)

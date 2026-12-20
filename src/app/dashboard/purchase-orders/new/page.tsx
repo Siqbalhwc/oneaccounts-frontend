@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -33,7 +34,9 @@ export default function NewPurchaseOrderPage() {
 
   const [products, setProducts] = useState<any[]>([])
 
-  const [poDate, setPoDate] = useState(new Date().toISOString().split("T")[0])
+  const { today } = useCompanyTime()
+
+  const [poDate, setPoDate] = useState(today)
   const [expectedDelivery, setExpectedDelivery] = useState("")
   const [notes, setNotes] = useState("")
   const [items, setItems] = useState<any[]>([])
@@ -223,7 +226,7 @@ export default function NewPurchaseOrderPage() {
         } else {
           setItems([])
           clearSupplier()
-          setPoDate(new Date().toISOString().split("T")[0])
+          setPoDate(today())
           setExpectedDelivery("")
           setNotes("")
           setAttachmentFiles([])

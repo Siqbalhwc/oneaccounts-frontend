@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
@@ -39,9 +40,10 @@ export default function VendorLedgerPage() {
   const [supplier, setSupplier] = useState<any>(null)
   const [companyId, setCompanyId] = useState<string>("")
 
-  const now = new Date()
+  const { today } = useCompanyTime()
+  const now = new Date(`${today()}T12:00:00`)   // noon of the company date
   const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || now.toISOString().split("T")[0])
+  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || today())
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [loading, setLoading] = useState(true)

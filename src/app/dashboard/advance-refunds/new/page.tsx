@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useState } from "react"
+import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, CheckCircle, AlertCircle } from "lucide-react"
@@ -45,7 +46,8 @@ function NewRefundInner() {
   const [advance, setAdvance] = useState(0)
   const [netBalance, setNetBalance] = useState<number | null>(null)
   const [amount, setAmount] = useState("")
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const { today } = useCompanyTime()
+  const [date, setDate] = useState(today)
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
   const [loadingParties, setLoadingParties] = useState(false)
