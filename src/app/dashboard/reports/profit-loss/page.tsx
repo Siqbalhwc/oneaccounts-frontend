@@ -5,7 +5,7 @@ import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
 import { Download, Printer, Calendar, TrendingUp, TrendingDown } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
 import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
 import { generateProfitLossPDF } from "@/lib/pdf/profitLossPDF"
@@ -15,6 +15,12 @@ import { useTheme } from "@/contexts/ThemeContext"
 import CurrencyTag from "@/components/CurrencyTag"
 import { usePlan } from "@/contexts/PlanContext"
 import { applyTagNames, getLabelSet, simplePlural, type BusinessType } from "@/lib/labels"
+import { round2 } from "@/lib/money"
+import ReportDateBar from "@/components/ReportDateBar"
+import ReportStyles from "@/components/ReportStyles"
+import { useFiscalStartMonth } from "@/hooks/useFiscalStartMonth"
+import { fiscalYearStartISO, todayISO, formatDisplayDate } from "@/lib/reportPeriod"
+import { ledgerHref } from "@/lib/reportDrill"
 
 function getCategory(account: any): string {
   if (account.category) return account.category
@@ -25,7 +31,15 @@ function getCategory(account: any): string {
   return "Other"
 }
 
-function fmt(n: number) { return Math.abs(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
+// Negative amounts are shown in brackets, the accounting convention: (1,250.00)
+function fmt(n: number) {
+  const f = Math.abs(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return n < -0.004 ? `(${f})` : f
+}
+const amtColor = (n: number) => (n < -0.004 ? "var(--danger)" : "var(--text)")
+// Revenue and Expense both arrive as credit - debit. Show each one the way it normally reads:
+// Revenue = credit - debit, Expense = debit - credit (a refund or contra account becomes a minus, never a plus).
+const signedAmount = (type: string, net: number) => (type === "Expense" ? -net : net)
 function fmtOrDash(n: number) { return n === 0 ? "–" : fmt(n) }
 
 export default function ProfitLossPage() {
@@ -38,9 +52,25 @@ export default function ProfitLossPage() {
   const [loading, setLoading] = useState(true)
   const hasLoadedOnce = useRef(false)
 
-  const now = new Date()
-  const [startDate, setStartDate] = usePersistedState("startDate", `${now.getFullYear()}-01-01`)
-  const [endDate, setEndDate] = usePersistedState("endDate", now.toISOString().split("T")[0])
+  const searchParams = useSearchParams()
+  const fy = useFiscalStartMonth()
+  const defaultStart = `${new Date().getFullYear()}-01-01`
+  const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || defaultStart)
+  const [endDate, setEndDate] = usePersistedState("endDate", searchParams.get("endDate") || todayISO())
+  const [loadError, setLoadError] = useState("")
+  const badRange = !!startDate && !!endDate && startDate > endDate
+
+  // First visit with no saved dates: start the period at the company's fiscal year start
+  const fyApplied = useRef(false)
+  useEffect(() => {
+    if (!fy.ready || fyApplied.current) return
+    fyApplied.current = true
+    if (searchParams.get("startDate")) return
+    if (startDate === defaultStart) {
+      const fs = fiscalYearStartISO(fy.startMonth)
+      if (fs !== startDate) setStartDate(fs)
+    }
+  }, [fy.ready])
 
   const [projectsRaw, setProjects] = useState<any[]>([])
   // Optional tags (Trading / Service companies with the "analytic_tags" feature)
@@ -68,16 +98,18 @@ export default function ProfitLossPage() {
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
   const isLightStyle = themeMode === "light" || isOneAccounts || themeMode === "ledger"
-  const headerBg = isOneAccounts ? "#07085B" : (isDarkTheme ? "#000000" : "#07085B")
-  const rowLight = isLightStyle ? "#FFFFFF" : "#1E293B"
-  const rowDark  = isLightStyle ? "#F8F9FC" : "#111827"
-  const textMuted = isLightStyle ? "#64748B" : "#94A3B8"
-  const reportTextColor = isOneAccounts ? "#1E293B" : "var(--text)"
-  const reportMutedColor = isOneAccounts ? "#64748B" : "var(--text-muted)"
+  const headerBg = "var(--report-band)"
+  const rowLight = "var(--card)"
+  const rowDark  = "var(--bg-soft)"
+  const textMuted = "var(--text-muted)"
+  const reportTextColor = "var(--text)"
+  const reportMutedColor = "var(--text-muted)"
 
   // ── Fetch accounts (overall or filtered by project) ──
   const fetchAccounts = async () => {
+    if (badRange) return
     setLoading(true)
+    setLoadError("")
     try {
       let url = `/api/profit-loss?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`
       if (selectedProjectId) url += `&projectId=${encodeURIComponent(selectedProjectId)}`
@@ -87,7 +119,12 @@ export default function ProfitLossPage() {
       }
 
       const res = await fetch(url)
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) {
+        const raw = await res.text()
+        let msg = raw
+        try { msg = JSON.parse(raw).error || raw } catch { /* plain text */ }
+        throw new Error(msg || "The report could not be loaded")
+      }
       const json = await res.json()
       const mapped = (json || []).map((row: any) => ({
         id: row.account_id,
@@ -95,11 +132,14 @@ export default function ProfitLossPage() {
         name: row.name,
         type: row.type,
         category: row.category || getCategory({ code: row.code }),
-        balance: Number(row.net),
+        // signed, in the way the account normally reads (see signedAmount)
+        balance: round2(signedAmount(row.type, Number(row.net))),
       }))
       setAccounts(mapped)
-    } catch (e) {
+    } catch (e: any) {
       console.error(e)
+      setAccounts([])
+      setLoadError(e?.message || "The report could not be loaded")
     } finally {
       setLoading(false)
       hasLoadedOnce.current = true
@@ -108,8 +148,7 @@ export default function ProfitLossPage() {
 
   // ── Fetch projects (MUST include company_id for isolation) ──
   const fetchProjects = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    const cid = (user?.app_metadata as any)?.company_id
+    const cid = ctxCompanyId
     if (!cid) return
     const { data } = await supabase
       .from("projects")
@@ -121,9 +160,11 @@ export default function ProfitLossPage() {
   }
 
   useEffect(() => {
+    if (!fy.ready) return // wait for the fiscal-year default so the report loads once
     fetchAccounts()
-    fetchProjects()
-  }, [startDate, endDate, selectedProjectId, selectedLocationId, selectedActivityId, tagMode && compareMode, tagMode])
+  }, [startDate, endDate, selectedProjectId, selectedLocationId, selectedActivityId, tagMode && compareMode, tagMode, fy.ready])
+
+  useEffect(() => { fetchProjects() }, [ctxCompanyId])
 
   // Names + lists for the optional Location / Activity filters
   useEffect(() => {
@@ -153,14 +194,15 @@ export default function ProfitLossPage() {
   const operatingExpenses = expenseAccounts.filter(a => getCategory(a) === "Operating Expenses")
   const otherExpenses = expenseAccounts.filter(a => !["Direct Expenses", "Operating Expenses"].includes(getCategory(a)))
 
-  const totalRevenue = revenueAccounts.reduce((s, a) => s + Math.abs(a.balance || 0), 0)
-  const totalDirect = directExpenses.reduce((s, a) => s + Math.abs(a.balance || 0), 0)
-  const totalOpEx = operatingExpenses.reduce((s, a) => s + Math.abs(a.balance || 0), 0)
-  const totalOther = otherExpenses.reduce((s, a) => s + Math.abs(a.balance || 0), 0)
+  const totalRevenue = revenueAccounts.reduce((s, a) => s + (a.balance || 0), 0)
+  const totalDirect = directExpenses.reduce((s, a) => s + (a.balance || 0), 0)
+  const totalOpEx = operatingExpenses.reduce((s, a) => s + (a.balance || 0), 0)
+  const totalOther = otherExpenses.reduce((s, a) => s + (a.balance || 0), 0)
   const totalExpenses = totalDirect + totalOpEx + totalOther
   const grossProfit = totalRevenue - totalDirect
   const netProfit = grossProfit - totalOpEx - totalOther
   const margin = totalRevenue !== 0 ? ((netProfit / totalRevenue) * 100).toFixed(1) : "0.0"
+  const grossMargin = totalRevenue !== 0 ? ((grossProfit / totalRevenue) * 100).toFixed(1) : "0.0"
 
   // ── Project comparison (load only when projects are ready) ──
   useEffect(() => {
@@ -195,11 +237,11 @@ export default function ProfitLossPage() {
         const tagRows = accounts
           .filter(a => a.type === "Revenue" || a.type === "Expense")
           .map(a => {
-            const displayTotal = Math.abs(a.balance || 0)
+            const displayTotal = (a.balance || 0)
             const tagAmounts: Record<string, number> = {}
             let allocatedTotal = 0
             projects.forEach((p: any) => {
-              const displayAmt = Math.abs(byAccount[a.id]?.[String(p.id)] || 0)
+              const displayAmt = round2(signedAmount(a.type, byAccount[a.id]?.[String(p.id)] || 0))
               tagAmounts[p.id] = displayAmt
               allocatedTotal += displayAmt
             })
@@ -211,7 +253,7 @@ export default function ProfitLossPage() {
               category: getCategory(a),
               total: displayTotal,
               projectAmounts: tagAmounts,
-              unallocated: Math.max(0, displayTotal - allocatedTotal),
+              unallocated: round2(displayTotal - allocatedTotal),
             }
           })
         setCompareRows(tagRows)
@@ -240,16 +282,16 @@ export default function ProfitLossPage() {
         .filter(a => a.type === "Revenue" || a.type === "Expense")
         .map(a => {
           const signedTotal = accountTotals[a.id] || 0
-          const displayTotal = Math.abs(signedTotal)
+          const displayTotal = round2(signedAmount(a.type, signedTotal))
           const projAmounts: Record<string, number> = {}
           let allocatedTotal = 0
           projects.forEach(p => {
             const amt = accountProject[a.id]?.[p.id] || 0
-            const displayAmt = Math.abs(amt)
+            const displayAmt = round2(signedAmount(a.type, amt))
             projAmounts[p.id] = displayAmt
             allocatedTotal += displayAmt
           })
-          const unallocated = Math.max(0, displayTotal - allocatedTotal)
+          const unallocated = round2(displayTotal - allocatedTotal)
           return {
             id: a.id,
             code: a.code,
@@ -269,31 +311,46 @@ export default function ProfitLossPage() {
     fetchCompare()
   }, [compareMode, accounts, projects, startDate, endDate, tagMode, compareBy])
 
+  // ── Drill-down: every figure opens the ledger of its account, filtered exactly like the figure ──
+  const tagFilterOn = !!selectedProjectId || (tagMode && !compareMode && (!!selectedLocationId || !!selectedActivityId))
+  // Section totals are sums of several accounts: they open the Trial Balance only when no tag filter is on
+  // (the Trial Balance has no tag filter). With a filter on, open the account lines instead.
   const navigateToTrialBalance = (type: string, category?: string) => {
-    if (tagMode && (selectedLocationId || selectedActivityId)) return
+    if (tagFilterOn) return
     const params = new URLSearchParams()
     params.set("type", type)
     if (category) params.set("category", category)
-    if (selectedProjectId) params.set("project", selectedProjectId)
     if (startDate) params.set("startDate", startDate)
     if (endDate) params.set("endDate", endDate)
     router.push(`/dashboard/reports/trial-balance?${params.toString()}`)
   }
 
   const openTrialForAccount = (account: any) => {
-    if (tagMode && (selectedLocationId || selectedActivityId)) return
-    // No project filter: go straight to the account's ledger (the ledger has no project filter)
-    if (!selectedProjectId && account?.id) {
-      const lp = new URLSearchParams()
-      lp.set("accountId", String(account.id))
-      if (startDate) lp.set("startDate", startDate)
-      if (endDate) lp.set("endDate", endDate)
-      router.push(`/dashboard/reports/ledger?${lp.toString()}`)
-      return
-    }
-    if (account.type === "Revenue") navigateToTrialBalance("Revenue")
-    else navigateToTrialBalance("Expense", getCategory(account))
+    if (!account?.id) return
+    router.push(ledgerHref({
+      accountId: account.id, startDate, endDate, periodOnly: true,
+      projectId: selectedProjectId || undefined,
+      locationId: tagMode && !compareMode ? selectedLocationId || undefined : undefined,
+      activityId: tagMode && !compareMode ? selectedActivityId || undefined : undefined,
+    }))
   }
+
+  // Comparison view: a cell opens the ledger of that account for that column ("" = the whole row, "none" = untagged)
+  const openCompareCell = (row: any, value: string) => {
+    const kind = tagMode ? compareBy : "project"
+    router.push(ledgerHref({
+      accountId: row.id, startDate, endDate, periodOnly: true,
+      projectId: kind === "project" && value ? value : undefined,
+      locationId: kind === "location" && value ? value : undefined,
+      activityId: kind === "activity" && value ? value : undefined,
+    }))
+  }
+  const drillCell = (row: any, amount: number, value: string) =>
+    Math.abs(amount) < 0.005
+      ? "–"
+      : <span className="rpt-drill" role="link" tabIndex={0} title="Open the transactions behind this figure"
+          onClick={() => openCompareCell(row, value)}
+          onKeyDown={e => { if (e.key === "Enter") openCompareCell(row, value) }}>{fmt(amount)}</span>
 
   // FOLD-EXPORT: sections folded on screen come out folded in Excel (press + there to open them)
   const handleExportExcel = () => {
@@ -304,7 +361,7 @@ export default function ProfitLossPage() {
     if (!compareMode) {
       const addSection = (key: string, heading: string, totalLabel: string, list: any[], total: number) => {
         lines.push({ c: [heading] })
-        list.forEach(a => lines.push({ c: [`    ${a.code} – ${a.name}`, amt(Math.abs(a.balance || 0))], level: 1, hidden: !fold.isOpen(key) }))
+        list.forEach(a => lines.push({ c: [`    ${a.code} – ${a.name}`, amt((a.balance || 0))], level: 1, hidden: !fold.isOpen(key) }))
         lines.push({ c: [totalLabel, amt(total)] })
       }
       addSection("revenue", "Income / Revenue", "Total Revenue", revenueAccounts, totalRevenue)
@@ -378,10 +435,10 @@ export default function ProfitLossPage() {
         endDate,
         mode: "overall" as const,
         filterLabel: tagFilterLabel,
-        revenueAccounts: revenueAccounts.map(a => ({ code: a.code, name: a.name, amount: Math.abs(a.balance || 0) })),
-        directExpenses: directExpenses.map(a => ({ code: a.code, name: a.name, amount: Math.abs(a.balance || 0) })),
-        operatingExpenses: operatingExpenses.map(a => ({ code: a.code, name: a.name, amount: Math.abs(a.balance || 0) })),
-        otherExpenses: otherExpenses.map(a => ({ code: a.code, name: a.name, amount: Math.abs(a.balance || 0) })),
+        revenueAccounts: revenueAccounts.map(a => ({ code: a.code, name: a.name, amount: (a.balance || 0) })),
+        directExpenses: directExpenses.map(a => ({ code: a.code, name: a.name, amount: (a.balance || 0) })),
+        operatingExpenses: operatingExpenses.map(a => ({ code: a.code, name: a.name, amount: (a.balance || 0) })),
+        otherExpenses: otherExpenses.map(a => ({ code: a.code, name: a.name, amount: (a.balance || 0) })),
         grossProfit,
         netProfit,
         totalRevenue,
@@ -411,6 +468,7 @@ export default function ProfitLossPage() {
 
   return (
     <div style={{ background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
+      <ReportStyles />
       <style>{`
         * { box-sizing: border-box; }
         .report-header {
@@ -441,13 +499,14 @@ export default function ProfitLossPage() {
         .section-title-text { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); transition: color 0.15s; }
         .account-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
         .account-row:hover { background: var(--card-hover); }
-        .subtotal-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 12px; font-weight: 700; font-size: 14px; border-top: 2px solid var(--border); }
-        .net-row { background: var(--card-hover); border: 1px solid var(--primary); border-radius: 10px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; margin: 0 32px 24px; }
+        .subtotal-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 12px; font-weight: 700; font-size: 14px; border-top: 2px solid var(--border-strong); background: var(--bg-soft); color: var(--text); font-variant-numeric: tabular-nums; }
+        .gross-row { margin: 0 32px 16px; display: flex; justify-content: space-between; align-items: center; padding: 14px 12px; border-radius: 8px; font-weight: 800; font-size: 15px; background: var(--card); color: var(--text); border: 1.5px solid var(--border-strong); }
+        .net-row { border: 1px solid var(--border-strong); border-radius: 10px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; margin: 0 32px 24px; }
 
         /* compare table */
         .compare-wrap { padding: 0 32px 32px; overflow-x: auto; }
         .compare-table { width: 100%; border-collapse: collapse; }
-        .compare-table th { background: ${headerBg}; color: white; padding: 10px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: right; white-space: nowrap; }
+        .compare-table th { background: ${headerBg}; color: var(--report-band-text); padding: 10px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: right; white-space: nowrap; }
         .compare-table th.col-account { text-align: left; padding-right: 4px; }
         .compare-table th.col-account + th { padding-left: 4px; }
         .compare-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; text-align: right; white-space: nowrap; }
@@ -461,6 +520,8 @@ export default function ProfitLossPage() {
         @media (max-width: 900px) {
           .kpi-row { flex-direction: column; }
           .report-header, .kpi-row, .filter-bar, .section, .net-row, .compare-wrap { padding-left: 16px; padding-right: 16px; }
+          .gross-row { margin-left: 16px; margin-right: 16px; }
+          .net-row { margin-left: 16px; margin-right: 16px; }
         }
       `}</style>
 
@@ -482,7 +543,7 @@ export default function ProfitLossPage() {
         </div>
         <div className="report-header-right">
           <div className="report-title" style={{ color: reportTextColor }}>Profit &amp; Loss</div>
-          <div className="report-period" style={{ color: reportMutedColor }}>From {startDate} to {endDate} · Amounts in PKR{loading && hasLoadedOnce.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
+          <div className="report-period" style={{ color: reportMutedColor }}>From {formatDisplayDate(startDate)} to {formatDisplayDate(endDate)} · Amounts in PKR{loading && hasLoadedOnce.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
         </div>
       </div>
 
@@ -499,18 +560,15 @@ export default function ProfitLossPage() {
         <div className="kpi-card">
           <div className="kpi-label">Net Profit / Loss</div>
           <div className="kpi-value" style={{ color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
-            {netProfit < 0 ? "-" : ""}<CurrencyTag size={12} />{fmt(netProfit)}
+            <CurrencyTag size={12} />{fmt(netProfit)}
           </div>
         </div>
       </div>
 
       {/* Filters */}
       <div className="filter-bar">
-        <Calendar size={13} color="var(--text-muted)" />
-        <input type="date" className="date-input" value={startDate} onChange={e => setStartDate(e.target.value)} />
-        <span style={{ color: "var(--text-muted)", fontSize: 12 }}>to</span>
-        <input type="date" className="date-input" value={endDate} onChange={e => setEndDate(e.target.value)} />
-        {!tagMode && (
+        <ReportDateBar mode="range" start={startDate} end={endDate} startMonth={fy.startMonth} onChange={(a, b) => { setStartDate(a); setEndDate(b) }} />
+        {!tagMode && projectsRaw.length > 0 && (
           <select className="project-select" style={{ width: 180 }} value={selectedProjectId} onChange={e => setSelectedProjectId(e.target.value)}>
             <option value="">All Projects</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -528,10 +586,12 @@ export default function ProfitLossPage() {
             </select>
           </>
         )}
+        {(tagMode || projectsRaw.length > 0) && (
         <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-muted)", cursor: "pointer" }}>
           <input type="checkbox" checked={compareMode} onChange={e => setCompareMode(e.target.checked)} />
           {tagMode ? "Compare by" : "Compare Projects"}
         </label>
+        )}
         {tagMode && compareMode && (
           <select className="project-select" style={{ width: 150 }} value={compareBy} onChange={e => setCompareBy(e.target.value as "location" | "activity")}>
             <option value="location">{tagLabels.location}</option>
@@ -542,13 +602,21 @@ export default function ProfitLossPage() {
           <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll(["revenue", "direct", "operating", "other"])} />
         </div>
         <div className="oa-export-group">
+          <button className="oa-btn oa-btn-outline" onClick={() => window.print()}><Printer size={14} /> Print</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF}><Download size={14} /> PDF</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
         </div>
       </div>
       {tagFilterLabel && (
         <div style={{ fontSize: 11, color: "var(--text-muted)", margin: "6px 0 10px" }}>
-          Showing only: {tagFilterLabel}. Click-through to the ledger is switched off while a filter is on.
+          Showing only: {tagFilterLabel}. Click any account to see the transactions behind its figure.
+        </div>
+      )}
+
+      {loadError && (
+        <div className="rpt-error" role="alert">
+          <span>The report could not be loaded: {loadError}</span>
+          <button className="oa-btn oa-btn-outline" onClick={fetchAccounts}>Retry</button>
         </div>
       )}
 
@@ -562,13 +630,13 @@ export default function ProfitLossPage() {
               <span className="section-title-text">Income / Revenue</span>
             </div>
             {fold.isOpen("revenue") && revenueAccounts.map((a, i) => (
-              <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+              <div key={a.id} className="account-row" title="Open the transactions behind this figure" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: "var(--text)" }} onClick={() => openTrialForAccount(a)}>
                 <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                 <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                <span style={{ fontSize: 13, fontWeight: 500, color: "var(--success)" }}>{fmt(a.balance || 0)}</span>
+                <span style={{ fontSize: 13, fontWeight: 500, color: amtColor(a.balance || 0), fontVariantNumeric: "tabular-nums" }}>{fmt(a.balance || 0)}</span>
               </div>
             ))}
-            <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
+            <div className="subtotal-row">
               <span>Total Revenue</span>
               <span>{fmt(totalRevenue)}</span>
             </div>
@@ -582,39 +650,39 @@ export default function ProfitLossPage() {
                 <span className="section-title-text">Cost of Goods Sold / Direct Expenses</span>
               </div>
               {fold.isOpen("direct") && directExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" title="Open the transactions behind this figure" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: "var(--text)" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--danger)" }}>{fmt(a.balance || 0)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: amtColor(a.balance || 0), fontVariantNumeric: "tabular-nums" }}>{fmt(a.balance || 0)}</span>
                 </div>
               ))}
-              <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
+              <div className="subtotal-row">
                 <span>Total Direct Expenses</span>
                 <span>{fmt(totalDirect)}</span>
               </div>
             </div>
           )}
 
-          <div style={{ margin: "0 32px 16px", display: "flex", justifyContent: "space-between", padding: "14px 12px", background: headerBg, color: "white", borderRadius: 8, fontWeight: 700 }}>
-            <span>Gross Profit</span>
-            <span>{grossProfit < 0 ? "-" : ""}{fmt(grossProfit)}</span>
+          <div className="gross-row">
+            <span>Gross Profit <span style={{ fontWeight: 500, fontSize: 12, color: "var(--text-muted)", marginLeft: 8 }}>Gross margin {grossMargin}%</span></span>
+            <span style={{ color: amtColor(grossProfit), fontVariantNumeric: "tabular-nums" }}>{fmt(grossProfit)}</span>
           </div>
 
           {operatingExpenses.length > 0 && (
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense", "Operating Expenses")}>
                 <FoldButton open={fold.isOpen("operating")} onToggle={() => fold.toggle("operating")} label="Operating Expenses" />
-                <div style={{ width: 4, height: 16, borderRadius: 2, background: "#F59E0B" }} />
+                <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--warning)" }} />
                 <span className="section-title-text">Operating Expenses</span>
               </div>
               {fold.isOpen("operating") && operatingExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" title="Open the transactions behind this figure" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: "var(--text)" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "var(--warning)" }}>{fmt(a.balance || 0)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: amtColor(a.balance || 0), fontVariantNumeric: "tabular-nums" }}>{fmt(a.balance || 0)}</span>
                 </div>
               ))}
-              <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
+              <div className="subtotal-row">
                 <span>Total Operating Expenses</span>
                 <span>{fmt(totalOpEx)}</span>
               </div>
@@ -625,30 +693,30 @@ export default function ProfitLossPage() {
             <div className="section">
               <div className="section-head" onClick={() => navigateToTrialBalance("Expense")}>
                 <FoldButton open={fold.isOpen("other")} onToggle={() => fold.toggle("other")} label="Other Expenses" />
-                <div style={{ width: 4, height: 16, borderRadius: 2, background: "#8B5CF6" }} />
+                <div style={{ width: 4, height: 16, borderRadius: 2, background: "var(--info-solid)" }} />
                 <span className="section-title-text">Other Expenses</span>
               </div>
               {fold.isOpen("other") && otherExpenses.map((a, i) => (
-                <div key={a.id} className="account-row" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: isOneAccounts ? "var(--text)" : "inherit" }} onClick={() => openTrialForAccount(a)}>
+                <div key={a.id} className="account-row" title="Open the transactions behind this figure" style={{ background: i % 2 === 0 ? rowLight : rowDark, color: "var(--text)" }} onClick={() => openTrialForAccount(a)}>
                   <span style={{ fontSize: 12, color: textMuted, minWidth: 50 }}>{a.code}</span>
                   <span style={{ fontSize: 13, flex: 1, paddingLeft: 8 }}>{a.name}</span>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: "#8B5CF6" }}>{fmt(a.balance || 0)}</span>
+                  <span style={{ fontSize: 13, fontWeight: 500, color: amtColor(a.balance || 0), fontVariantNumeric: "tabular-nums" }}>{fmt(a.balance || 0)}</span>
                 </div>
               ))}
-              <div className="subtotal-row" style={{ background: headerBg, color: "white" }}>
+              <div className="subtotal-row">
                 <span>Total Other Expenses</span>
                 <span>{fmt(totalOther)}</span>
               </div>
             </div>
           )}
 
-          <div className="net-row" style={{ background: headerBg, color: "white" }}>
+          <div className="net-row" style={{ background: headerBg, color: "var(--report-band-text)" }}>
             <div>
               <div style={{ fontSize: 16, fontWeight: 800 }}>{netProfit >= 0 ? "Net Profit" : "Net Loss"}</div>
               <div style={{ fontSize: 12, opacity: 0.8 }}>Margin: {margin}%</div>
             </div>
             <div style={{ fontSize: 28, fontWeight: 800 }}>
-              {netProfit < 0 ? "-" : ""}<CurrencyTag size={14} />{fmt(netProfit)}
+              <CurrencyTag size={14} />{fmt(netProfit)}
             </div>
           </div>
         </>
@@ -679,7 +747,7 @@ export default function ProfitLossPage() {
               <tbody>
                 {/* Revenue */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--success)" }}><FoldButton open={fold.isOpen("revenue")} onToggle={() => fold.toggle("revenue")} label="Income / Revenue" />Income / Revenue</td>
+                  <td className="td-account"><FoldButton open={fold.isOpen("revenue")} onToggle={() => fold.toggle("revenue")} label="Income / Revenue" />Income / Revenue</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -687,24 +755,24 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "var(--success)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id}>{drillCell(row, row.projectAmounts[p.id] || 0, String(p.id))}</td>
                     ))}
-                    <td style={{ color: "var(--success)" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "var(--success)" }}>{fmtOrDash(row.total)}</td>
+                    <td>{drillCell(row, row.unallocated, "none")}</td>
+                    <td style={{ fontWeight: 600 }}>{drillCell(row, row.total, "")}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "var(--success)" }}>Total Revenue</td>
+                  <td className="td-account">Total Revenue</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "var(--success)" }}>{fmt(projSubtotal(r => r.type === "Revenue", p.id))}</td>
+                    <td key={p.id}>{fmt(projSubtotal(r => r.type === "Revenue", p.id))}</td>
                   ))}
-                  <td style={{ color: "var(--success)" }}>{fmt(projUnallocatedSubtotal(r => r.type === "Revenue"))}</td>
-                  <td style={{ color: "var(--success)" }}>{fmt(projTotal(r => r.type === "Revenue"))}</td>
+                  <td>{fmt(projUnallocatedSubtotal(r => r.type === "Revenue"))}</td>
+                  <td>{fmt(projTotal(r => r.type === "Revenue"))}</td>
                 </tr>
 
                 {/* Direct Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--danger)" }}><FoldButton open={fold.isOpen("direct")} onToggle={() => fold.toggle("direct")} label="Cost of Goods Sold / Direct Expenses" />Cost of Goods Sold / Direct Expenses</td>
+                  <td className="td-account"><FoldButton open={fold.isOpen("direct")} onToggle={() => fold.toggle("direct")} label="Cost of Goods Sold / Direct Expenses" />Cost of Goods Sold / Direct Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -712,19 +780,19 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "var(--danger)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id}>{drillCell(row, row.projectAmounts[p.id] || 0, String(p.id))}</td>
                     ))}
-                    <td style={{ color: "var(--danger)" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "var(--danger)" }}>{fmtOrDash(row.total)}</td>
+                    <td>{drillCell(row, row.unallocated, "none")}</td>
+                    <td style={{ fontWeight: 600 }}>{drillCell(row, row.total, "")}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "var(--danger)" }}>Total Direct Expenses</td>
+                  <td className="td-account">Total Direct Expenses</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "var(--danger)" }}>{fmt(projSubtotal(r => r.category === "Direct Expenses", p.id))}</td>
+                    <td key={p.id}>{fmt(projSubtotal(r => r.category === "Direct Expenses", p.id))}</td>
                   ))}
-                  <td style={{ color: "var(--danger)" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Direct Expenses"))}</td>
-                  <td style={{ color: "var(--danger)" }}>{fmt(projTotal(r => r.category === "Direct Expenses"))}</td>
+                  <td>{fmt(projUnallocatedSubtotal(r => r.category === "Direct Expenses"))}</td>
+                  <td>{fmt(projTotal(r => r.category === "Direct Expenses"))}</td>
                 </tr>
 
                 {/* Gross Profit */}
@@ -736,7 +804,7 @@ export default function ProfitLossPage() {
                     const gp = rev - dir
                     return (
                       <td key={p.id} style={{ color: gp >= 0 ? "var(--success)" : "var(--danger)" }}>
-                        {gp < 0 ? "-" : ""}{fmt(Math.abs(gp))}
+                        {fmt(gp)}
                       </td>
                     )
                   })}
@@ -745,17 +813,17 @@ export default function ProfitLossPage() {
                       const uRev = projUnallocatedSubtotal(r => r.type === "Revenue")
                       const uDir = projUnallocatedSubtotal(r => r.category === "Direct Expenses")
                       const uGP = uRev - uDir
-                      return <span style={{ color: uGP >= 0 ? "var(--success)" : "var(--danger)" }}>{uGP < 0 ? "-" : ""}{fmt(Math.abs(uGP))}</span>
+                      return <span style={{ color: uGP >= 0 ? "var(--success)" : "var(--danger)" }}>{fmt(uGP)}</span>
                     })()}
                   </td>
                   <td style={{ color: grossProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
-                    {grossProfit < 0 ? "-" : ""}{fmt(Math.abs(grossProfit))}
+                    {fmt(grossProfit)}
                   </td>
                 </tr>
 
                 {/* Operating Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "var(--warning)" }}><FoldButton open={fold.isOpen("operating")} onToggle={() => fold.toggle("operating")} label="Operating Expenses" />Operating Expenses</td>
+                  <td className="td-account"><FoldButton open={fold.isOpen("operating")} onToggle={() => fold.toggle("operating")} label="Operating Expenses" />Operating Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -763,24 +831,24 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "var(--warning)" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id}>{drillCell(row, row.projectAmounts[p.id] || 0, String(p.id))}</td>
                     ))}
-                    <td style={{ color: "var(--warning)" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "var(--warning)" }}>{fmtOrDash(row.total)}</td>
+                    <td>{drillCell(row, row.unallocated, "none")}</td>
+                    <td style={{ fontWeight: 600 }}>{drillCell(row, row.total, "")}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "var(--warning)" }}>Total Operating Expenses</td>
+                  <td className="td-account">Total Operating Expenses</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "var(--warning)" }}>{fmt(projSubtotal(r => r.category === "Operating Expenses", p.id))}</td>
+                    <td key={p.id}>{fmt(projSubtotal(r => r.category === "Operating Expenses", p.id))}</td>
                   ))}
-                  <td style={{ color: "var(--warning)" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Operating Expenses"))}</td>
-                  <td style={{ color: "var(--warning)" }}>{fmt(projTotal(r => r.category === "Operating Expenses"))}</td>
+                  <td>{fmt(projUnallocatedSubtotal(r => r.category === "Operating Expenses"))}</td>
+                  <td>{fmt(projTotal(r => r.category === "Operating Expenses"))}</td>
                 </tr>
 
                 {/* Other Expenses */}
                 <tr className="section-head">
-                  <td className="td-account" style={{ color: "#8B5CF6" }}><FoldButton open={fold.isOpen("other")} onToggle={() => fold.toggle("other")} label="Other Expenses" />Other Expenses</td>
+                  <td className="td-account"><FoldButton open={fold.isOpen("other")} onToggle={() => fold.toggle("other")} label="Other Expenses" />Other Expenses</td>
                   {projects.map(p => <td key={p.id} />)}
                   <td /><td />
                 </tr>
@@ -788,19 +856,19 @@ export default function ProfitLossPage() {
                   <tr key={row.id} style={{ background: compareRows.indexOf(row) % 2 === 0 ? rowLight : rowDark }}>
                     <td className="td-account">{row.code} – {row.name}</td>
                     {projects.map(p => (
-                      <td key={p.id} style={{ color: "#8B5CF6" }}>{fmtOrDash(row.projectAmounts[p.id] || 0)}</td>
+                      <td key={p.id}>{drillCell(row, row.projectAmounts[p.id] || 0, String(p.id))}</td>
                     ))}
-                    <td style={{ color: "#8B5CF6" }}>{fmtOrDash(row.unallocated)}</td>
-                    <td style={{ fontWeight: 600, color: "#8B5CF6" }}>{fmtOrDash(row.total)}</td>
+                    <td>{drillCell(row, row.unallocated, "none")}</td>
+                    <td style={{ fontWeight: 600 }}>{drillCell(row, row.total, "")}</td>
                   </tr>
                 ))}
                 <tr className="subtotal">
-                  <td className="td-account" style={{ color: "#8B5CF6" }}>Total Other Expenses</td>
+                  <td className="td-account">Total Other Expenses</td>
                   {projects.map(p => (
-                    <td key={p.id} style={{ color: "#8B5CF6" }}>{fmt(projSubtotal(r => r.category === "Other" && r.type === "Expense", p.id))}</td>
+                    <td key={p.id}>{fmt(projSubtotal(r => r.category === "Other" && r.type === "Expense", p.id))}</td>
                   ))}
-                  <td style={{ color: "#8B5CF6" }}>{fmt(projUnallocatedSubtotal(r => r.category === "Other" && r.type === "Expense"))}</td>
-                  <td style={{ color: "#8B5CF6" }}>{fmt(projTotal(r => r.category === "Other" && r.type === "Expense"))}</td>
+                  <td>{fmt(projUnallocatedSubtotal(r => r.category === "Other" && r.type === "Expense"))}</td>
+                  <td>{fmt(projTotal(r => r.category === "Other" && r.type === "Expense"))}</td>
                 </tr>
 
                 {/* Net Profit */}
@@ -812,7 +880,7 @@ export default function ProfitLossPage() {
                     const net = rev - exp
                     return (
                       <td key={p.id} style={{ color: net >= 0 ? "var(--success)" : "var(--danger)" }}>
-                        {net < 0 ? "-" : ""}{fmt(Math.abs(net))}
+                        {fmt(net)}
                       </td>
                     )
                   })}
@@ -821,11 +889,11 @@ export default function ProfitLossPage() {
                       const uRev = projUnallocatedSubtotal(r => r.type === "Revenue")
                       const uExp = projUnallocatedSubtotal(r => r.type === "Expense")
                       const uNet = uRev - uExp
-                      return <span style={{ color: uNet >= 0 ? "var(--success)" : "var(--danger)" }}>{uNet < 0 ? "-" : ""}{fmt(Math.abs(uNet))}</span>
+                      return <span style={{ color: uNet >= 0 ? "var(--success)" : "var(--danger)" }}>{fmt(uNet)}</span>
                     })()}
                   </td>
                   <td style={{ color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
-                    {netProfit < 0 ? "-" : ""}{fmt(Math.abs(netProfit))}
+                    {fmt(netProfit)}
                   </td>
                 </tr>
               </tbody>

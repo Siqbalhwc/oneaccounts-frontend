@@ -42,11 +42,31 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
   }
 
+  // Optional tag filters (used by report drill-down): a numeric id, or "none" = lines with no tag.
+  // periodOnly=1: only the activity inside the dates (no opening balance), so the total equals the report figure.
+  const tagParams: Array<[string, string | null]> = [
+    ['project_id', searchParams.get('projectId')],
+    ['location_id', searchParams.get('locationId')],
+    ['activity_id', searchParams.get('activityId')],
+  ]
+  for (const [, v] of tagParams) {
+    if (v && v !== 'none' && !/^\d+$/.test(v)) {
+      return NextResponse.json({ error: 'Invalid filter' }, { status: 400 })
+    }
+  }
+  const periodOnly = searchParams.get('periodOnly') === '1'
+
   // 2. Build query using the AUTHENTICATED client (RLS enforced)
-  const baseQuery = (q: any) =>
-    q.eq('account_id', parseInt(accountId))
+  const baseQuery = (q: any) => {
+    let r = q.eq('account_id', parseInt(accountId))
      .eq('company_id', companyId)             // explicit filter (RLS would also catch)
      .is('journal_entries.deleted_at', null)
+    for (const [col, v] of tagParams) {
+      if (!v) continue
+      r = v === 'none' ? r.is(col, null) : r.eq(col, parseInt(v))
+    }
+    return r
+  }
 
   try {
     // Supabase returns at most 1000 rows per request, so read every line of
@@ -66,6 +86,9 @@ export async function GET(request: NextRequest) {
       if (page.length < 1000) break
     }
 
+    if (allLines.length === 0 && periodOnly) {
+      return NextResponse.json({ openingBalance: 0, lines: [], totals: { debit: 0, credit: 0 } })
+    }
     if (allLines.length === 0) {
       return NextResponse.json({
         openingBalance: 0,
@@ -107,6 +130,7 @@ export async function GET(request: NextRequest) {
       const net = (line.debit || 0) - (line.credit || 0)
 
       if (date < startDate) {
+        if (periodOnly) continue
         openingBalance += net
         if (firstBefore === null || date < firstBefore) firstBefore = date
       } else if (date >= startDate && date <= endDate) {
@@ -156,7 +180,11 @@ export async function GET(request: NextRequest) {
       finalLines.push({ ...line, isOpening: false })
     }
 
-    return NextResponse.json({ openingBalance, lines: finalLines })
+    const totals = periodLines.reduce(
+      (t: { debit: number; credit: number }, l: any) => ({ debit: t.debit + (l.debit || 0), credit: t.credit + (l.credit || 0) }),
+      { debit: 0, credit: 0 }
+    )
+    return NextResponse.json({ openingBalance, lines: finalLines, totals })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
   }

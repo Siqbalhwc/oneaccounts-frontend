@@ -1,9 +1,10 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import BackButton from "@/components/BackButton"
-import { Download } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { Download, Printer } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { usePersistedState } from "@/hooks/useReportFilters"
 import PremiumGuard from "@/components/PremiumGuard"
 import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport"
 import { useFold, FoldButton, FoldAllButtons } from "@/components/Fold"
@@ -14,6 +15,11 @@ import { useTheme } from "@/contexts/ThemeContext"
 import { round2 } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import DrillLink from "@/components/DrillLink"
+import ReportDateBar from "@/components/ReportDateBar"
+import ReportStyles from "@/components/ReportStyles"
+import { useFiscalStartMonth } from "@/hooks/useFiscalStartMonth"
+import { fiscalYearStartForDate, addDaysISO, todayISO, formatDisplayDate } from "@/lib/reportPeriod"
+import { ledgerHref } from "@/lib/reportDrill"
 
 // ── helpers ────────────────────────────────────────────────────────
 function getCategory(account: any): string {
@@ -36,6 +42,8 @@ function fmt(n: number) {
   return Math.abs(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 function sign(n: number) { return n < 0 ? "-" : "" }
+// Negative amounts in brackets (accounting convention)
+function disp(n: number) { return n < -0.004 ? `(${fmt(n)})` : fmt(n) }
 function fmtPos(n: number) { return Math.abs(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 function fmtSigned(n: number) { return (n < 0 ? "-" : "") + Math.abs(n).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
 
@@ -44,7 +52,7 @@ const FIXED_ASSET_CATS = ["Fixed Assets", "Vehicles"]
 const LIABILITY_CATS = ["Accounts Payable", "Other Current Liabilities"]
 
 function PlaceholderRow() {
-  return <div style={{ height: 40, opacity: 0, pointerEvents: "none" }}>&nbsp;</div>
+  return <div className="ph-row" style={{ height: 40, opacity: 0, pointerEvents: "none" }}>&nbsp;</div>
 }
 
 // ── AccountRow ──
@@ -54,7 +62,7 @@ function AccountRow({ account, value, onClick }: {
   onClick: (id: number) => void
 }) {
   const rounded = round2(value)
-  const display = `${sign(rounded)}${fmt(rounded)}`
+  const display = disp(rounded)
   return (
     <div className="acc-row" onClick={() => onClick(account.id)}>
       <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 50 }}>{account.code}</span>
@@ -72,7 +80,7 @@ function CategoryHeader({ cat, total, onClick, open, onToggle }: {
   onToggle: () => void
 }) {
   const rounded = round2(total)
-  const display = `${sign(rounded)}${fmt(rounded)}`
+  const display = disp(rounded)
   return (
     <div className="cat-header" onClick={onClick}>
       <FoldButton open={open} onToggle={onToggle} label={cat} />
@@ -84,7 +92,7 @@ function CategoryHeader({ cat, total, onClick, open, onToggle }: {
 
 function SubtotalBand({ label, value }: { label: string; value: number }) {
   const rounded = round2(value)
-  const display = `${sign(rounded)}${fmt(rounded)}`
+  const display = disp(rounded)
   return (
     <div className="subtotal-band">
       <span>{label}</span>
@@ -95,7 +103,7 @@ function SubtotalBand({ label, value }: { label: string; value: number }) {
 
 function TotalBand({ label, value }: { label: string; value: number }) {
   const rounded = round2(value)
-  const display = `${sign(rounded)}${fmt(rounded)}`
+  const display = disp(rounded)
   return (
     <div className="total-band">
       <span>{label}</span>
@@ -119,15 +127,15 @@ function buildSection(
   for (let i = 0; i < max; i++) {
     rows.push(
       <React.Fragment key={`row-${i}`}>
-        <div style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>{paddedLeft[i]}</div>
-        <div style={{ padding: "0 24px" }}>{paddedRight[i]}</div>
+        <div className="bs-l" style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>{paddedLeft[i]}</div>
+        <div className="bs-r" style={{ padding: "0 24px" }}>{paddedRight[i]}</div>
       </React.Fragment>
     )
   }
   rows.push(
     <React.Fragment key="subtotal-row">
-      <div style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>{leftTotal}</div>
-      <div style={{ padding: "0 24px" }}>{rightTotal}</div>
+      <div className="bs-l" style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>{leftTotal}</div>
+      <div className="bs-r" style={{ padding: "0 24px" }}>{rightTotal}</div>
     </React.Fragment>
   )
   return rows
@@ -138,22 +146,35 @@ function BalanceSheetContent() {
   const [accounts, setAccounts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const fold = useFold() // FOLD-EXPORT
-  const now = new Date()
-  const asOfDate = now.toISOString().split("T")[0]
+  const searchParams = useSearchParams()
+  const fy = useFiscalStartMonth()
+  const [asOfDate, setAsOfDate] = usePersistedState("asOfDate", searchParams.get("asOfDate") || todayISO())
+  const [loadError, setLoadError] = useState("")
+  const hasLoaded = useRef(false)
+  // Profit of the fiscal year that contains the as-at date (null = not known yet / could not be read)
+  const [fyProfit, setFyProfit] = useState<number | null>(null)
+  const fyStart = fiscalYearStartForDate(fy.startMonth, asOfDate)
 
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const { theme: themeMode } = useTheme()
   const isDarkTheme = themeMode === "dark"
   const isOneAccounts = themeMode === "oneaccounts"
   const isLightStyle = themeMode === "light" || isOneAccounts || themeMode === "ledger"
-  const reportTextColor = isOneAccounts ? "#1E293B" : "var(--text)"
-  const reportMutedColor = isOneAccounts ? "#64748B" : "var(--text-muted)"
+  const reportTextColor = "var(--text)"
+  const reportMutedColor = "var(--text-muted)"
 
   const fetchBalanceSheet = async () => {
+    if (!asOfDate) return
     setLoading(true)
+    setLoadError("")
     try {
       const res = await fetch(`/api/balance-sheet?asOfDate=${encodeURIComponent(asOfDate)}`)
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) {
+        const raw = await res.text()
+        let msg = raw
+        try { msg = JSON.parse(raw).error || raw } catch { /* plain text */ }
+        throw new Error(msg || "The balance sheet could not be loaded")
+      }
       const json = await res.json()
       const mapped = (json || []).map((row: any) => ({
         id: row.account_id,
@@ -164,16 +185,33 @@ function BalanceSheetContent() {
         net: Number(row.net), // raw net (debit - credit)
       }))
       setAccounts(mapped)
-    } catch (e) {
+    } catch (e: any) {
       console.error(e)
+      setAccounts([])
+      setLoadError(e?.message || "The balance sheet could not be loaded")
     } finally {
       setLoading(false)
+      hasLoaded.current = true
     }
   }
 
   useEffect(() => {
+    if (!fy.ready) return
     fetchBalanceSheet()
-  }, [])
+  }, [asOfDate, fy.ready])
+
+  // Current-year profit (fiscal year of the as-at date, up to that date) so equity can show
+  // Prior years and Current year separately. Same source as the Profit & Loss report.
+  useEffect(() => {
+    if (!fy.ready || !asOfDate) return
+    let cancelled = false
+    setFyProfit(null)
+    fetch(`/api/profit-loss?startDate=${encodeURIComponent(fyStart)}&endDate=${encodeURIComponent(asOfDate)}`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error("profit"))))
+      .then(rows => { if (!cancelled) setFyProfit(round2((rows || []).reduce((t: number, r: any) => t + (Number(r.net) || 0), 0))) })
+      .catch(() => { if (!cancelled) setFyProfit(null) })
+    return () => { cancelled = true }
+  }, [asOfDate, fyStart, fy.ready])
 
   // ── Get display value: for assets, net; for liabilities/equity, -net ──
   const getDisplayValue = (account: any): number => {
@@ -208,31 +246,48 @@ function BalanceSheetContent() {
 
   const equityAccounts = accounts.filter(a => a.type === "Equity")
   const retainedEarningsAccount = equityAccounts.find(a => a.code === "3100")
-  const otherEquityAccounts = equityAccounts.filter(a => a.code !== "3100")
-  const totalOtherEquity = otherEquityAccounts.reduce((s, a) => s + getDisplayValue(a), 0)
+  // Every equity account counts, including 3100 when it holds a balance (it used to be dropped).
+  const shownEquity = equityAccounts.filter(a => a.code !== "3100" || Math.abs(a.net) >= 0.005)
+  const totalEquityAccounts = equityAccounts.reduce((s, a) => s + getDisplayValue(a), 0)
 
-  const revenue = accounts.filter(a => a.type === "Revenue").reduce((s, a) => s + Math.abs(getDisplayValue(a)), 0)
-  const expenses = accounts.filter(a => a.type === "Expense").reduce((s, a) => s + Math.abs(getDisplayValue(a)), 0)
-  const netProfit = revenue - expenses
+  // Profit to date = credit - debit over all income and expense accounts (signed; a refund or contra account reduces it)
+  const allProfit = round2(-accounts.filter(a => a.type === "Revenue" || a.type === "Expense").reduce((s, a) => s + a.net, 0))
+  const netProfit = allProfit
+  const curProfit = fyProfit                         // this fiscal year, or null if unknown
+  const priorProfit = curProfit === null ? null : round2(allProfit - curProfit)
 
-  // For equity: retained earnings (net profit) is shown as positive if profit, negative if loss
-  const totalEquity = totalOtherEquity + netProfit
+  const totalEquity = totalEquityAccounts + allProfit
   const totalLiabEquity = totalLiabilities + totalEquity
-  const isBalanced = Math.abs(totalAssets - totalLiabEquity) < 1
+  const balanceDiff = round2(totalAssets - totalLiabEquity)
+  const isBalanced = balanceDiff === 0
+
+  // Equity lines that come from profit (not from an account)
+  const profitLines: { key: string; label: string; value: number; from: string; to: string }[] =
+    curProfit === null
+      ? [{ key: "all", label: "Retained Earnings & Net Profit (all periods)", value: allProfit, from: "2000-01-01", to: asOfDate }]
+      : [
+          ...(Math.abs(priorProfit as number) >= 0.005
+            ? [{ key: "prior", label: "Prior Years Profit / (Loss)", value: priorProfit as number, from: "2000-01-01", to: addDaysISO(fyStart, -1) }]
+            : []),
+          { key: "cur", label: "Current Year Profit / (Loss)", value: curProfit, from: fyStart, to: asOfDate },
+        ]
 
   const navigateToTrialBalance = (type: string, category?: string) => {
     const params = new URLSearchParams()
     params.set("type", type)
     if (category) params.set("category", category)
+    params.set("startDate", "2000-01-01")
+    params.set("endDate", asOfDate)
     router.push(`/dashboard/reports/trial-balance?${params.toString()}`)
   }
 
+  // Account balance as at the date = opening (everything before the fiscal year) + this year's activity
   const openLedger = (id: number) => {
-    router.push(`/dashboard/reports/ledger?accountId=${id}&startDate=${now.getFullYear()}-01-01&endDate=${asOfDate}`)
+    router.push(ledgerHref({ accountId: id, startDate: fyStart, endDate: asOfDate }))
   }
 
-  const openProfitLoss = () => {
-    router.push(`/dashboard/reports/profit-loss?startDate=${now.getFullYear()}-01-01&endDate=${asOfDate}`)
+  const openProfitLoss = (from: string, to: string) => {
+    router.push(`/dashboard/reports/profit-loss?startDate=${from}&endDate=${to}`)
   }
 
   // ── PDF export ──
@@ -265,21 +320,13 @@ function BalanceSheetContent() {
       return sections
     }
 
-    const equityItems = otherEquityAccounts.map(a => ({
+    const equityItems = shownEquity.map(a => ({
       text: `${a.code} – ${a.name}`,
       amount: getDisplayValue(a),
       isHeader: false,
       indent: 8,
     }))
-
-    equityItems.push({
-      text: retainedEarningsAccount
-        ? `${retainedEarningsAccount.code} – ${retainedEarningsAccount.name}`
-        : "Retained Earnings (Net P&L)",
-      amount: netProfit,
-      isHeader: false,
-      indent: 8,
-    })
+    profitLines.forEach(l => equityItems.push({ text: l.label, amount: l.value, isHeader: false, indent: 8 }))
 
     const contact = await getCompanyContact(ctxCompanyId)
     const pdfData = {
@@ -341,8 +388,8 @@ function BalanceSheetContent() {
     blank()
     lines.push({ c: ["Equity", amt(totalEquity)] })
     const hideEquity = !fold.isOpen("Equity")
-    otherEquityAccounts.forEach(a => lines.push({ c: [`      ${a.code} - ${a.name}`, amt(getDisplayValue(a))], level: 1, hidden: hideEquity }))
-    lines.push({ c: [retainedEarningsAccount ? `      ${retainedEarningsAccount.code} - ${retainedEarningsAccount.name}` : "      Retained Earnings (Net P&L)", amt(netProfit)], level: 1, hidden: hideEquity })
+    shownEquity.forEach(a => lines.push({ c: [`      ${a.code} - ${a.name}`, amt(getDisplayValue(a))], level: 1, hidden: hideEquity }))
+    profitLines.forEach(l => lines.push({ c: [`      ${l.label}`, amt(l.value)], level: 1, hidden: hideEquity }))
     lines.push({ c: ["Total Equity", amt(totalEquity)] })
     blank()
     lines.push({ c: ["TOTAL LIABILITIES + EQUITY", amt(totalLiabEquity)] })
@@ -450,24 +497,18 @@ function BalanceSheetContent() {
   const equityRows: React.ReactElement[] = [
     <h3 key="h3eq" style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", margin: "0 0 16px" }}><FoldButton open={fold.isOpen("Equity")} onToggle={() => fold.toggle("Equity")} label="Equity" />Equity</h3>
   ]
-  if (fold.isOpen("Equity")) otherEquityAccounts.forEach(a => {
+  if (fold.isOpen("Equity")) shownEquity.forEach(a => {
     equityRows.push(
       <AccountRow key={a.id} account={a} value={getDisplayValue(a)} onClick={openLedger} />
     )
   })
-  if (fold.isOpen("Equity")) equityRows.push(
-    <div key="re" className="acc-row" onClick={openProfitLoss} style={{ cursor: "pointer" }}>
-      <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 50 }}>
-        {retainedEarningsAccount ? retainedEarningsAccount.code : "R/E"}
-      </span>
-      <span style={{ fontSize: 12, color: "var(--text)", flex: 1, paddingLeft: 8 }}>
-        {retainedEarningsAccount ? retainedEarningsAccount.name : "Retained Earnings (Net P&L)"}
-      </span>
-      <span style={{ fontSize: 12, color: netProfit >= 0 ? "var(--success)" : "var(--danger)" }}>
-        {sign(netProfit)}{fmt(netProfit)}
-      </span>
+  if (fold.isOpen("Equity")) profitLines.forEach(l => equityRows.push(
+    <div key={`pl-${l.key}`} className="acc-row" onClick={() => openProfitLoss(l.from, l.to)} title="Open the Profit & Loss behind this figure" style={{ cursor: "pointer" }}>
+      <span style={{ fontSize: 11, color: "var(--text-muted)", minWidth: 50 }}>P&amp;L</span>
+      <span style={{ fontSize: 12, color: "var(--text)", flex: 1, paddingLeft: 8 }}>{l.label}</span>
+      <span style={{ fontSize: 12, color: l.value < 0 ? "var(--danger)" : "var(--text-muted)" }}>{disp(round2(l.value))}</span>
     </div>
-  )
+  ))
 
   const fixedVsEquitySection = buildSection(
     fixedAssetRows, equityRows,
@@ -477,10 +518,10 @@ function BalanceSheetContent() {
 
   const grandTotals = (
     <React.Fragment key="gt">
-      <div style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>
+      <div className="bs-l" style={{ borderRight: "1px solid var(--border)", padding: "0 24px" }}>
         <TotalBand label="TOTAL ASSETS" value={totalAssets} />
       </div>
-      <div style={{ padding: "0 24px" }}>
+      <div className="bs-r" style={{ padding: "0 24px" }}>
         <TotalBand label="TOTAL LIABILITIES + EQUITY" value={totalLiabEquity} />
       </div>
     </React.Fragment>
@@ -493,7 +534,7 @@ function BalanceSheetContent() {
     grandTotals,
   ]
 
-  if (loading) return (
+  if (loading && !hasLoaded.current) return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh", background: "var(--bg)", color: "var(--text-muted)", fontFamily: "'Inter', sans-serif", gap: 12 }}>
       <div style={{ width: 20, height: 20, border: "2px solid var(--primary)", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
       Loading balance sheet…
@@ -503,8 +544,12 @@ function BalanceSheetContent() {
 
   return (
     <div style={{ background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)", transition: "background 0.3s, color 0.3s" }}>
+      <ReportStyles />
       <style>{`
         * { box-sizing: border-box; }
+
+        .project-select { height: 34px; border: 1.5px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 12px; background: var(--card); color: var(--text); outline: none; font-family: inherit; }
+        .project-select:focus { border-color: var(--primary); }
 
         .report-header {
           background: var(--card);
@@ -637,7 +682,7 @@ function BalanceSheetContent() {
         }
 
         @media print {
-          .report-header, .kpi-row, .filter-bar { display: none !important; }
+          .kpi-row { display: none !important; }
           body { background: white !important; color: black !important; }
           .kpi-card, .subtotal-band, .total-band {
             box-shadow: none !important;
@@ -645,7 +690,10 @@ function BalanceSheetContent() {
           }
         }
         @media (max-width: 900px) {
-          .bs-grid { grid-template-columns: 1fr; padding: 0 16px; }
+          .bs-grid { display: flex; flex-direction: column; padding: 0 16px; }
+          .bs-l { order: 1; border-right: none !important; }
+          .bs-r { order: 2; }
+          .ph-row { display: none; }
           .report-header, .kpi-row, .filter-bar { padding-left: 16px; padding-right: 16px; }
           .section { margin-left: 16px; margin-right: 16px; }
         }
@@ -677,7 +725,7 @@ function BalanceSheetContent() {
         </div>
         <div className="report-header-right">
           <div className="report-title" style={{ color: reportTextColor }}>Balance Sheet</div>
-          <div className="report-period" style={{ color: reportMutedColor }}>As at {now.toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })} · Amounts in PKR</div>
+          <div className="report-period" style={{ color: reportMutedColor }}>As at {formatDisplayDate(asOfDate)} · Amounts in PKR{loading && hasLoaded.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
         </div>
       </div>
 
@@ -685,38 +733,47 @@ function BalanceSheetContent() {
         <div className="kpi-card">
           <div className="kpi-label">Total Assets</div>
           <div className="kpi-value" style={{ color: "var(--primary)" }}>
-            <span className="currency-prefix">PKR</span> {fmt(totalAssets)}
+            <span className="currency-prefix">PKR</span> {disp(totalAssets)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Liabilities</div>
           <div className="kpi-value" style={{ color: "var(--danger)" }}>
-            <span className="currency-prefix">PKR</span> {fmt(totalLiabilities)}
+            <span className="currency-prefix">PKR</span> {disp(totalLiabilities)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Equity</div>
-          <div className="kpi-value" style={{ color: "#A78BFA" }}>
-            <span className="currency-prefix">PKR</span> {fmt(totalEquity)}
+          <div className="kpi-value" style={{ color: "var(--kpi-info)" }}>
+            <span className="currency-prefix">PKR</span> {disp(totalEquity)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Balanced?</div>
           <div className="kpi-value" style={{ color: isBalanced ? "var(--success)" : "var(--danger)", fontSize: 18 }}>
-            {isBalanced ? "✓ In Balance" : "✗ Imbalance"}
+            {isBalanced ? "✓ In Balance" : `✗ Out of balance by ${fmt(balanceDiff)}`}
           </div>
         </div>
       </div>
 
       <div className="filter-bar">
+        <ReportDateBar mode="asat" start={asOfDate} end={asOfDate} startMonth={fy.startMonth} onChange={(_a, b) => setAsOfDate(b)} />
         <div style={{ marginLeft: "auto" }}>
           <FoldAllButtons onUnfold={fold.unfoldAll} onFold={() => fold.foldAll([...CURRENT_ASSET_CATS, ...FIXED_ASSET_CATS, ...LIABILITY_CATS, "Other Assets", "Other Liabilities", "Equity"])} />
         </div>
         <div className="oa-export-group">
+          <button className="oa-btn oa-btn-outline" onClick={() => window.print()}><Printer size={14} /> Print</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportPDF}><Download size={14} /> PDF</button>
           <button className="oa-btn oa-btn-outline" onClick={handleExportExcel}><Download size={14} /> Excel</button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="rpt-error" role="alert">
+          <span>The balance sheet could not be loaded: {loadError}</span>
+          <button className="oa-btn oa-btn-outline" onClick={fetchBalanceSheet}>Retry</button>
+        </div>
+      )}
 
       <div className="bs-grid">
         {syncedRows}
@@ -724,7 +781,7 @@ function BalanceSheetContent() {
 
       <div style={{ padding: "12px 32px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--text-soft)" }}>
         <span>Generated {new Date().toLocaleString("en-PK")}</span>
-        <span>OneAccounts · Shahid Iqbal &amp; Co</span>
+        <span>OneAccounts · {companyName || ""}</span>
       </div>
     </div>
   )

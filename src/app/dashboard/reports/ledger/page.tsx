@@ -17,6 +17,10 @@ import { round2, fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import OpeningDrillLink from "@/components/OpeningDrillLink"
 import { openingDrillHref } from "@/lib/openingDrill"
+import DrillLink from "@/components/DrillLink"
+import { sourceHref } from "@/lib/drilldown"
+import { sourceLabel } from "@/lib/reportDrill"
+import { X } from "lucide-react"
 
 type SortField = "date" | "entry_no" | "description" | "debit" | "credit" | "running_balance"
 type SortDir   = "asc" | "desc"
@@ -41,6 +45,35 @@ export default function LedgerPage() {
   const now = new Date()
   const [startDate, setStartDate] = usePersistedState("startDate", searchParams.get("startDate") || `${now.getFullYear()}-01-01`)
   const [endDate,   setEndDate]   = usePersistedState("endDate", searchParams.get("endDate")   || now.toISOString().split("T")[0])
+
+  // Drill-down filters coming from a report (Profit & Loss etc.): a numeric id, or "none" = lines with no tag
+  const [tagProject,  setTagProject]  = useState(searchParams.get("projectId")  || "")
+  const [tagLocation, setTagLocation] = useState(searchParams.get("locationId") || "")
+  const [tagActivity, setTagActivity] = useState(searchParams.get("activityId") || "")
+  const [periodOnly,  setPeriodOnly]  = useState(searchParams.get("periodOnly") === "1")
+  const [tagNames, setTagNames] = useState<Record<string, string>>({})
+  const [apiTotals, setApiTotals] = useState<{ debit: number; credit: number } | null>(null)
+  const urlKey = searchParams.toString()
+  useEffect(() => {
+    setTagProject(searchParams.get("projectId") || "")
+    setTagLocation(searchParams.get("locationId") || "")
+    setTagActivity(searchParams.get("activityId") || "")
+    setPeriodOnly(searchParams.get("periodOnly") === "1")
+  }, [urlKey])
+
+  // Names for the filter chips (small lookups; failure just shows the id)
+  useEffect(() => {
+    const cid = ctxCompanyId || companyId
+    if (!cid) return
+    const look = (key: string, table: string, id: string) => {
+      if (!id || id === "none") return
+      supabase.from(table).select("name").eq("id", Number(id)).eq("company_id", cid).maybeSingle()
+        .then(({ data }) => { if (data) setTagNames(n => ({ ...n, [key]: (data as any).name })) })
+    }
+    look("project", "projects", tagProject)
+    look("location", "locations", tagLocation)
+    look("activity", "activities", tagActivity)
+  }, [tagProject, tagLocation, tagActivity, ctxCompanyId, companyId])
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [loading,     setLoading]     = useState(true)
@@ -84,6 +117,10 @@ export default function LedgerPage() {
       startDate,
       endDate,
     })
+    if (tagProject)  params.set("projectId",  tagProject)
+    if (tagLocation) params.set("locationId", tagLocation)
+    if (tagActivity) params.set("activityId", tagActivity)
+    if (periodOnly)  params.set("periodOnly", "1")
 
     try {
       const res  = await fetch(`/api/general-ledger?${params.toString()}`)
@@ -93,6 +130,7 @@ export default function LedgerPage() {
         setLedgerLines([])
       } else {
         setLedgerLines(data.lines || [])
+        setApiTotals(data.totals || null)
       }
     } catch (e: any) {
       setErrorMsg(e.message || "Failed to load ledger")
@@ -103,7 +141,7 @@ export default function LedgerPage() {
 
   useEffect(() => {
     if (selectedAccountId && companyId) fetchLedger()
-  }, [selectedAccountId, companyId, startDate, endDate])
+  }, [selectedAccountId, companyId, startDate, endDate, tagProject, tagLocation, tagActivity, periodOnly])
 
   // ── Sorting – now includes entry_no separately ─────────────────
   const sortedLines = useMemo(() => {
@@ -225,6 +263,27 @@ export default function LedgerPage() {
         </div>
       )}
 
+      {(tagProject || tagLocation || tagActivity || periodOnly) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14, fontSize: 12 }}>
+          {[
+            { label: "Project", value: tagProject, name: tagNames.project, clear: () => setTagProject("") },
+            { label: "Location", value: tagLocation, name: tagNames.location, clear: () => setTagLocation("") },
+            { label: "Activity", value: tagActivity, name: tagNames.activity, clear: () => setTagActivity("") },
+          ].filter(c => c.value).map(c => (
+            <span key={c.label} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--primary-bg)", border: "1px solid var(--primary-border)", color: "var(--text)", borderRadius: 999, padding: "4px 6px 4px 12px", fontWeight: 600 }}>
+              {c.label}: {c.value === "none" ? "Not tagged" : (c.name || `#${c.value}`)}
+              <button type="button" onClick={c.clear} aria-label={`Remove ${c.label} filter`} title="Remove this filter" style={{ display: "flex", background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)", padding: 2 }}><X size={13} /></button>
+            </span>
+          ))}
+          {periodOnly && (
+            <span style={{ color: "var(--text-muted)" }}>
+              Showing only the activity inside the selected dates, so the total matches the report figure.{" "}
+              <button type="button" onClick={() => setPeriodOnly(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--primary)", fontSize: 12, padding: 0, textDecoration: "underline" }}>Include opening balance</button>
+            </span>
+          )}
+        </div>
+      )}
+
       {selectedAccountId && account ? (
         <>
           {/* Account info banner */}
@@ -247,7 +306,7 @@ export default function LedgerPage() {
               <div className="summary-value" style={{ color: "var(--success)", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(totalCredit)}</div>
             </div>
             <div className="summary-item">
-              <div className="summary-label">Closing Balance</div>
+              <div className="summary-label">{periodOnly ? "Net for Period" : "Closing Balance"}</div>
               <div className="summary-value" style={{ color: closingBalance >= 0 ? "var(--success)" : "var(--danger)" }}>
                 <CurrencyTag size={12} />{fmtMoney(Math.abs(closingBalance))}
                 <span style={{ fontSize: 13, fontWeight: 500, marginLeft: 4 }}>{closingBalance >= 0 ? "Dr" : "Cr"}</span>
@@ -279,7 +338,14 @@ export default function LedgerPage() {
                   title={line.isOpening ? "" : "Click to view journal entry"}
                 >
                   <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
-                  <span style={{ color: "var(--primary)", fontSize: 12 }}>{line.entry_no}</span>
+                  <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                    <span style={{ color: "var(--primary)", fontSize: 12 }}>{line.entry_no}</span>
+                    {!line.isOpening && sourceHref(line.source_type, line.source_id) && (
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        <DrillLink href={sourceHref(line.source_type, line.source_id)} title="Open the source document">{sourceLabel(line.source_type)} ↗</DrillLink>
+                      </span>
+                    )}
+                  </span>
                   <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.isOpening ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink> : <>{line.description}</>}</span>
                   <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
                   <span style={{ textAlign: "right", color: line.debit  > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
