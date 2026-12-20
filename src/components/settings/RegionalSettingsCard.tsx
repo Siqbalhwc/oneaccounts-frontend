@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Globe2 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
-import { COUNTRIES, allTimeZones, countryByCode, timeZoneOffsetLabel } from "@/lib/countries"
+import { COUNTRIES, BASE_CURRENCIES, allTimeZones, countryByCode, timeZoneOffsetLabel } from "@/lib/countries"
 import { invalidateCompanyProfile } from "@/hooks/useCompanyProfile"
 
 // Settings > Company > Regional settings. Country, time zone and base currency of THIS company.
@@ -22,7 +22,8 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
   const [countryCode, setCountryCode] = useState("PK")
   const [timeZone, setTimeZone] = useState("Asia/Karachi")
   const [currency, setCurrency] = useState("PKR")
-  const [saved, setSaved] = useState({ countryCode: "PK", timeZone: "Asia/Karachi" })
+  const [saved, setSaved] = useState({ countryCode: "PK", timeZone: "Asia/Karachi", currency: "PKR" })
+  const [hasPostings, setHasPostings] = useState<boolean | null>(null)   // null = still checking
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -34,20 +35,26 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
         const cc = (data as any).country_code || "PK"
         const tz = (data as any).timezone || "Asia/Karachi"
         setCountryCode(cc); setTimeZone(tz); setCurrency((data as any).base_currency_code || "PKR")
-        setSaved({ countryCode: cc, timeZone: tz })
+        setSaved({ countryCode: cc, timeZone: tz, currency: (data as any).base_currency_code || "PKR" })
       })
+    // The base currency is locked once the company has any posting
+    supabase.from("journal_entries").select("id").eq("company_id", companyId).limit(1)
+      .then(({ data, error }) => setHasPostings(error ? true : (data || []).length > 0))
   }, [companyId, supabase])
 
-  const dirty = countryCode !== saved.countryCode || timeZone !== saved.timeZone
+  const currencyLocked = hasPostings !== false          // locked while checking or when transactions exist
+const dirty = countryCode !== saved.countryCode || timeZone !== saved.timeZone || currency !== saved.currency
   const country = countryByCode(countryCode)
 
   const save = async () => {
     setSaving(true); setMsg(null)
-    const { error } = await supabase.from("companies").update({ country_code: countryCode, timezone: timeZone }).eq("id", companyId)
+    const patch: Record<string, string> = { country_code: countryCode, timezone: timeZone }
+    if (currency !== saved.currency) patch.base_currency_code = currency
+    const { error } = await supabase.from("companies").update(patch).eq("id", companyId)
     setSaving(false)
     if (error) { setMsg({ ok: false, text: error.message }); return }
     invalidateCompanyProfile(companyId)
-    setSaved({ countryCode, timeZone })
+    setSaved({ countryCode, timeZone, currency })
     setMsg({ ok: true, text: "Regional settings saved." })
   }
 
@@ -61,7 +68,7 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
       <div style={field}>
         <label className="inv-label" htmlFor="rs-country">Country</label>
         <select id="rs-country" className="inv-input" value={countryCode} disabled={!isAdmin}
-          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c) setTimeZone(c.timeZone) }}>
+          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c) { setTimeZone(c.timeZone); if (!currencyLocked) setCurrency(c.currency) } }}>
           {COUNTRIES.map(c => (
             <option key={c.code} value={c.code}>{c.name}</option>
           ))}
@@ -80,15 +87,17 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
       </div>
 
       <div style={field}>
-        <label className="inv-label">Base currency</label>
-        <div className="inv-input" style={{ display: "flex", alignItems: "center", background: "var(--bg-soft)", color: "var(--text)", cursor: "not-allowed" }}>
-          {currency}{country && country.currency === currency ? ` - ${country.currencyName}` : ""}
-        </div>
+        <label className="inv-label" htmlFor="rs-cur">Base currency</label>
+        <select id="rs-cur" className="inv-input" value={currency} disabled={!isAdmin || currencyLocked} onChange={e => setCurrency(e.target.value)}>
+          {BASE_CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}
+        </select>
         <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-          The base currency is fixed once the company has transactions.
-          {country && country.currency !== currency
-            ? ` ${country.name} uses ${country.currency}. Your books stay in ${currency} for now; ${country.currency} becomes available as a base currency in a coming release.`
-            : " Other currencies become available in a coming release."}
+          {hasPostings === null
+            ? "Checking whether this company already has transactions..."
+            : hasPostings
+              ? "Locked: this company already has transactions, so its base currency cannot change. Country and time zone can."
+              : "Follows the country you choose, and can be changed until the first transaction is posted. After that it is locked."}
+          {" "}Until the currency-display release, screens, PDFs and messages still print "PKR".
         </p>
       </div>
 

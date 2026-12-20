@@ -1,6 +1,6 @@
 // Countries OneAccounts is opened for. A country decides the default time zone, base currency
-// and fiscal-year start. `enabled` = can be chosen today. The others unlock when the base-currency
-// display work (G3) is finished, so a company is never shown in the wrong currency.
+// and fiscal-year start. All launch countries can be chosen. Note: until the currency-display release (G3)
+// screens and PDFs still print "PKR" whatever the base currency is.
 
 export interface CountryInfo {
   code: string            // ISO 3166-1 alpha-2
@@ -17,6 +17,14 @@ export const COUNTRIES: CountryInfo[] = [
   { code: "AE", name: "United Arab Emirates", timeZone: "Asia/Dubai",   currency: "AED", currencyName: "UAE Dirham",    fiscalStartMonth: 1, enabled: false },
   { code: "SA", name: "Saudi Arabia", timeZone: "Asia/Riyadh",  currency: "SAR", currencyName: "Saudi Riyal",        fiscalStartMonth: 1, enabled: false },
   { code: "BD", name: "Bangladesh",   timeZone: "Asia/Dhaka",   currency: "BDT", currencyName: "Bangladeshi Taka",   fiscalStartMonth: 7, enabled: false },
+]
+
+// Base currencies a company can choose in this release (matches the database guard).
+export const BASE_CURRENCIES: { code: string; name: string }[] = [
+  { code: "PKR", name: "Pakistani Rupee" },
+  { code: "AED", name: "UAE Dirham" },
+  { code: "SAR", name: "Saudi Riyal" },
+  { code: "BDT", name: "Bangladeshi Taka" },
 ]
 
 export const DEFAULT_PROFILE = { countryCode: "PK", timeZone: "Asia/Karachi", currency: "PKR" }
