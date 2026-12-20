@@ -8,10 +8,11 @@ import { COUNTRIES, allTimeZones, countryByCode, timeZoneOffsetLabel } from "@/l
 import { invalidateCompanyProfile } from "@/hooks/useCompanyProfile"
 
 // Settings > Company > Regional settings. Country, time zone and base currency of THIS company.
-// Only an administrator can change them (the database enforces it too). The base currency is shown
-// but fixed: other currencies open with the next release and it locks after the first transaction.
+// Only an administrator can change them (the database enforces it too). Any launch country can be chosen;
+// choosing one sets its time zone. The base currency stays PKR for now (other currencies come with the
+// currency-display release) and locks after the first transaction.
 export default function RegionalSettingsCard({ companyId }: { companyId: string }) {
-  const { role } = useRole()
+  const { role, loading: roleLoading } = useRole()
   const isAdmin = role === "admin"
   const supabase = useMemo(
     () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
@@ -52,17 +53,17 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
 
   const field: React.CSSProperties = { marginBottom: 16 }
   return (
-    <div style={{ marginBottom: 24, padding: 16, border: "1px solid var(--border)", borderRadius: 12, background: "var(--card)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, fontWeight: 700, fontSize: 14 }}>
+    <div className="cs-card">
+      <div className="cs-h">
         <Globe2 size={16} color="var(--primary)" /> Regional settings
       </div>
 
       <div style={field}>
         <label className="inv-label" htmlFor="rs-country">Country</label>
         <select id="rs-country" className="inv-input" value={countryCode} disabled={!isAdmin}
-          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c?.enabled) setTimeZone(c.timeZone) }}>
+          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c) setTimeZone(c.timeZone) }}>
           {COUNTRIES.map(c => (
-            <option key={c.code} value={c.code} disabled={!c.enabled}>{c.name}{c.enabled ? "" : " (coming soon)"}</option>
+            <option key={c.code} value={c.code}>{c.name}</option>
           ))}
         </select>
       </div>
@@ -84,7 +85,10 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
           {currency}{country && country.currency === currency ? ` - ${country.currencyName}` : ""}
         </div>
         <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-          Other currencies open with a coming release. The base currency is fixed once the company has transactions.
+          The base currency is fixed once the company has transactions.
+          {country && country.currency !== currency
+            ? ` ${country.name} uses ${country.currency}. Your books stay in ${currency} for now; ${country.currency} becomes available as a base currency in a coming release.`
+            : " Other currencies become available in a coming release."}
         </p>
       </div>
 
@@ -94,7 +98,7 @@ export default function RegionalSettingsCard({ companyId }: { companyId: string 
           {saving ? "Saving..." : "Save regional settings"}
         </button>
       ) : (
-        <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Only an administrator can change these settings.</p>
+        <p style={{ fontSize: 12, color: "var(--text-muted)" }}>{roleLoading ? "Checking your access..." : `Only an administrator can change these settings. Your role here is: ${role || "unknown"}.`}</p>
       )}
       {msg && <span role="status" style={{ marginLeft: 10, fontSize: 12, color: msg.ok ? "var(--success)" : "var(--danger)" }}>{msg.text}</span>}
     </div>
