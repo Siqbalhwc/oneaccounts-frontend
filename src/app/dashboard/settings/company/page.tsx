@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Upload, Save } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
+import RegionalSettingsCard from "@/components/settings/RegionalSettingsCard"
 
 interface CompanySettings {
   business_name: string
@@ -340,6 +341,8 @@ export default function CompanySettingsPage() {
               This determines the default reporting period. For example, if your fiscal year starts in July, all reports will default to July–June.
             </p>
           </div>
+
+          {companyId && <RegionalSettingsCard companyId={companyId} />}
 
           <div style={{ marginBottom: 20 }}>
             <label className="inv-label">Company Logo</label>
