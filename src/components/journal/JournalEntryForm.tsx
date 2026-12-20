@@ -4,6 +4,7 @@
 //  edit -> update_journal_entry   (only entries posted manually from this screen; goes back to the entry after saving)
 // Colours come from theme variables only; status is shown with a dot + text so it stays readable in all 3 themes.
 import { useEffect, useMemo, useRef, useState } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -333,8 +334,8 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
               <span>Narration</span>
               {showLoc && <span>Location</span>}
               {showAct && <span>Activity</span>}
-              <span className="r">Debit (PKR)</span>
-              <span className="r">Credit (PKR)</span>
+              <span className="r">Debit (<Cur />)</span>
+              <span className="r">Credit (<Cur />)</span>
               <span />
             </div>
 
@@ -368,11 +369,11 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
                     </div>
                   )}
                   <div className="lf">
-                    <span className="lf-label">Debit (PKR)</span>
+                    <span className="lf-label">Debit (<Cur />)</span>
                     <input className="je-input r" type="number" inputMode="decimal" min="0" step="0.01" value={l.debit || ""} onChange={(e) => onAmount(l.k, "debit", e.target.value)} placeholder="0.00" />
                   </div>
                   <div className="lf">
-                    <span className="lf-label">Credit (PKR)</span>
+                    <span className="lf-label">Credit (<Cur />)</span>
                     <input className="je-input r" type="number" inputMode="decimal" min="0" step="0.01" value={l.credit || ""} onChange={(e) => onAmount(l.k, "credit", e.target.value)} placeholder="0.00" />
                   </div>
                   <div className="lf lf-del">
@@ -401,7 +402,7 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
             ))}
 
             <div className="je-grid je-totals">
-              <span className="je-total-label">Total (PKR)</span>
+              <span className="je-total-label">Total (<Cur />)</span>
               <span className="t-empty" />
               {showLoc && <span className="t-empty" />}
               {showAct && <span className="t-empty" />}

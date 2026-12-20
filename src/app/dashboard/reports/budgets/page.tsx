@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
 import { loadYearBudgetRows } from "@/lib/budgetPeriod"
@@ -147,7 +148,7 @@ if (roleLoading || !role) return <div style={{ padding: 40, textAlign: "center" 
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Location</th>
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Account Code</th>
               <th style={{ border: "1px solid #ddd", padding: 6 }}>Account Name</th>
-              <th style={{ border: "1px solid #ddd", padding: 6 }}>Budget (PKR)</th>
+              <th style={{ border: "1px solid #ddd", padding: 6 }}>Budget (<Cur />)</th>
             </tr>
           </thead>
           <tbody>

@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { addDaysISO } from "@/lib/reportPeriod"
 import BackButton from "@/components/BackButton"
@@ -1284,7 +1285,7 @@ export default function NewBillPage() {
                     {poId && poRemaining > 0 && (
                       <div className="po-banner">
                         <span>Linked: <span className="po-no">{openPOs.find(p => p.id === poId)?.po_no}</span></span>
-                        <span className="po-remaining">Remaining balance: <strong>PKR {fmtMoney(poRemaining)}</strong></span>
+                        <span className="po-remaining">Remaining balance: <strong><Cur /> {fmtMoney(poRemaining)}</strong></span>
                       </div>
                     )}
                   </div>
@@ -1410,7 +1411,7 @@ export default function NewBillPage() {
                   {whtAmount > 0 && (
                     <div className="wht-result-row">
                       <span style={{ color: "var(--text-muted)" }}>Net payable after WHT</span>
-                      <strong>PKR {fmtMoney(round2(grossTotal - whtAmount))}</strong>
+                      <strong><Cur /> {fmtMoney(round2(grossTotal - whtAmount))}</strong>
                     </div>
                   )}
                 </div>
@@ -1420,7 +1421,7 @@ export default function NewBillPage() {
 
             <div className="desktop-summary">
               <div className="inv-card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px 0" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px 0" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}><Cur /></span></div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 14, fontWeight: 600 }}>
                   <span>Total (Net)</span>
                   <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(netTotal)}</span>

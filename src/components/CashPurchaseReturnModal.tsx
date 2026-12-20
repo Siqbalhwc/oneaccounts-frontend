@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, AlertTriangle, Info } from "lucide-react"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -237,7 +238,7 @@ export default function CashPurchaseReturnModal({ purchase, itemLabels: itemLabe
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Return to Supplier</h2>
             <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-              {purchase.purchase_no}{summary ? <> &middot; Net purchase now PKR {fmtMoney(summary.totals.net_purchase_after_returns)}</> : null}
+              {purchase.purchase_no}{summary ? <> &middot; Net purchase now <Cur /> {fmtMoney(summary.totals.net_purchase_after_returns)}</> : null}
             </p>
           </div>
           <button
@@ -356,11 +357,11 @@ export default function CashPurchaseReturnModal({ purchase, itemLabels: itemLabe
 
                 {calc && calc.reqSum > 0 && (
                   <div style={{ marginTop: 14, background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: 12, fontSize: 13, lineHeight: 1.7 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}><span>Value of goods going back</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.gross)}</b></div>
-                    {calc.d > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}><span>Less: discount share taken back</span><span style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.d)}</span></div>}
-                    <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border)", marginTop: 4, paddingTop: 4 }}><span>Net return</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.net)}</b></div>
-                    {calc.ap > 0 && <div style={{ display: "flex", justifyContent: "space-between" }}><span>Reduces what we still owe the supplier</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.ap)}</b></div>}
-                    {calc.money > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--primary)" }}><span>Money coming back from the supplier</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.money)}</b></div>}
+                    <div style={{ display: "flex", justifyContent: "space-between" }}><span>Value of goods going back</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.gross)}</b></div>
+                    {calc.d > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}><span>Less: discount share taken back</span><span style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.d)}</span></div>}
+                    <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border)", marginTop: 4, paddingTop: 4 }}><span>Net return</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.net)}</b></div>
+                    {calc.ap > 0 && <div style={{ display: "flex", justifyContent: "space-between" }}><span>Reduces what we still owe the supplier</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.ap)}</b></div>}
+                    {calc.money > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--primary)" }}><span>Money coming back from the supplier</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.money)}</b></div>}
                     <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
                       {calc.fully ? "This takes back everything that is left on the purchase. " : ""}
                       Stock goes out at the original purchase price. Any withholding tax on the money coming back is reversed automatically. Amounts are confirmed by the system when you save.

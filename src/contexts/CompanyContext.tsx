@@ -1,6 +1,7 @@
 "use client"
 
-import { createContext, useContext, ReactNode } from "react"
+import { createContext, useContext, useEffect, ReactNode } from "react"
+import { setActiveCurrency } from "@/lib/baseCurrency"
 
 interface CompanyData {
   companyId: string          // ← new
@@ -29,6 +30,8 @@ export function CompanyProvider({
   children: ReactNode
   value: CompanyData
 }) {
+  // Non-React code (PDFs, exports, message text) reads the base currency from here
+  useEffect(() => { setActiveCurrency(value.currency) }, [value.currency])
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>
 }
 

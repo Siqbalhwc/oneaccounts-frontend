@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -431,7 +432,7 @@ export default function PaymentDetailPage() {
           <div className="table-wrapper">
             <table>
               <thead>
-                <tr><th>Bill Number</th>{isForeignCash(payment) ? <><th style={{ textAlign: "right" }}>Amount ({payment.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (PKR)</th></> : <th style={{ textAlign: "right" }}>Amount (PKR)</th>}</tr>
+                <tr><th>Bill Number</th>{isForeignCash(payment) ? <><th style={{ textAlign: "right" }}>Amount ({payment.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (<Cur />)</th></> : <th style={{ textAlign: "right" }}>Amount (<Cur />)</th>}</tr>
               </thead>
               <tbody>
                 {payment.allocations.map((alloc, idx) => (
@@ -454,7 +455,7 @@ export default function PaymentDetailPage() {
           <div className="table-wrapper">
             <table>
               <thead>
-                <tr><th>Account</th><th style={{ textAlign: "right" }}>Debit (PKR)</th><th style={{ textAlign: "right" }}>Credit (PKR)</th>{isForeignCash(payment) && <th style={{ textAlign: "right" }}>{payment.currency_code}</th>}</tr>
+                <tr><th>Account</th><th style={{ textAlign: "right" }}>Debit (<Cur />)</th><th style={{ textAlign: "right" }}>Credit (<Cur />)</th>{isForeignCash(payment) && <th style={{ textAlign: "right" }}>{payment.currency_code}</th>}</tr>
               </thead>
               <tbody>
                 {journalLines.map((line, idx) => (

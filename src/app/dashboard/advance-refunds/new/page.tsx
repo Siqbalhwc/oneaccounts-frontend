@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -241,7 +242,7 @@ function NewRefundInner() {
             <div className="inv-card">
               <div className="inv-row" style={{ marginTop: 0 }}>
                 <div>
-                  <label className="inv-label">Amount (PKR)</label>
+                  <label className="inv-label">Amount (<Cur />)</label>
                   <input className="inv-input" inputMode="decimal" value={amount} onChange={e => setAmount(cleanAmount(e.target.value))} placeholder="0.00" disabled={saving || saved || partyId === 0} style={{ textAlign: "right", fontWeight: 700 }} />
                   {overAdvance && amt > 0 && <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 4 }}>More than the available advance ({fmtMoney(advance)}).</div>}
                   {!overAdvance && exceedsOwed && amt > 0 && <div style={{ fontSize: 12, color: warnColor, marginTop: 4 }}>More than the {isCust ? "customer is owed back" : "supplier owes us"} ({fmtMoney(owedBack ?? 0)}). Apply the advance to open {isCust ? "invoices" : "bills"} first.</div>}

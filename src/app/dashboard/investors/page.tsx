@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Search, Edit, Trash2, X, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
@@ -211,7 +212,7 @@ function InvestorsContent() {
         </div>
         <div className="summary-item">
           <div className="summary-label">Total Investment</div>
-          <div className="summary-value" style={{ color: "#8B5CF6" }}>PKR {totalInvestment.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "#8B5CF6" }}><Cur /> {totalInvestment.toLocaleString()}</div>
         </div>
       </div>
 
@@ -238,7 +239,7 @@ function InvestorsContent() {
               <span style={{ fontWeight: 600 }}>{inv.name}</span>
               <span style={{ color: "var(--text-muted)" }}>{inv.phone || "-"}</span>
               <span style={{ color: "var(--text-muted)" }}>{inv.email || "-"}</span>
-              <span style={{ textAlign: "right", fontWeight: 600, color: "#8B5CF6" }}>PKR {(inv.investment_amount || 0).toLocaleString()}</span>
+              <span style={{ textAlign: "right", fontWeight: 600, color: "#8B5CF6" }}><Cur /> {(inv.investment_amount || 0).toLocaleString()}</span>
               <button className="btn-icon" onClick={() => openEdit(inv)}><Edit size={13} /></button>
               <button className="btn-icon" onClick={() => setDeleteId(inv.id)} style={{ color: "#EF4444" }}><Trash2 size={13} /></button>
             </div>
@@ -263,7 +264,7 @@ function InvestorsContent() {
                 <div><label className="inv-label">Phone</label><input className="inv-input" value={phone} onChange={e => setPhone(e.target.value)} /></div>
                 <div><label className="inv-label">Email</label><input className="inv-input" value={email} onChange={e => setEmail(e.target.value)} /></div>
               </div>
-              <div><label className="inv-label">Investment Amount (PKR)</label><input className="inv-input" type="number" value={investmentAmount} onChange={e => setInvestmentAmount(Number(e.target.value))} /></div>
+              <div><label className="inv-label">Investment Amount (<Cur />)</label><input className="inv-input" type="number" value={investmentAmount} onChange={e => setInvestmentAmount(Number(e.target.value))} /></div>
               <div><label className="inv-label">Notes</label><input className="inv-input" value={notes} onChange={e => setNotes(e.target.value)} /></div>
             </div>
             <div className="inv-modal-footer">

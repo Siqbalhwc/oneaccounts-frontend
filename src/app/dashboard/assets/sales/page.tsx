@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
@@ -88,7 +89,7 @@ export default function SaleHistoryPage() {
                 <tr key={s.id}>
                   <td>{s.assets?.name} ({s.assets?.asset_no})</td>
                   <td>{s.sale_date}</td>
-                  <td>PKR {s.sale_amount?.toLocaleString()}</td>
+                  <td><Cur /> {s.sale_amount?.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

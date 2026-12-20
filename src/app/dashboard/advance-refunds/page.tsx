@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Search, Undo2, ArrowUpDown, ArrowUp, ArrowDown, CheckCircle, AlertCircle, X, Wallet } from "lucide-react"
@@ -339,7 +340,7 @@ export default function AdvanceRefundsPage() {
                 <tr>
                   <th style={thStyle}>Name</th>
                   <th style={thStyle}>Type</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Advance (PKR)</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Advance (<Cur />)</th>
                   <th style={{ ...thStyle, textAlign: "center" }}>Action</th>
                 </tr>
               </thead>
@@ -384,7 +385,7 @@ export default function AdvanceRefundsPage() {
                 <SortTh field="date">Date</SortTh>
                 <SortTh field="party" style={{ textAlign: "left" }}>Name</SortTh>
                 <th style={{ ...thStyle, textAlign: "center" }}>Via</th>
-                <SortTh field="amount" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>
+                <SortTh field="amount" style={{ textAlign: "right" }}>Amount (<Cur />)</SortTh>
                 <SortTh field="status" style={{ textAlign: "center" }}>Status</SortTh>
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
@@ -472,7 +473,7 @@ export default function AdvanceRefundsPage() {
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: 24, maxWidth: 440, width: "90%", boxShadow: "0 12px 32px rgba(0,0,0,0.3)" }} onClick={e => e.stopPropagation()}>
             <h3 style={{ margin: "0 0 12px 0", fontSize: 16, fontWeight: 700, color: "var(--text)" }}>Reverse Refund?</h3>
             <p style={{ fontSize: 13, color: "var(--text)", margin: "0 0 10px 0", lineHeight: 1.5 }}>
-              You are about to reverse refund <strong>{target.refund_no}</strong> for <strong>{partyName(target)}</strong> of <strong>PKR {fmtMoney(target.amount)}</strong>.
+              You are about to reverse refund <strong>{target.refund_no}</strong> for <strong>{partyName(target)}</strong> of <strong><Cur /> {fmtMoney(target.amount)}</strong>.
             </p>
             <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 14px 0", lineHeight: 1.5 }}>
               A reversing journal entry will be posted and the advance becomes available again. The original entry is kept for audit.

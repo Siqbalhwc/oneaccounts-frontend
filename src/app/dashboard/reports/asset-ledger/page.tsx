@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -234,7 +235,7 @@ export default function AssetLedgerPage() {
         <>
           <div style={{ background:"var(--card)", border:"1px solid var(--border)", borderRadius:12, padding:16, marginBottom:16 }}>
             <div style={{ fontWeight:700, fontSize:16, color:"var(--text)" }}>{selectedAsset?.name} ({selectedAsset?.asset_no})</div>
-            <div style={{ fontSize:13, color:"var(--text-muted)" }}>Cost: PKR {fmtMoney(selectedAsset?.cost_price)} • Status: {selectedAsset?.status}</div>
+            <div style={{ fontSize:13, color:"var(--text-muted)" }}>Cost: <Cur /> {fmtMoney(selectedAsset?.cost_price)} • Status: {selectedAsset?.status}</div>
           </div>
           <div style={{ overflowX:"auto" }}>
             <table>
@@ -242,9 +243,9 @@ export default function AssetLedgerPage() {
                 <tr>
                   <th>Date</th>
                   <th>Description</th>
-                  <th className="text-right">Debit (PKR)</th>
-                  <th className="text-right">Credit (PKR)</th>
-                  <th className="text-right">Running NBV (PKR)</th>
+                  <th className="text-right">Debit (<Cur />)</th>
+                  <th className="text-right">Credit (<Cur />)</th>
+                  <th className="text-right">Running NBV (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>

@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -518,7 +519,7 @@ export default function InvoicesPage() {
                 {isOn("invoice_no") && <SortTh field="invoice_no">Invoice #</SortTh>}
                 {isOn("date") && <SortTh field="date">Date</SortTh>}
                 {isOn("party") && <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>}
-                {isOn("total") && <SortTh field="total" style={{ textAlign: "right" }}>Total (PKR)</SortTh>}
+                {isOn("total") && <SortTh field="total" style={{ textAlign: "right" }}>Total (<Cur />)</SortTh>}
                 {isOn("status") && <SortTh field="status" style={{ textAlign: "center" }}>Status</SortTh>}
                 {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: c.key === "notes" || c.key === "reference" || c.key === "party_code" || c.key === "phone" || c.key === "created_by" || c.key === "due_date" || c.key === "currency" ? "left" : "right" }}>{c.label}</th>)}
                 {/* Plain th — not sortable */}

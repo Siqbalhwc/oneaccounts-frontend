@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -185,9 +186,9 @@ export default function PayrollRegisterPage() {
             </tbody>
           </table>
           <div className="totals">
-            <div>Total Gross: PKR {totals.gross.toLocaleString()}</div>
-            <div>Total Deductions: PKR {totals.deductions.toLocaleString()}</div>
-            <div>Total Net: PKR {totals.net.toLocaleString()}</div>
+            <div>Total Gross: <Cur /> {totals.gross.toLocaleString()}</div>
+            <div>Total Deductions: <Cur /> {totals.deductions.toLocaleString()}</div>
+            <div>Total Net: <Cur /> {totals.net.toLocaleString()}</div>
           </div>
           <button className="oa-btn oa-btn-outline" style={{ marginTop: 16 }} onClick={downloadPDF}><Download size={14} /> PDF</button>
         </div>

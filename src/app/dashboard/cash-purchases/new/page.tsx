@@ -1,5 +1,6 @@
 "use client"
 import { Suspense, useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -627,7 +628,7 @@ function NewCashPurchasePageContent() {
               {whtAmount > 0 && (
                 <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--border)", display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 13 }}>
                   <span style={{ color: "var(--text-muted)" }}>Cash / bank actually paid out</span>
-                  <strong style={{ fontSize: 15, fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(cashOut)}</strong>
+                  <strong style={{ fontSize: 15, fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(cashOut)}</strong>
                 </div>
               )}
               {whtTooHigh && <div style={{ fontSize: 12, color: "#EF4444", marginTop: 6 }}>Withholding tax cannot be more than the amount paid.</div>}
@@ -639,7 +640,7 @@ function NewCashPurchasePageContent() {
 
           {isEditMode && (
             <div className="cp-card">
-              <label className="cp-label">Discount &amp; Payment (fixed at creation - not editable here) <span style={{ fontWeight: 500 }}>· amounts in PKR</span></label>
+              <label className="cp-label">Discount &amp; Payment (fixed at creation - not editable here) <span style={{ fontWeight: 500 }}>· amounts in <Cur /></span></label>
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8 }}>
                 {editDiscount > 0 && <div>Discount received: {fmtMoney(editDiscount)}</div>}
                 <div>Paid when purchased: {fmtMoney(editPaidAtCreate)}{editWht > 0 ? ` (withholding tax ${fmtMoney(editWht)})` : ""}</div>
@@ -667,7 +668,7 @@ function NewCashPurchasePageContent() {
           <div className="cp-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3>
-              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}><Cur /></span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
               <span>Total</span>

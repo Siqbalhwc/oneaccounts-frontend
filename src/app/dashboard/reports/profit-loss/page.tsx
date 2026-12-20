@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -643,7 +644,7 @@ export default function ProfitLossPage() {
         </div>
         <div className="report-header-right">
           <div className="report-title" style={{ color: reportTextColor }}>Profit &amp; Loss</div>
-          <div className="report-period" style={{ color: reportMutedColor }}>From {formatDisplayDate(startDate)} to {formatDisplayDate(endDate)} · Amounts in PKR{loading && hasLoadedOnce.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
+          <div className="report-period" style={{ color: reportMutedColor }}>From {formatDisplayDate(startDate)} to {formatDisplayDate(endDate)} · Amounts in <Cur />{loading && hasLoadedOnce.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
         </div>
       </div>
 
@@ -870,10 +871,10 @@ export default function ProfitLossPage() {
                 <tr>
                   <th className="col-account">Account</th>
                   {projects.map(p => (
-                    <th key={p.id}>{p.name}<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(PKR)</span></th>
+                    <th key={p.id}>{p.name}<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(<Cur />)</span></th>
                   ))}
-                  <th>Unallocated<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(PKR)</span></th>
-                  <th>Total<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(PKR)</span></th>
+                  <th>Unallocated<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(<Cur />)</span></th>
+                  <th>Total<br /><span style={{ fontSize: 9, fontWeight: 400 }}>(<Cur />)</span></th>
                 </tr>
               </thead>
               <tbody>

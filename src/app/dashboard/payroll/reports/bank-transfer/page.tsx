@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -158,12 +159,12 @@ export default function BankTransferSheetPage() {
                   <td>{r.name}</td>
                   <td>{r.bank_account}</td>
                   <td>{r.payment_method}</td>
-                  <td>PKR {r.net.toLocaleString()}</td>
+                  <td><Cur /> {r.net.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="totals">Total Net Pay: PKR {totalNet.toLocaleString()}</div>
+          <div className="totals">Total Net Pay: <Cur /> {totalNet.toLocaleString()}</div>
           <button className="oa-btn oa-btn-outline" style={{ marginTop: 16 }} onClick={downloadCSV}><Download size={14} /> CSV</button>
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense } from "react"
+import Cur from "@/components/Cur"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -360,7 +361,7 @@ function RecordPaymentPageContent() {
               <div className="inv-card">
                 <div className="inv-row">
                   <div>
-                    <label className="inv-label">Payment Amount (PKR) *</label>
+                    <label className="inv-label">Payment Amount (<Cur />) *</label>
                     <input className="inv-input" type="number" value={amount || ""} onChange={e => setAmount(Number(e.target.value))} placeholder="0" />
                   </div>
                   <div>
@@ -406,10 +407,10 @@ function RecordPaymentPageContent() {
             <div className="inv-card">
               <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>Summary</h3>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
-                <span>Outstanding</span><span>PKR {totalOutstanding.toLocaleString()}</span>
+                <span>Outstanding</span><span><Cur /> {totalOutstanding.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4, color: "var(--text-muted)" }}>
-                <span>This Payment</span><span>PKR {amount.toLocaleString()}</span>
+                <span>This Payment</span><span><Cur /> {amount.toLocaleString()}</span>
               </div>
             </div>
             <div className="inv-card">

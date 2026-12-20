@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { Link2, X, Search } from "lucide-react"
 
@@ -277,15 +278,15 @@ export default function CustomerVendorLink({ partyType, party, companyId, counte
             <div style={{ background: "var(--bg-soft)", borderRadius: 8, padding: 14, marginBottom: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
                 <span>They owe you (Receivable)</span>
-                <b style={{ color: "#10B981" }}>PKR {customerBalance.toLocaleString()}</b>
+                <b style={{ color: "#10B981" }}><Cur /> {customerBalance.toLocaleString()}</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
                 <span>You owe them (Payable)</span>
-                <b style={{ color: "#EF4444" }}>PKR {supplierBalance.toLocaleString()}</b>
+                <b style={{ color: "#EF4444" }}><Cur /> {supplierBalance.toLocaleString()}</b>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, borderTop: "1px dashed var(--border)", paddingTop: 6, marginTop: 6 }}>
                 <span>Net</span>
-                <b>PKR {(customerBalance - supplierBalance).toLocaleString()}</b>
+                <b><Cur /> {(customerBalance - supplierBalance).toLocaleString()}</b>
               </div>
             </div>
 
@@ -308,7 +309,7 @@ export default function CustomerVendorLink({ partyType, party, companyId, counte
                 history.map(h => (
                   <div key={h.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
                     <div>
-                      <div>PKR {Number(h.amount).toLocaleString()} on {h.date}</div>
+                      <div><Cur /> {Number(h.amount).toLocaleString()} on {h.date}</div>
                       <div style={{ color: "var(--text-muted)" }}>{h.status === "reversed" ? "Reversed" : "Posted"}</div>
                     </div>
                     {h.status === "posted" && (

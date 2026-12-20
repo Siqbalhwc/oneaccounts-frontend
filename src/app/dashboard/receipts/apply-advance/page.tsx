@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -360,7 +361,7 @@ function ApplyAdvanceInner() {
       {partyId > 0 && !foreignParty && (
         <div className="aa-card">
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
-            <div style={{ fontWeight: 700 }}>Apply to open {docLabel} <span className="aa-note">(PKR)</span></div>
+            <div style={{ fontWeight: 700 }}>Apply to open {docLabel} <span className="aa-note">(<Cur />)</span></div>
             <button className="oa-btn" onClick={oldestFirst} disabled={advance <= 0 || rows.length === 0}>Apply oldest first</button>
           </div>
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Eye, DollarSign, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
@@ -256,7 +257,7 @@ export default function BookingsPage() {
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Bookings</div><div className="summary-value">{totalBookings}</div></div>
         <div className="summary-item"><div className="summary-label">Active</div><div className="summary-value" style={{ color: "#3B82F6" }}>{activeBookings}</div></div>
-        <div className="summary-item"><div className="summary-label">Outstanding Balance</div><div className="summary-value" style={{ color: "#F59E0B" }}>PKR {totalOutstanding.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Outstanding Balance</div><div className="summary-value" style={{ color: "#F59E0B" }}><Cur /> {totalOutstanding.toLocaleString()}</div></div>
       </div>
 
       <div className="search-section">
@@ -304,7 +305,7 @@ export default function BookingsPage() {
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{b.products?.name || "-"}</td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap", color: "var(--text-muted)" }}>{b.projects?.name || "-"}</td>
-                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>PKR {(b.total_price || 0).toLocaleString()}</td>
+                    <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}><Cur /> {(b.total_price || 0).toLocaleString()}</td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap", color: b.balance_amount > 0 ? "#F59E0B" : "#10B981" }}>
                       PKR {(b.balance_amount || 0).toLocaleString()}
                     </td>

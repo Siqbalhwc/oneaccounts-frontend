@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
@@ -625,7 +626,7 @@ export default function StockRegisterPage() {
         <div className="summary-item">
           <div className="summary-label">{isConstruction ? "Unsold Units Value" : "Closing Stock Value"}</div>
           <div className="summary-value" style={{ color: "#10B981" }}>
-            <sup>PKR</sup> {totalStockValue.toLocaleString()}
+            <sup><Cur /></sup> {totalStockValue.toLocaleString()}
           </div>
         </div>
         <div className="summary-item">
@@ -634,7 +635,7 @@ export default function StockRegisterPage() {
             {allProductsValue === null ? (
               <span style={{ fontSize: 14, color: "var(--text-muted)" }}>Loading...</span>
             ) : (
-              <><sup>PKR</sup> {allProductsValue.toLocaleString()}</>
+              <><sup><Cur /></sup> {allProductsValue.toLocaleString()}</>
             )}
           </div>
         </div>
@@ -736,7 +737,7 @@ export default function StockRegisterPage() {
                         </span>
                       </td>
                       )}
-                      {show("sale_price") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>PKR {prod.sale_price?.toLocaleString()}</td>}
+                      {show("sale_price") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}><Cur /> {prod.sale_price?.toLocaleString()}</td>}
                       {show("opening_qty") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fmtQty(prod.opening_qty)}</td>}
                       {show("total_inflow") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981" }}>{fmtQty(inflow)}</td>}
                       {show("total_outflow") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444" }}>{fmtQty(outflow)}</td>}
@@ -828,9 +829,9 @@ export default function StockRegisterPage() {
                 </div>
                 <div className="prod-card-prices">
                   <span onClick={() => toggleCostBreakdown(prod.id)} style={{ cursor: "pointer", borderBottom: "1px dashed var(--text-muted)" }} title="Tap to see average cost working">
-                    Cost: <b>PKR {prod.cost_price?.toLocaleString()}</b>
+                    Cost: <b><Cur /> {prod.cost_price?.toLocaleString()}</b>
                   </span>
-                  <span>Sale: <b>PKR {prod.sale_price?.toLocaleString()}</b></span>
+                  <span>Sale: <b><Cur /> {prod.sale_price?.toLocaleString()}</b></span>
                 </div>
                 {!isConstruction && (
                   <div className="prod-card-flow">

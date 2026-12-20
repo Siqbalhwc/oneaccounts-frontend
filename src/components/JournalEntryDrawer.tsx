@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, ExternalLink } from "lucide-react"
 
@@ -163,8 +164,8 @@ export default function JournalEntryDrawer({ entryId, onClose }: JournalEntryDra
               {/* Totals */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 40px", padding: "8px 10px", borderTop: "2px solid #E2E8F0", fontWeight: 600, fontSize: 13 }}>
                 <span>Total</span>
-                <span style={{ textAlign: "right", color: "#EF4444" }}>PKR {totalDr.toLocaleString()}</span>
-                <span style={{ textAlign: "right", color: "#10B981" }}>PKR {totalCr.toLocaleString()}</span>
+                <span style={{ textAlign: "right", color: "#EF4444" }}><Cur /> {totalDr.toLocaleString()}</span>
+                <span style={{ textAlign: "right", color: "#10B981" }}><Cur /> {totalCr.toLocaleString()}</span>
                 <span></span>
               </div>
             </div>

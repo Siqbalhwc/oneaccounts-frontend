@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import React from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -619,8 +620,8 @@ export default function JournalPage() {
                   <div className="lines-container je-card-lines" onClick={(e) => e.stopPropagation()}>
                     <div className="lines-header">
                       <span>Account</span>
-                      <span style={{ textAlign: "right" }}>Debit (PKR)</span>
-                      <span style={{ textAlign: "right" }}>Credit (PKR)</span>
+                      <span style={{ textAlign: "right" }}>Debit (<Cur />)</span>
+                      <span style={{ textAlign: "right" }}>Credit (<Cur />)</span>
                     </div>
                     {loadingLines ? (
                       <div className="line-item"><span style={{ color: "var(--text-muted)" }}>Loading...</span></div>

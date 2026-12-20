@@ -4,6 +4,7 @@
 // Nothing is booked until an admin / accountant presses Post.
 
 import { Suspense, useCallback, useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus } from "lucide-react"
@@ -375,7 +376,7 @@ function RecurringContent() {
         ) : (
           <>
             <div className="rb-card rb-desktop"><div className="rb-scroll"><table>
-              <thead><tr><th>Invoice date</th><th>Customer</th><th>Plan</th><th>Due</th><th className="r">Total (PKR)</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
+              <thead><tr><th>Invoice date</th><th>Customer</th><th>Plan</th><th>Due</th><th className="r">Total (<Cur />)</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
               <tbody>{pending.map(d => (
                 <tr key={d.id}>
                   <td style={{ whiteSpace: "nowrap", fontWeight: 600 }}>{fmtDate(d.period_date)}</td>
@@ -405,7 +406,7 @@ function RecurringContent() {
         ) : (
           <>
             <div className="rb-card rb-desktop"><div className="rb-scroll"><table>
-              <thead><tr><th>Plan</th><th>Customer</th><th>How often</th><th>Next invoice</th><th className="r">Amount (PKR)</th><th>Status</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
+              <thead><tr><th>Plan</th><th>Customer</th><th>How often</th><th>Next invoice</th><th className="r">Amount (<Cur />)</th><th>Status</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
               <tbody>{plans.map(p => (
                 <tr key={p.id}>
                   <td style={{ fontWeight: 600 }}>{p.title}{p.pending_count > 0 && <span style={{ marginLeft: 6, fontSize: 11, color: "#F59E0B" }}>({p.pending_count} to post)</span>}</td>
@@ -441,7 +442,7 @@ function RecurringContent() {
         ) : (
           <>
             <div className="rb-card rb-desktop"><div className="rb-scroll"><table>
-              <thead><tr><th>Invoice date</th><th>Customer</th><th>Plan</th><th>Invoice</th><th className="r">Total (PKR)</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
+              <thead><tr><th>Invoice date</th><th>Customer</th><th>Plan</th><th>Invoice</th><th className="r">Total (<Cur />)</th><th style={{ textAlign: "right" }}>Actions</th></tr></thead>
               <tbody>{history.map(d => (
                 <tr key={d.id}>
                   <td style={{ whiteSpace: "nowrap", fontWeight: 600 }}>{fmtDate(d.period_date)}</td>

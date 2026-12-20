@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -337,9 +338,9 @@ export default function LedgerPage() {
                 <button className="sort-btn" onClick={() => handleSort("entry_no")}>Entry # {getSortIcon("entry_no")}</button>
                 <button className="sort-btn" onClick={() => handleSort("description")}>Description {getSortIcon("description")}</button>
                 <span>Party</span>
-                <button className="sort-btn" onClick={() => handleSort("debit")}           style={{ justifyContent: "flex-end" }}>Debit (PKR) {getSortIcon("debit")}</button>
-                <button className="sort-btn" onClick={() => handleSort("credit")}          style={{ justifyContent: "flex-end" }}>Credit (PKR) {getSortIcon("credit")}</button>
-                <button className="sort-btn" onClick={() => handleSort("running_balance")} style={{ justifyContent: "flex-end" }}>Balance (PKR) {getSortIcon("running_balance")}</button>
+                <button className="sort-btn" onClick={() => handleSort("debit")}           style={{ justifyContent: "flex-end" }}>Debit (<Cur />) {getSortIcon("debit")}</button>
+                <button className="sort-btn" onClick={() => handleSort("credit")}          style={{ justifyContent: "flex-end" }}>Credit (<Cur />) {getSortIcon("credit")}</button>
+                <button className="sort-btn" onClick={() => handleSort("running_balance")} style={{ justifyContent: "flex-end" }}>Balance (<Cur />) {getSortIcon("running_balance")}</button>
               </div>
               {sortedLines.map((line, idx) => (
                 <div

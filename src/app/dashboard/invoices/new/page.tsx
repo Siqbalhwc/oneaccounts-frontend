@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { Suspense } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useState, useEffect, useRef, Fragment } from "react"
 import BackButton from "@/components/BackButton"
@@ -1309,7 +1310,7 @@ function NewInvoicePageContent() {
                   {whtEst > 0 && (
                     <div className="inv-wht-result">
                       <span style={{ color: "var(--text-muted)" }}>Expected net receivable after WHT</span>
-                      <strong>PKR {fmtMoney(round2(grandTotal - whtEst))}</strong>
+                      <strong><Cur /> {fmtMoney(round2(grandTotal - whtEst))}</strong>
                     </div>
                   )}
                   <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>

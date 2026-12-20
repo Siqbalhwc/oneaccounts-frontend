@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -329,11 +330,11 @@ export default function ProductFormPage() {
 
             <div className="inline-group" style={{ marginBottom: 16 }}>
               <div>
-                <label className="label">Sale Price (PKR)</label>
+                <label className="label">Sale Price (<Cur />)</label>
                 <input className="input" type="number" value={salePrice} onChange={e => setSalePrice(e.target.value)} placeholder="0" />
               </div>
               <div>
-                <label className="label">Opening Cost Price (PKR)</label>
+                <label className="label">Opening Cost Price (<Cur />)</label>
                 <input className="input" type="number" value={openingCostPrice} onChange={e => setOpeningCostPrice(e.target.value)} placeholder="0" />
               </div>
             </div>
@@ -377,7 +378,7 @@ export default function ProductFormPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Total Cost</span>
-                <span style={{ color: "var(--warning)" }}>PKR {totalCost.toLocaleString()}</span>
+                <span style={{ color: "var(--warning)" }}><Cur /> {totalCost.toLocaleString()}</span>
               </div>
             </div>
             <div className="card desktop-save" style={{ padding: "16px" }}>

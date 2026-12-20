@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useParams, useRouter } from "next/navigation"
@@ -327,8 +328,8 @@ export default function ReceiptDetailPage() {
               <tr>
                 <th>Invoice Number</th>
                 {isForeignCash(receipt)
-                  ? <><th style={{ textAlign: "right" }}>Amount ({receipt.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (PKR)</th></>
-                  : <th style={{ textAlign: "right" }}>Amount (PKR)</th>}
+                  ? <><th style={{ textAlign: "right" }}>Amount ({receipt.currency_code})</th><th style={{ textAlign: "right" }}>Booked at (<Cur />)</th></>
+                  : <th style={{ textAlign: "right" }}>Amount (<Cur />)</th>}
               </tr>
             </thead>
             <tbody>
@@ -354,8 +355,8 @@ export default function ReceiptDetailPage() {
               <thead>
                 <tr>
                   <th>Account</th>
-                  <th style={{ textAlign: "right" }}>Debit (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Credit (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Debit (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Credit (<Cur />)</th>
                   {isForeignCash(receipt) && <th style={{ textAlign: "right" }}>{receipt.currency_code}</th>}
                 </tr>
               </thead>

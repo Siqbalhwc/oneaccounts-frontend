@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -226,7 +227,7 @@ export default function SellAssetPage() {
               <input className="input" type="date" value={saleDate} onChange={e => setSaleDate(e.target.value)} />
             </div>
             <div style={{ marginBottom:12 }}>
-              <label className="label">Sale Amount (PKR) *</label>
+              <label className="label">Sale Amount (<Cur />) *</label>
               <input className="input" type="number" min="0" step="100" value={saleAmount} onChange={e => setSaleAmount(e.target.value)} placeholder="0" />
             </div>
             <div style={{ marginBottom:12 }}>
@@ -249,25 +250,25 @@ export default function SellAssetPage() {
             <h3 style={{ margin:0, fontSize:15, fontWeight:700, color:"var(--text)", marginBottom:10 }}>Sale Summary</h3>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
               <span style={{ color:"var(--text-muted)" }}>Original Cost</span>
-              <span style={{ fontWeight:600 }}>PKR {asset.cost_price?.toLocaleString()}</span>
+              <span style={{ fontWeight:600 }}><Cur /> {asset.cost_price?.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
               <span style={{ color:"var(--text-muted)" }}>Accum. Depreciation</span>
-              <span style={{ fontWeight:600 }}>PKR {accumDep.toLocaleString()}</span>
+              <span style={{ fontWeight:600 }}><Cur /> {accumDep.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
               <span style={{ color:"var(--text-muted)" }}>Net Book Value</span>
-              <span style={{ fontWeight:600 }}>PKR {netBookValue.toLocaleString()}</span>
+              <span style={{ fontWeight:600 }}><Cur /> {netBookValue.toLocaleString()}</span>
             </div>
             <div style={{ borderTop:"1px solid var(--border)", margin:"8px 0" }}></div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
               <span style={{ color:"var(--text-muted)" }}>Sale Amount</span>
-              <span style={{ fontWeight:600 }}>PKR {saleAmountNum.toLocaleString()}</span>
+              <span style={{ fontWeight:600 }}><Cur /> {saleAmountNum.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:14, fontWeight:700 }}>
               <span>Gain / Loss</span>
               <span style={{ color: gainLoss >= 0 ? "#10B981" : "#EF4444" }}>
-                PKR {Math.abs(gainLoss).toLocaleString()} {gainLoss >= 0 ? "Gain" : "Loss"}
+                <Cur /> {Math.abs(gainLoss).toLocaleString()} {gainLoss >= 0 ? "Gain" : "Loss"}
               </span>
             </div>
           </div>

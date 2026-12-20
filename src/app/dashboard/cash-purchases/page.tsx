@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -487,7 +488,7 @@ export default function CashPurchasesListPage() {
                 <SortTh field="purchase_no">Purchase No</SortTh>
                 <SortTh field="date">Date</SortTh>
                 <SortTh field="supplier" style={{ textAlign: "left" }}>Supplier</SortTh>
-                <SortTh field="total" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>
+                <SortTh field="total" style={{ textAlign: "right" }}>Amount (<Cur />)</SortTh>
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>
             </thead>

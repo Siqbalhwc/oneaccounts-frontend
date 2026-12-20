@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, AlertTriangle, Info } from "lucide-react"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -231,7 +232,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Return Cash Sale</h2>
             <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-              {sale.sale_no}{summary ? <> &middot; Net sale now PKR {fmtMoney(summary.totals.net_sale_after_returns)}</> : null}
+              {sale.sale_no}{summary ? <> &middot; Net sale now <Cur /> {fmtMoney(summary.totals.net_sale_after_returns)}</> : null}
             </p>
           </div>
           <button
@@ -350,11 +351,11 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
 
                 {calc && calc.reqSum > 0 && (
                   <div style={{ marginTop: 14, background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: 12, fontSize: 13, lineHeight: 1.7 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}><span>Value of returned goods</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.gross)}</b></div>
-                    {calc.d > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}><span>Less: discount share</span><span style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.d)}</span></div>}
-                    <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border)", marginTop: 4, paddingTop: 4 }}><span>Net return</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.net)}</b></div>
-                    {calc.ar > 0 && <div style={{ display: "flex", justifyContent: "space-between" }}><span>Reduces what the customer still owes</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.ar)}</b></div>}
-                    {calc.cash > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--danger)" }}><span>Refund to customer</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(calc.cash)}</b></div>}
+                    <div style={{ display: "flex", justifyContent: "space-between" }}><span>Value of returned goods</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.gross)}</b></div>
+                    {calc.d > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-muted)" }}><span>Less: discount share</span><span style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.d)}</span></div>}
+                    <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--border)", marginTop: 4, paddingTop: 4 }}><span>Net return</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.net)}</b></div>
+                    {calc.ar > 0 && <div style={{ display: "flex", justifyContent: "space-between" }}><span>Reduces what the customer still owes</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.ar)}</b></div>}
+                    {calc.cash > 0 && <div style={{ display: "flex", justifyContent: "space-between", color: "var(--danger)" }}><span>Refund to customer</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(calc.cash)}</b></div>}
                     <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
                       {calc.fully ? "This takes back everything that is left on the sale. " : ""}
                       Stock returns at the original cost. Amounts are confirmed by the system when you save.

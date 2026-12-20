@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -374,7 +375,7 @@ export default function InvoiceDetailPage() {
           {isForeignDoc(invoice) && (
             <div>
               <div className="label">Foreign currency</div>
-              <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(invoice as any).currency_code} @ {fmtRate((invoice as any).exchange_rate)} = PKR {fmtMoney((invoice as any).pkr_total)}</div>
+              <div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(invoice as any).currency_code} @ {fmtRate((invoice as any).exchange_rate)} = <Cur /> {fmtMoney((invoice as any).pkr_total)}</div>
             </div>
           )}
           <div>
@@ -482,8 +483,8 @@ export default function InvoiceDetailPage() {
               <thead>
                 <tr>
                   <th>Account</th>
-                  <th style={{ textAlign: "right" }}>Debit (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Credit (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Debit (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Credit (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>

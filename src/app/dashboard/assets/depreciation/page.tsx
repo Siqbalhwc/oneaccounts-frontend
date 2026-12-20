@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Download } from "lucide-react"
@@ -89,7 +90,7 @@ export default function DepreciationSchedulePage() {
                 <tr key={row.id}>
                   <td>{row.assets?.name} ({row.assets?.asset_no})</td>
                   <td>{row.period}</td>
-                  <td>PKR {row.depreciation_amount?.toLocaleString()}</td>
+                  <td><Cur /> {row.depreciation_amount?.toLocaleString()}</td>
                   <td style={{ color: row.posted ? "#10B981" : "#F59E0B", fontWeight:600 }}>{row.posted ? "Yes" : "No"}</td>
                 </tr>
               ))}

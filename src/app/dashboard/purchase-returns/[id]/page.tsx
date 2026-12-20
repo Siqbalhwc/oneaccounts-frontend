@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -234,8 +235,8 @@ export default function PurchaseReturnDetailPage() {
                 <tr>
                   <th>Product / Description</th>
                   <th style={{ textAlign: "center" }}>Qty</th>
-                  <th style={{ textAlign: "right" }}>Unit Price (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Total (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Unit Price (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Total (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>
@@ -263,8 +264,8 @@ export default function PurchaseReturnDetailPage() {
               <thead>
                 <tr>
                   <th>Account</th>
-                  <th style={{ textAlign: "right" }}>Debit (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Credit (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Debit (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Credit (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>

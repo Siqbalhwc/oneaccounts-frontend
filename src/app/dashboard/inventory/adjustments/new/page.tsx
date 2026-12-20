@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -235,7 +236,7 @@ export default function NewAdjustmentPage() {
                 </div>
                 <div className="summary-item">
                   <div className="summary-label">Cost Price</div>
-                  <div className="summary-value">PKR {costPrice.toLocaleString()}</div>
+                  <div className="summary-value"><Cur /> {costPrice.toLocaleString()}</div>
                 </div>
                 <div className="summary-item">
                   <div className="summary-label">New Stock After Adjustment</div>
@@ -246,7 +247,7 @@ export default function NewAdjustmentPage() {
                 <div className="summary-item">
                   <div className="summary-label">Value Change</div>
                   <div className="summary-value" style={{ color: valueChange >= 0 ? "#10B981" : "#EF4444" }}>
-                    PKR {absValueChange.toLocaleString()} {valueChange >= 0 ? "↑" : "↓"}
+                    <Cur /> {absValueChange.toLocaleString()} {valueChange >= 0 ? "↑" : "↓"}
                   </div>
                 </div>
               </div>

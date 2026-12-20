@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
@@ -187,7 +188,7 @@ export default function NewInvestorPage() {
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <label className="label">Investment Amount (PKR)</label>
+                <label className="label">Investment Amount (<Cur />)</label>
                 <input className="input" type="number" value={investmentAmount} onChange={e => setInvestmentAmount(e.target.value)} placeholder="0" />
               </div>
 

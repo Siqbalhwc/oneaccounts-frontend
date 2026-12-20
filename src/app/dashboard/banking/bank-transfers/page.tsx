@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowRightLeft, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -303,7 +304,7 @@ export default function BankTransfersPage() {
 
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Transfers</div><div className="summary-value">{filtered.length}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Amount</div><div className="summary-value" style={{ color: "#F59E0B" }}>PKR {totalAmount.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Amount</div><div className="summary-value" style={{ color: "#F59E0B" }}><Cur /> {totalAmount.toLocaleString()}</div></div>
       </div>
 
       <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
@@ -352,7 +353,7 @@ export default function BankTransfersPage() {
                       {t.to_code} - {t.to_name}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                      {t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {t.amount.toLocaleString()}</div></> : <>PKR {t.amount.toLocaleString()}</>}
+                      {t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {t.amount.toLocaleString()}</div></> : <><Cur /> {t.amount.toLocaleString()}</>}
                       {t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}
                     </td>
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{t.reference || "—"}</td>
@@ -386,7 +387,7 @@ export default function BankTransfersPage() {
                   <div className="list-card-no">{new Date(t.transfer_date).toLocaleDateString()}</div>
                   {t.reference && <div className="list-card-date">Ref: {t.reference}</div>}
                 </div>
-                <div className="list-card-amt">{t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {t.amount.toLocaleString()}</div></> : <>PKR {t.amount.toLocaleString()}</>}{t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}</div>
+                <div className="list-card-amt">{t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {t.amount.toLocaleString()}</div></> : <><Cur /> {t.amount.toLocaleString()}</>}{t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}</div>
               </div>
               <div className="list-card-name">From: {t.from_code} - {t.from_name}</div>
               <div className="list-card-name" style={{ marginTop: 2 }}>To: {t.to_code} - {t.to_name}</div>

@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -666,7 +667,7 @@ export default function CashSalesListPage() {
                 {isOn("sale_no") && <SortTh field="sale_no">Sale No</SortTh>}
                 {isOn("date") && <SortTh field="date">Date</SortTh>}
                 {isOn("customer") && <SortTh field="customer" style={{ textAlign: "left" }}>Customer</SortTh>}
-                {isOn("amount") && <SortTh field="total" style={{ textAlign: "right" }}>Amount (PKR)</SortTh>}
+                {isOn("amount") && <SortTh field="total" style={{ textAlign: "right" }}>Amount (<Cur />)</SortTh>}
                 {extraOn.map(c => <th key={c.key} style={{ ...thStyle, textAlign: CS_MONEY.includes(c.key) ? "right" : "left" }}>{c.label}</th>)}
                 <th style={{ ...thStyle, textAlign: "center" }}>Actions</th>
               </tr>

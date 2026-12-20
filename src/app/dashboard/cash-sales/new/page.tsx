@@ -1,5 +1,6 @@
 "use client"
 import { Suspense, useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -563,7 +564,7 @@ function NewCashSalePageContent() {
 
           {isEditMode && (editSaleDiscount > 0 || dueAmount > 0 || editSaleAmountReceived < totalAmount) && (
             <div className="cs-card">
-              <label className="cs-label">Discount & Payment (fixed at creation — not editable here) <span style={{ fontWeight: 500 }}>· amounts in PKR</span></label>
+              <label className="cs-label">Discount & Payment (fixed at creation — not editable here) <span style={{ fontWeight: 500 }}>· amounts in <Cur /></span></label>
               <div style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.8 }}>
                 {editSaleDiscount > 0 && <div>Discount: {fmtMoney(editSaleDiscount)}</div>}
                 <div>Received so far: {fmtMoney(editSaleAmountReceived)}</div>
@@ -589,7 +590,7 @@ function NewCashSalePageContent() {
           <div className="cs-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}>
               <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3>
-              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>PKR</span>
+              <span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}><Cur /></span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
               <span>Total</span>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, Fragment } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -398,8 +399,8 @@ export default function TrialBalancePage() {
                 <SortTh field="name" style={{ textAlign: "left" }}>Name</SortTh>
                 <SortTh field="type" style={{ textAlign: "center" }}>Type</SortTh>
                 <th style={{ ...thStyle, textAlign: "center" }}>Category</th>
-                <SortTh field="debit" style={{ textAlign: "right" }}>Debit (PKR)</SortTh>
-                <SortTh field="credit" style={{ textAlign: "right" }}>Credit (PKR)</SortTh>
+                <SortTh field="debit" style={{ textAlign: "right" }}>Debit (<Cur />)</SortTh>
+                <SortTh field="credit" style={{ textAlign: "right" }}>Credit (<Cur />)</SortTh>
               </tr>
             </thead>
             <tbody>

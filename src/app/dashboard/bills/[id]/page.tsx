@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -344,7 +345,7 @@ export default function BillDetailPage() {
           <div><div className="label">Date</div><div className="value">{bill.date}</div></div>
           <div><div className="label">Due Date</div><div className="value">{bill.due_date}</div></div>
           <div><div className="label">Supplier</div><div className="value">{bill.supplier?.code} – {bill.supplier?.name || "Unknown"}</div></div>
-          {isForeignDoc(bill) && <div><div className="label">Foreign currency</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(bill as any).currency_code} @ {fmtRate((bill as any).exchange_rate)} = PKR {fmtMoney((bill as any).pkr_total)}</div></div>}
+          {isForeignDoc(bill) && <div><div className="label">Foreign currency</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(bill as any).currency_code} @ {fmtRate((bill as any).exchange_rate)} = <Cur /> {fmtMoney((bill as any).pkr_total)}</div></div>}
           <div><div className="label">Total</div><div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} code={(bill as any).currency_code || "PKR"} />{fmtMoney(bill.total)}</div></div>
           {taxEnabled && bill.total_tax > 0 && <div><div className="label">Input Tax</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(bill.total_tax)}</div></div>}
           <div><div className="label">Paid</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(bill.paid)}</div></div>

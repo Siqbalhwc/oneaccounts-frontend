@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
@@ -220,11 +221,11 @@ export default function NewBankTransferPage() {
                   ) : (
                     <div className="inline-group" style={{ marginBottom: 8 }}>
                       <div><label className="label">Amount ({fcCode}) *</label><input data-first-field className="input" type="number" min="0" step="0.01" value={amountFc} onChange={e => setAmountFc(e.target.value)} placeholder="0.00" /></div>
-                      <div><label className="label">PKR value (optional)</label><input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="from saved rate" /></div>
+                      <div><label className="label"><Cur /> value (optional)</label><input className="input" type="number" min="0" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="from saved rate" /></div>
                     </div>
                   )}
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {derivedRate > 0 ? <>Rate: 1 {fcCode} = PKR <b style={{ color: "var(--text)" }}>{derivedRate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</b></> : crossCcy ? "The rate is worked out from the two amounts." : `Leave the PKR value empty to use the saved ${fcCode} rate of the transfer date (Settings > Currencies).`}
+                    {derivedRate > 0 ? <>Rate: 1 {fcCode} = <Cur /> <b style={{ color: "var(--text)" }}>{derivedRate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</b></> : crossCcy ? "The rate is worked out from the two amounts." : `Leave the PKR value empty to use the saved ${fcCode} rate of the transfer date (Settings > Currencies).`}
                   </div>
                 </div>
               )}

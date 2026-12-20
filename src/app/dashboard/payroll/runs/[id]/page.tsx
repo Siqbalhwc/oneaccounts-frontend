@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -450,19 +451,19 @@ export default function PayrollRunDetailPage() {
         </div>
         <div className="summary-item">
           <div className="summary-label">Gross Pay</div>
-          <div className="summary-value" style={{ color: "var(--warning)" }}>PKR {totals.gross.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--warning)" }}><Cur /> {totals.gross.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Deductions</div>
-          <div className="summary-value" style={{ color: "var(--danger)" }}>PKR {totals.deductions.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--danger)" }}><Cur /> {totals.deductions.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Net Payable</div>
-          <div className="summary-value" style={{ color: "var(--success)" }}>PKR {totals.net.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "var(--success)" }}><Cur /> {totals.net.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Average Salary</div>
-          <div className="summary-value" style={{ color: "var(--primary)" }}>PKR {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+          <div className="summary-value" style={{ color: "var(--primary)" }}><Cur /> {averageSalary.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Journal Status</div>
@@ -513,9 +514,9 @@ export default function PayrollRunDetailPage() {
                     >
                       <td>{expandedRowId === line.id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
                       <td style={{ fontWeight: 600 }}>{line.employee_name}</td>
-                      <td>PKR {line.gross_amount.toLocaleString()}</td>
-                      <td>PKR {line.total_deductions.toLocaleString()}</td>
-                      <td style={{ fontWeight: 700, color: "var(--success)" }}>PKR {line.net_amount.toLocaleString()}</td>
+                      <td><Cur /> {line.gross_amount.toLocaleString()}</td>
+                      <td><Cur /> {line.total_deductions.toLocaleString()}</td>
+                      <td style={{ fontWeight: 700, color: "var(--success)" }}><Cur /> {line.net_amount.toLocaleString()}</td>
                     </tr>
                     {expandedRowId === line.id && (
                       <tr>
@@ -528,7 +529,7 @@ export default function PayrollRunDetailPage() {
                                 .map((c: any, i: number) => (
                                   <div key={i} style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
                                     <span>{c.name}</span>
-                                    <span>+ PKR {c.amount.toLocaleString()}</span>
+                                    <span>+ <Cur /> {c.amount.toLocaleString()}</span>
                                   </div>
                                 ))}
                             </div>
@@ -539,7 +540,7 @@ export default function PayrollRunDetailPage() {
                                 .map((c: any, i: number) => (
                                   <div key={i} style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
                                     <span>{c.name}</span>
-                                    <span>- PKR {c.amount.toLocaleString()}</span>
+                                    <span>- <Cur /> {c.amount.toLocaleString()}</span>
                                   </div>
                                 ))}
                             </div>
@@ -573,7 +574,7 @@ export default function PayrollRunDetailPage() {
               {journalPreview.earnings.map((e, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span>{e.account}</span>
-                  <span>PKR {e.amount.toLocaleString()}</span>
+                  <span><Cur /> {e.amount.toLocaleString()}</span>
                 </div>
               ))}
             </div>
@@ -582,7 +583,7 @@ export default function PayrollRunDetailPage() {
               {journalPreview.creditEntries.map((e, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
                   <span>{e.account}</span>
-                  <span>PKR {e.amount.toLocaleString()}</span>
+                  <span><Cur /> {e.amount.toLocaleString()}</span>
                 </div>
               ))}
             </div>

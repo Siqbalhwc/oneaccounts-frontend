@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -610,7 +611,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
                       <th>Supplier</th>
                       <th>Bill No</th>
                       <th>Due Date</th>
-                      <th>Amount (PKR)</th>
+                      <th>Amount (<Cur />)</th>
                       <th>Status</th>
                     </tr>
                   </thead>

@@ -2,6 +2,7 @@
 // Read-only foreign-currency box on the Receipt / Payment detail pages:
 // the foreign amount, the rate, the PKR cash and the exchange gain or loss. Shows nothing for PKR.
 import { fmtMoney } from "@/lib/money"
+import Cur from "@/components/Cur"
 import { isForeignCash, fmtFxRate, fxResult } from "@/lib/fcCash"
 
 export default function FxCashSummary({ doc, kind }: { doc: any; kind: "receipt" | "payment" }) {
@@ -18,8 +19,8 @@ export default function FxCashSummary({ doc, kind }: { doc: any; kind: "receipt"
       </div>
       <div style={{ fontSize: 13, color: "var(--text)", fontVariantNumeric: "tabular-nums", lineHeight: 1.9 }}>
         <div style={row}><span style={{ color: "var(--text-muted)" }}>Amount ({code})</span><b>{code} {fmtMoney(doc.amount_fc)}</b></div>
-        <div style={row}><span style={{ color: "var(--text-muted)" }}>Exchange rate</span><b>1 {code} = PKR {fmtFxRate(doc.exchange_rate)}</b></div>
-        <div style={row}><span style={{ color: "var(--text-muted)" }}>PKR {word} (bank)</span><b>PKR {fmtMoney(doc.amount)}</b></div>
+        <div style={row}><span style={{ color: "var(--text-muted)" }}>Exchange rate</span><b>1 {code} = <Cur /> {fmtFxRate(doc.exchange_rate)}</b></div>
+        <div style={row}><span style={{ color: "var(--text-muted)" }}><Cur /> {word} (bank)</span><b><Cur /> {fmtMoney(doc.amount)}</b></div>
         <div style={{ ...row, marginTop: 4, paddingTop: 8, borderTop: "1px dashed var(--border)" }}>
           <span style={{ fontWeight: 700 }}>{r.label}</span>
           <span style={{ fontWeight: 800, padding: "2px 10px", borderRadius: 999, border: "1px solid var(--border)", color: "var(--text)",

@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
@@ -567,7 +568,7 @@ export default function SuppliersPage() {
 
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Suppliers</div><div className="summary-value">{total}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Payables</div><div className="summary-value" style={{ color: totalPayables >= 0 ? "#10B981" : "#EF4444" }}>PKR {totalPayables.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Payables</div><div className="summary-value" style={{ color: totalPayables >= 0 ? "#10B981" : "#EF4444" }}><Cur /> {totalPayables.toLocaleString()}</div></div>
       </div>
 
       <div className="search-section" style={{ display: "flex", alignItems: "center", gap: 16, maxWidth: "none", flexWrap: "wrap" }}>
@@ -637,8 +638,8 @@ export default function SuppliersPage() {
                     </td>
                     )}
                     {isOn("phone") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{s.phone || "-"}</td>}
-                    {isOn("opening_balance") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc((s as any).opening_fc || 0)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.opening_balance?.toLocaleString() ?? "0"}</div></> : <>PKR {s.opening_balance?.toLocaleString() ?? "0"}</>}</td>}
-                    {isOn("balance") && <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}</td>}
+                    {isOn("opening_balance") && <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc((s as any).opening_fc || 0)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {s.opening_balance?.toLocaleString() ?? "0"}</div></> : <><Cur /> {s.opening_balance?.toLocaleString() ?? "0"}</>}</td>}
+                    {isOn("balance") && <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: s.balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>{fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {s.balance?.toLocaleString()}</div></> : <><Cur /> {s.balance?.toLocaleString()}</>}</td>}
                     {extraOn.map(c => { const v = supShow(s, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: SUP_MONEY.includes(c.key) ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       <ActionSlots
@@ -689,7 +690,7 @@ export default function SuppliersPage() {
                     <div className="sup-card-code">{s.code}</div>
                   </div>
                   <div className="sup-card-balance" style={{ color: s.balance >= 0 ? "#10B981" : "#EF4444" }}>
-                    {fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {s.balance?.toLocaleString()}</div></> : <>PKR {s.balance?.toLocaleString()}</>}
+                    {fcBal[s.id] ? <>{fcBal[s.id].ccy} {fmtFc(fcBal[s.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {s.balance?.toLocaleString()}</div></> : <><Cur /> {s.balance?.toLocaleString()}</>}
                   </div>
                 </div>
                 {s.phone && <div className="sup-card-phone">{s.phone}</div>}

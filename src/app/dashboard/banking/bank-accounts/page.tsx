@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Edit, Trash2, X, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -422,7 +423,7 @@ export default function BankAccountsPage() {
 
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Accounts</div><div className="summary-value">{sortedFiltered.length}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Balance</div><div className="summary-value" style={{ color: "#10B981" }}>PKR {totalBalance.toLocaleString()}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Balance</div><div className="summary-value" style={{ color: "#10B981" }}><Cur /> {totalBalance.toLocaleString()}</div></div>
       </div>
 
       <div style={{ position: "relative", marginBottom: 16, maxWidth: 320 }}>
@@ -472,7 +473,7 @@ export default function BankAccountsPage() {
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.account_number || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.branch || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                      {b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR book {(b.balance || 0).toLocaleString()}</div>{b.fc.value_at_rate != null && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>At today's rate ({fmtFcN(b.fc.rate)}): PKR {fmtFcN(b.fc.value_at_rate)} ({Number(b.fc.difference) >= 0 ? "+" : ""}{fmtFcN(b.fc.difference)})</div>}</> : <>PKR {(b.balance || 0).toLocaleString()}</>}
+                      {b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> book {(b.balance || 0).toLocaleString()}</div>{b.fc.value_at_rate != null && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>At today's rate ({fmtFcN(b.fc.rate)}): PKR {fmtFcN(b.fc.value_at_rate)} ({Number(b.fc.difference) >= 0 ? "+" : ""}{fmtFcN(b.fc.difference)})</div>}</> : <>PKR {(b.balance || 0).toLocaleString()}</>}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       {renderActions(b)}
@@ -503,7 +504,7 @@ export default function BankAccountsPage() {
             <div key={b.id} className="list-card">
               <div className="list-card-top">
                 <div className="list-card-no">{b.code} - {b.name}</div>
-                <div className="list-card-amt">{b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR book {(b.balance || 0).toLocaleString()}</div></> : <>PKR {(b.balance || 0).toLocaleString()}</>}</div>
+                <div className="list-card-amt">{b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> book {(b.balance || 0).toLocaleString()}</div></> : <><Cur /> {(b.balance || 0).toLocaleString()}</>}</div>
               </div>
               <div className="list-card-name">{b.bank_name}</div>
               {(b.account_number || b.branch) && (

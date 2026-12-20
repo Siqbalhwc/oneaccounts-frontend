@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -317,16 +318,16 @@ export default function VendorLedgerPage() {
           <div className="summary-grid">
             <div className="summary-item">
               <div className="summary-label">Total Debits</div>
-              <div className="summary-value" style={{ color: "var(--danger)", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalDebitFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(totalDebit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalDebit)}</>}</div>
+              <div className="summary-value" style={{ color: "var(--danger)", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalDebitFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {fmtMoney(totalDebit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalDebit)}</>}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Total Credits</div>
-              <div className="summary-value" style={{ color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalCreditFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(totalCredit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalCredit)}</>}</div>
+              <div className="summary-value" style={{ color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(totalCreditFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {fmtMoney(totalCredit)}</div></> : <><CurrencyTag size={12} />{fmtMoney(totalCredit)}</>}</div>
             </div>
             <div className="summary-item">
               <div className="summary-label">Closing Balance</div>
               <div className="summary-value" style={{ color: closingBalance >= 0 ? "var(--success)" : "var(--danger)" }}>
-                {fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(closingBalanceFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {fmtMoney(closingBalance)}</div></> : <><CurrencyTag size={12} />{fmtMoney(closingBalance)}</>}
+                {fc ? <><CurrencyTag size={12} code={ccy} />{fmtMoney(closingBalanceFc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {fmtMoney(closingBalance)}</div></> : <><CurrencyTag size={12} />{fmtMoney(closingBalance)}</>}
               </div>
             </div>
           </div>
@@ -360,17 +361,17 @@ export default function VendorLedgerPage() {
                   </span>
                   <span className="cell-no-wrap" style={{ textAlign: "right", color: line.debit > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: line.debit > 0 ? 600 : 400 }}>
                     {fc
-                      ? (line.debit > 0 ? <>{line.debitFc > 0 ? fmtMoney(line.debitFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.debit)}</small></> : "—")
+                      ? (line.debit > 0 ? <>{line.debitFc > 0 ? fmtMoney(line.debitFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}><Cur /> {fmtMoney(line.debit)}</small></> : "—")
                       : (line.debit > 0 ? fmtMoney(line.debit) : "—")}
                   </span>
                   <span className="cell-no-wrap" style={{ textAlign: "right", color: line.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>
                     {fc
-                      ? (line.credit > 0 ? <>{line.creditFc > 0 ? fmtMoney(line.creditFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.credit)}</small></> : "—")
+                      ? (line.credit > 0 ? <>{line.creditFc > 0 ? fmtMoney(line.creditFc) : "—"}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}><Cur /> {fmtMoney(line.credit)}</small></> : "—")
                       : (line.credit > 0 ? fmtMoney(line.credit) : "—")}
                   </span>
                   <span className="cell-no-wrap" style={{ textAlign: "right", fontWeight: 600, color: line.running_balance >= 0 ? "var(--success)" : "var(--danger)" }}>
                     {fc
-                      ? <>{fmtMoney(line.runningFc || 0)}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}>PKR {fmtMoney(line.running_balance)}</small></>
+                      ? <>{fmtMoney(line.runningFc || 0)}<small style={{ display: "block", fontWeight: 400, fontSize: 11, color: "var(--text-muted)" }}><Cur /> {fmtMoney(line.running_balance)}</small></>
                       : fmtMoney(line.running_balance)}
                   </span>
                 </div>

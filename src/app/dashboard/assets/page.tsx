@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
@@ -379,9 +380,9 @@ function AssetsContent() {
                 <SortTh field="category">Category</SortTh>
                 <SortTh field="location">Location</SortTh>
                 <SortTh field="purchase_date">Purchase Date</SortTh>
-                <SortTh field="cost_price" align="right">Cost (PKR)</SortTh>
-                <SortTh field="accumulated_depreciation" align="right">Accum. Dep. (PKR)</SortTh>
-                <SortTh field="net_book_value" align="right">NBV (PKR)</SortTh>
+                <SortTh field="cost_price" align="right">Cost (<Cur />)</SortTh>
+                <SortTh field="accumulated_depreciation" align="right">Accum. Dep. (<Cur />)</SortTh>
+                <SortTh field="net_book_value" align="right">NBV (<Cur />)</SortTh>
                 <SortTh field="remaining_life_months" align="right">Rem. Life</SortTh>
                 <SortTh field="status">Status</SortTh>
                 <th style={{ ...thStyle, textAlign:"center" }}>Actions</th>
@@ -498,7 +499,7 @@ function AssetsContent() {
                       <tr>
                         <th style={{ width: 30 }}></th>
                         <th>Asset</th>
-                        <th style={{ textAlign: "right" }}>Monthly Dep. (PKR)</th>
+                        <th style={{ textAlign: "right" }}>Monthly Dep. (<Cur />)</th>
                         <th style={{ textAlign: "right" }}>Rem. Life</th>
                       </tr>
                     </thead>

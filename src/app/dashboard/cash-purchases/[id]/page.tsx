@@ -4,6 +4,7 @@ import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -319,8 +320,8 @@ export default function CashPurchaseDetailPage() {
                   <th style={{ textAlign: "center" }}>Qty</th>
                   {hasReturns && <th style={{ textAlign: "center" }}>Returned</th>}
                   {hasReturns && <th style={{ textAlign: "center" }}>Net Qty</th>}
-                  <th style={{ textAlign: "right" }}>Unit Price (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Total (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Unit Price (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Total (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>
@@ -360,9 +361,9 @@ export default function CashPurchaseDetailPage() {
                   <th>Return No</th>
                   <th>Date</th>
                   <th style={{ textAlign: "center" }}>Items</th>
-                  <th style={{ textAlign: "right" }}>Net Return (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Reduced Payable (PKR)</th>
-                  <th style={{ textAlign: "right" }}>Money Back (PKR)</th>
+                  <th style={{ textAlign: "right" }}>Net Return (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Reduced Payable (<Cur />)</th>
+                  <th style={{ textAlign: "right" }}>Money Back (<Cur />)</th>
                 </tr>
               </thead>
               <tbody>
@@ -390,9 +391,9 @@ export default function CashPurchaseDetailPage() {
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th style={{ textAlign: "right" }}>Amount (PKR)</th>
-                  {whtRate > 0 && <th style={{ textAlign: "right" }}>WHT (PKR)</th>}
-                  {whtRate > 0 && <th style={{ textAlign: "right" }}>Cash Out (PKR)</th>}
+                  <th style={{ textAlign: "right" }}>Amount (<Cur />)</th>
+                  {whtRate > 0 && <th style={{ textAlign: "right" }}>WHT (<Cur />)</th>}
+                  {whtRate > 0 && <th style={{ textAlign: "right" }}>Cash Out (<Cur />)</th>}
                   <th>Reference</th>
                   <th>Status</th>
                   <th></th>

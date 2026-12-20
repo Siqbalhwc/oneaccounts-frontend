@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -158,11 +159,11 @@ export default function EditProductPage() {
                 <input className="inv-input" value={name} onChange={e => setName(e.target.value)} required />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>Sale Price (PKR)</label>
+                <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>Sale Price (<Cur />)</label>
                 <input className="inv-input" type="number" value={sale_price} onChange={e => setSalePrice(e.target.value)} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>Cost Price (PKR)</label>
+                <label style={{ fontSize: 12, fontWeight: 600, display: "block", marginBottom: 4 }}>Cost Price (<Cur />)</label>
                 <input className="inv-input" type="number" value={cost_price} onChange={e => setCostPrice(e.target.value)} />
               </div>
               <div>

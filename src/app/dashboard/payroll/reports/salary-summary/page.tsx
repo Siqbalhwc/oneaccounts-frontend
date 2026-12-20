@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -184,17 +185,17 @@ export default function SalarySummaryPage() {
                 <tr key={idx}>
                   <td>{r.dept}</td>
                   <td>{r.count}</td>
-                  <td>PKR {r.gross.toLocaleString()}</td>
-                  <td>PKR {r.deductions.toLocaleString()}</td>
-                  <td>PKR {r.net.toLocaleString()}</td>
+                  <td><Cur /> {r.gross.toLocaleString()}</td>
+                  <td><Cur /> {r.deductions.toLocaleString()}</td>
+                  <td><Cur /> {r.net.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <div className="totals">
-            <div>Total Gross: PKR {totalGross.toLocaleString()}</div>
-            <div>Total Deductions: PKR {totalDeductions.toLocaleString()}</div>
-            <div>Total Net Pay: PKR {totalNet.toLocaleString()}</div>
+            <div>Total Gross: <Cur /> {totalGross.toLocaleString()}</div>
+            <div>Total Deductions: <Cur /> {totalDeductions.toLocaleString()}</div>
+            <div>Total Net Pay: <Cur /> {totalNet.toLocaleString()}</div>
           </div>
           <button className="oa-btn oa-btn-outline" style={{ marginTop: 16 }} onClick={downloadPDF}><Download size={14} /> PDF</button>
         </div>

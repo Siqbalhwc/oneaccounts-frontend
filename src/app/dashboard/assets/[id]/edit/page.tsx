@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -287,20 +288,20 @@ export default function EditAssetPage() {
             </div>
             <hr style={{ margin: "10px 0", border: "none", borderTop: "1px solid var(--border)" }} />
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
-              <span style={{ color:"var(--text-muted)" }}>Cost</span><span style={{ fontWeight:600 }}>PKR {cost.toLocaleString()}</span>
+              <span style={{ color:"var(--text-muted)" }}>Cost</span><span style={{ fontWeight:600 }}><Cur /> {cost.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
-              <span style={{ color:"var(--text-muted)" }}>Salvage</span><span style={{ fontWeight:600 }}>PKR {salvage.toLocaleString()}</span>
+              <span style={{ color:"var(--text-muted)" }}>Salvage</span><span style={{ fontWeight:600 }}><Cur /> {salvage.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4, fontWeight:600 }}>
-              <span style={{ color:"var(--text-muted)" }}>Depreciable Value</span><span style={{ fontWeight:600 }}>PKR {depreciable.toLocaleString()}</span>
+              <span style={{ color:"var(--text-muted)" }}>Depreciable Value</span><span style={{ fontWeight:600 }}><Cur /> {depreciable.toLocaleString()}</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:4 }}>
               <span style={{ color:"var(--text-muted)" }}>Life</span><span style={{ fontWeight:600 }}>{life} months</span>
             </div>
             <div style={{ display:"flex", justifyContent:"space-between", fontSize:13 }}>
               <span style={{ color:"var(--text-muted)" }}>Monthly Dep.</span>
-              <span style={{ fontWeight:600 }}>PKR {monthlyDep.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              <span style={{ fontWeight:600 }}><Cur /> {monthlyDep.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
             </div>
           </div>
           <div className="card">

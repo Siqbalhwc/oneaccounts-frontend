@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -480,7 +481,7 @@ export default function NewPurchaseOrderPage() {
                           <input className="inv-input" style={{ height: 34, fontSize: 12 }} value={item.description} onChange={e => updateItem(idx, "description", e.target.value)} placeholder="Item description" />
                           <input className="inv-input" style={{ height: 34, fontSize: 12, textAlign: "center" }} type="number" value={item.qty} onChange={e => updateItem(idx, "qty", Number(e.target.value))} />
                           <input className="inv-input" style={{ height: 34, fontSize: 12, textAlign: "right" }} type="number" value={item.unit_price} onChange={e => updateItem(idx, "unit_price", Number(e.target.value))} />
-                          <span style={{ textAlign: "right", fontWeight: 600, fontSize: 13 }}>PKR {(item.total || 0).toLocaleString()}</span>
+                          <span style={{ textAlign: "right", fontWeight: 600, fontSize: 13 }}><Cur /> {(item.total || 0).toLocaleString()}</span>
                           <button style={{ background: "none", border: "none", cursor: "pointer", color: "#EF4444", padding: 2 }} onClick={() => removeItem(idx)}><Trash2 size={12} /></button>
                         </div>
                       </div>
@@ -496,7 +497,7 @@ export default function NewPurchaseOrderPage() {
               <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 10px 0" }}>Summary</h3>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 14, fontWeight: 600 }}>
                 <span>Total</span>
-                <span>PKR {totalAmount.toLocaleString()}</span>
+                <span><Cur /> {totalAmount.toLocaleString()}</span>
               </div>
             </div>
             <div className="inv-card">

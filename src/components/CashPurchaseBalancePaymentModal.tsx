@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, AlertTriangle } from "lucide-react"
 import { fmtMoney, round2 } from "@/lib/money"
@@ -180,11 +181,11 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
                   <input type="number" inputMode="decimal" min={0} max={100} step="0.01" value={rate} onChange={(e) => { setRate(Math.min(Math.max(Number(e.target.value) || 0, 0), 100)); setWhtManual(null) }} disabled={busy} style={{ ...inp, textAlign: "right" }} />
                 </div>
                 <div>
-                  <label style={lbl}>Tax deducted (PKR)</label>
+                  <label style={lbl}>Tax deducted (<Cur />)</label>
                   <input type="number" inputMode="decimal" min={0} step="0.01" value={wht} onChange={(e) => setWhtManual(e.target.value === "" ? 0 : Number(e.target.value))} disabled={busy} style={{ ...inp, textAlign: "right" }} />
                 </div>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cash / bank paid out</span><b style={{ fontVariantNumeric: "tabular-nums" }}>PKR {fmtMoney(cashOut)}</b></div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cash / bank paid out</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(cashOut)}</b></div>
             </div>
           )}
 

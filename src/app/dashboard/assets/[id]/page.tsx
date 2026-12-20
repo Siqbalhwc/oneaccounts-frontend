@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, Truck, DollarSign, Download } from "lucide-react"
@@ -188,9 +189,9 @@ export default function AssetDetailPage() {
 
       {/* KPI Cards */}
       <div className="kpi-row">
-        <div className="kpi-card"><div className="kpi-label">Original Cost</div><div className="kpi-value">PKR {cost.toLocaleString()}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Accum. Depreciation</div><div className="kpi-value" style={{ color: "#A78BFA" }}>PKR {accumDep.toLocaleString()}</div></div>
-        <div className="kpi-card"><div className="kpi-label">Net Book Value</div><div className="kpi-value" style={{ color: nbv > 0 ? "#10B981" : "#EF4444" }}>PKR {nbv.toLocaleString()}</div></div>
+        <div className="kpi-card"><div className="kpi-label">Original Cost</div><div className="kpi-value"><Cur /> {cost.toLocaleString()}</div></div>
+        <div className="kpi-card"><div className="kpi-label">Accum. Depreciation</div><div className="kpi-value" style={{ color: "#A78BFA" }}><Cur /> {accumDep.toLocaleString()}</div></div>
+        <div className="kpi-card"><div className="kpi-label">Net Book Value</div><div className="kpi-value" style={{ color: nbv > 0 ? "#10B981" : "#EF4444" }}><Cur /> {nbv.toLocaleString()}</div></div>
         <div className="kpi-card"><div className="kpi-label">Remaining Life</div><div className="kpi-value">{remainingLife} months</div></div>
       </div>
 
@@ -210,8 +211,8 @@ export default function AssetDetailPage() {
         <div className="card">
           <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, marginBottom: 12 }}>Status & Value</h3>
           <div className="row"><span className="label">Status</span><span className="value"><StatusBadge status={asset.status} /></span></div>
-          <div className="row"><span className="label">Salvage Value</span><span className="value">PKR {salvage.toLocaleString()}</span></div>
-          <div className="row"><span className="label">Depreciable Value</span><span className="value">PKR {depreciable.toLocaleString()}</span></div>
+          <div className="row"><span className="label">Salvage Value</span><span className="value"><Cur /> {salvage.toLocaleString()}</span></div>
+          <div className="row"><span className="label">Depreciable Value</span><span className="value"><Cur /> {depreciable.toLocaleString()}</span></div>
           <div className="row"><span className="label">Depreciation %</span><span className="value">{progressPct.toFixed(1)}%</span></div>
           <div className="row"><span className="label">Remaining Life</span><span className="value">{remainingLife} months</span></div>
           <div className="progress-bar"><div className="progress-fill" style={{ width: `${progressPct}%` }} /></div>
@@ -263,7 +264,7 @@ export default function AssetDetailPage() {
                   {depSchedule.map(entry => (
                     <tr key={entry.id}>
                       <td>{entry.period}</td>
-                      <td style={{ textAlign: "right" }}>PKR {Number(entry.depreciation_amount).toLocaleString()}</td>
+                      <td style={{ textAlign: "right" }}><Cur /> {Number(entry.depreciation_amount).toLocaleString()}</td>
                       <td>{entry.note || "—"}</td>
                       <td>{entry.posted ? "✅" : "❌"}</td>
                     </tr>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -301,15 +302,15 @@ export default function SalaryAdvancesPage() {
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><DollarSign size={12} /> Outstanding</div>
-          <div className="kpi-value" style={{ color: "var(--warning)" }}>PKR {totalOutstanding.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "var(--warning)" }}><Cur /> {totalOutstanding.toLocaleString()}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><Calculator size={12} /> Monthly Recovery</div>
-          <div className="kpi-value" style={{ color: "var(--primary)" }}>PKR {totalMonthlyRecovery.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "var(--primary)" }}><Cur /> {totalMonthlyRecovery.toLocaleString()}</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label"><TrendingUp size={12} /> Recovered This Month</div>
-          <div className="kpi-value" style={{ color: "var(--success)" }}>PKR {recoveredThisMonth.toLocaleString()}</div>
+          <div className="kpi-value" style={{ color: "var(--success)" }}><Cur /> {recoveredThisMonth.toLocaleString()}</div>
         </div>
       </div>
 
@@ -375,16 +376,16 @@ export default function SalaryAdvancesPage() {
                       <div style={{ fontWeight: 600 }}>{emp?.full_name || "Unknown"}</div>
                       <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{emp?.employee_code} · {emp?.departments?.name || "—"}</div>
                     </td>
-                    <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}>PKR {Number(adv.advance_amount).toLocaleString()}</td>
-                    <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--success)" }}>PKR {recovered.toLocaleString()}</td>
+                    <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}><Cur /> {Number(adv.advance_amount).toLocaleString()}</td>
+                    <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--success)" }}><Cur /> {recovered.toLocaleString()}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center" }}>
-                      <div style={{ fontWeight: 600 }}>PKR {Number(adv.balance).toLocaleString()}</div>
+                      <div style={{ fontWeight: 600 }}><Cur /> {Number(adv.balance).toLocaleString()}</div>
                       <div className="progress-bar" style={{ marginTop: 4, width: 80, margin: "4px auto" }}>
                         <div className="progress-fill" style={{ width: `${progress}%`, background: progress > 80 ? "var(--success-solid)" : progress > 40 ? "#F59E0B" : "var(--danger-solid)" }} />
                       </div>
                       <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{progress}%</div>
                     </td>
-                    <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}>PKR {Number(adv.monthly_recovery).toLocaleString()}</td>
+                    <td style={{ padding: "12px 16px", textAlign: "center", fontWeight: 600 }}><Cur /> {Number(adv.monthly_recovery).toLocaleString()}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13 }}>{remainingMonths}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center" }}>
                       <span className="badge" style={{ background: adv.status === "active" ? "var(--success-bg)" : "var(--card-alt)", color: adv.status === "active" ? "var(--success)" : "var(--text-muted)" }}>
@@ -436,10 +437,10 @@ export default function SalaryAdvancesPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <div><div className="kpi-label">Advance #</div><div>{getAdvanceNumber(drawerRecord.id)}</div></div>
               <div><div className="kpi-label">Status</div><span className="badge" style={{ background: drawerRecord.status === "active" ? "var(--success-bg)" : "var(--card-alt)", color: drawerRecord.status === "active" ? "var(--success)" : "var(--text-muted)" }}>{drawerRecord.status}</span></div>
-              <div><div className="kpi-label">Advance Amount</div><div>PKR {Number(drawerRecord.advance_amount).toLocaleString()}</div></div>
-              <div><div className="kpi-label">Recovered</div><div style={{ color: "var(--success)" }}>PKR {getRecovered(drawerRecord).toLocaleString()}</div></div>
-              <div><div className="kpi-label">Balance</div><div style={{ fontWeight: 600 }}>PKR {Number(drawerRecord.balance).toLocaleString()}</div></div>
-              <div><div className="kpi-label">Monthly Recovery</div><div>PKR {Number(drawerRecord.monthly_recovery).toLocaleString()}</div></div>
+              <div><div className="kpi-label">Advance Amount</div><div><Cur /> {Number(drawerRecord.advance_amount).toLocaleString()}</div></div>
+              <div><div className="kpi-label">Recovered</div><div style={{ color: "var(--success)" }}><Cur /> {getRecovered(drawerRecord).toLocaleString()}</div></div>
+              <div><div className="kpi-label">Balance</div><div style={{ fontWeight: 600 }}><Cur /> {Number(drawerRecord.balance).toLocaleString()}</div></div>
+              <div><div className="kpi-label">Monthly Recovery</div><div><Cur /> {Number(drawerRecord.monthly_recovery).toLocaleString()}</div></div>
               <div><div className="kpi-label">Start Date</div><div>{drawerRecord.start_date}</div></div>
               <div><div className="kpi-label">Remaining</div><div>{getRemainingMonths(drawerRecord)}</div></div>
             </div>
@@ -460,7 +461,7 @@ export default function SalaryAdvancesPage() {
                     {deductionHistory.map((entry, idx) => (
                       <tr key={idx}>
                         <td style={{ padding: "6px 8px", fontSize: 13 }}>{new Date(entry.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" })}</td>
-                        <td style={{ padding: "6px 8px", textAlign: "right", fontSize: 13 }}>PKR {Number(entry.amount).toLocaleString()}</td>
+                        <td style={{ padding: "6px 8px", textAlign: "right", fontSize: 13 }}><Cur /> {Number(entry.amount).toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

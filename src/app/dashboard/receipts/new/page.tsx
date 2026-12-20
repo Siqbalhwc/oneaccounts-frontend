@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
 import AccountPicker from "@/components/AccountPicker"
@@ -800,7 +801,7 @@ export default function NewReceiptPage() {
                     {selectedCustomer ? (
                       <div className="cust-selected-badge" onClick={clearCustomer}>
                         <span>👤</span><span style={{ flex: 1 }}>{selectedCustomer.code} — {selectedCustomer.name}{selectedCustomer.old_customer_id ? ` (Old ID: ${selectedCustomer.old_customer_id})` : ""}</span>
-                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: PKR {fmtMoney(selectedCustomer.balance || 0)}</span>
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: <Cur /> {fmtMoney(selectedCustomer.balance || 0)}</span>
                         <button style={{ marginLeft: 4, background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); clearCustomer(); }}><X size={14} /></button>
                         <button
                           style={{ marginLeft: 2, background: "none", border: "none", color: "var(--primary)", cursor: "pointer", opacity: refreshingCustomers ? 0.5 : 1 }}

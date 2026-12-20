@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState, useRef, useCallback } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Bell, RefreshCw, TrendingUp, TrendingDown } from "lucide-react"
@@ -730,9 +731,9 @@ function ProfitTrendChart({
         </div>
       </div>
       <div className="trend-summary">
-        <span>📈 Best: <strong>{data.reduce((a, b) => a.profit > b.profit ? a : b).month}</strong> (PKR {formatPKR(Math.max(...data.map(m => m.profit)))})</span>
-        <span>📉 Worst: <strong>{data.reduce((a, b) => a.profit < b.profit ? a : b).month}</strong> (PKR {formatPKR(Math.min(...data.map(m => m.profit)))})</span>
-        <span>📊 Avg: <strong>PKR {formatPKR(data.reduce((s, m) => s + m.profit, 0) / data.length)}</strong></span>
+        <span>📈 Best: <strong>{data.reduce((a, b) => a.profit > b.profit ? a : b).month}</strong> (<Cur /> {formatPKR(Math.max(...data.map(m => m.profit)))})</span>
+        <span>📉 Worst: <strong>{data.reduce((a, b) => a.profit < b.profit ? a : b).month}</strong> (<Cur /> {formatPKR(Math.min(...data.map(m => m.profit)))})</span>
+        <span>📊 Avg: <strong><Cur /> {formatPKR(data.reduce((s, m) => s + m.profit, 0) / data.length)}</strong></span>
       </div>
     </>
   )
@@ -1298,7 +1299,7 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
                 <thead>
                   <tr>
                     <th>Customer</th>
-                    <th style={{ textAlign: "right" }}>Outstanding (PKR)</th>
+                    <th style={{ textAlign: "right" }}>Outstanding (<Cur />)</th>
                   </tr>
                 </thead>
                 <tbody>

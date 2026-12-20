@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState, useRef, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { TrendingUp, TrendingDown, Minus, CheckCircle, AlertTriangle } from "lucide-react"
 import { motion } from "framer-motion"
@@ -623,7 +624,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
         {/* Overspent warning banner */}
         {overspentCount > 0 && (
           <motion.div className="warning-banner" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}>
-            <span>⚠️ Portfolio overspent by PKR {formatPKR(totalSpent - totalBudget)}. {overspentCount} {overspentCount === 1 ? "project" : "projects"} need review.</span>
+            <span>⚠️ Portfolio overspent by <Cur /> {formatPKR(totalSpent - totalBudget)}. {overspentCount} {overspentCount === 1 ? "project" : "projects"} need review.</span>
             <button className="warning-btn" onClick={() => router.push("/dashboard/reports/overspent" + detailQuery())}>View overspent projects →</button>
           </motion.div>
         )}
@@ -662,7 +663,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
         {/* Project Utilization + Donor Balances */}
         <div className="dashboard-grid-32">
           <motion.div className="card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.5 }}>
-            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)", marginBottom: "0.8rem" }}>📊 Top 5 Project Utilization <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--text-muted)" }}>(PKR)</span></div>
+            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)", marginBottom: "0.8rem" }}>📊 Top 5 Project Utilization <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--text-muted)" }}>(<Cur />)</span></div>
             {projectRows.slice(0, 5).map((p: any, idx: number) => (
               <div key={idx} onClick={() => router.push(`/dashboard/settings/budgets?project=${p.id}&fy=${fiscalYear}`)} style={{ display: "flex", alignItems: "center", gap: "0.8rem", background: "var(--card)", borderRadius: "12px", padding: "0.5rem 1rem", border: "1px solid var(--border)", cursor: "pointer", marginBottom: "0.5rem", flexWrap: "wrap" }}>
                 <div style={{ width: 8, height: 8, borderRadius: "50%", background: p.status === "Overspent" ? "var(--kpi-negative)" : (p.status === "Review" || p.status === "No Budget") ? "var(--kpi-warn)" : p.status === "At Risk" ? "var(--kpi-warn)" : "var(--kpi-positive)", flexShrink: 0 }}></div>
@@ -682,7 +683,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
           </motion.div>
 
           <motion.div className="card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5 }}>
-            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)", marginBottom: "0.8rem" }}>💧 Donor Balances <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--text-muted)" }}>(PKR)</span>{donorBalances.length > 5 && (<button onClick={() => setShowAllDonors((v: boolean) => !v)} style={{ float: "right", background: "transparent", border: "none", color: "var(--kpi-link)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}>{showAllDonors ? "Show top 5" : `View all (${donorBalances.length})`}</button>)}</div>
+            <div style={{ fontWeight: 700, fontSize: "0.95rem", color: "var(--text)", marginBottom: "0.8rem" }}>💧 Donor Balances <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "var(--text-muted)" }}>(<Cur />)</span>{donorBalances.length > 5 && (<button onClick={() => setShowAllDonors((v: boolean) => !v)} style={{ float: "right", background: "transparent", border: "none", color: "var(--kpi-link)", fontSize: "0.72rem", fontWeight: 600, cursor: "pointer" }}>{showAllDonors ? "Show top 5" : `View all (${donorBalances.length})`}</button>)}</div>
             {(showAllDonors ? donorBalances : donorBalances.slice(0, 5)).map((d: any, idx: number) => (
               <div key={idx} onClick={() => router.push(`/dashboard/settings/budgets?donor=${d.donor_id}&fy=${fiscalYear}`)} style={{ display: "flex", alignItems: "center", gap: "0.8rem", background: "var(--card)", borderRadius: "12px", padding: "0.5rem 1rem", border: "1px solid var(--border)", cursor: "pointer", marginBottom: "0.5rem", flexWrap: "wrap" }}>
                 <div style={{ width: 8, height: 8, borderRadius: "50%", background: d.overspent ? "var(--kpi-negative)" : "var(--kpi-info)", flexShrink: 0 }}></div>
@@ -706,7 +707,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
             ) : (
               <>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 100px", gap: 8, fontSize: "0.65rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", paddingBottom: 6, borderBottom: "1px solid var(--border)", marginBottom: 6 }}>
-                  <span>Activity</span><span>Budget (PKR)</span><span>Actual (PKR)</span><span>Unspent (PKR)</span>
+                  <span>Activity</span><span>Budget (<Cur />)</span><span>Actual (<Cur />)</span><span>Unspent (<Cur />)</span>
                 </div>
                 {underspentActivities.map((act: any, idx: number) => (
                   <div key={idx} style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 100px", gap: 8, alignItems: "center", padding: "5px 0", borderBottom: "1px solid var(--border)", fontSize: "0.8rem" }}>
@@ -745,12 +746,12 @@ export default function ManagementDashboard({ role }: { role: string }) {
               {totalReceivables > totalPayables ? (
                 <>
                   <CheckCircle size={16} style={{ color: "var(--kpi-positive)" }} />
-                  <span style={{ color: "var(--kpi-positive)" }}>Healthy — Receivables exceed Payables by PKR {formatPKR(totalReceivables - totalPayables)}</span>
+                  <span style={{ color: "var(--kpi-positive)" }}>Healthy — Receivables exceed Payables by <Cur /> {formatPKR(totalReceivables - totalPayables)}</span>
                 </>
               ) : (
                 <>
                   <AlertTriangle size={16} style={{ color: "var(--kpi-negative)" }} />
-                  <span style={{ color: "var(--kpi-negative)" }}>Unhealthy — Payables exceed Receivables by PKR {formatPKR(totalPayables - totalReceivables)}</span>
+                  <span style={{ color: "var(--kpi-negative)" }}>Unhealthy — Payables exceed Receivables by <Cur /> {formatPKR(totalPayables - totalReceivables)}</span>
                 </>
               )}
             </div>
@@ -760,7 +761,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
         {/* Footer summary */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.5 }} style={{ background: "var(--card)", borderRadius: 12, padding: "0.6rem 1.2rem", border: "1px solid var(--border)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.8rem", fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
           <span>⚠️ Portfolio Health: {overspentCount > 0 ? "Needs Attention" : "Healthy"}</span>
-          <span>💰 Total Budget: PKR {formatPKR(totalBudget)}</span>
+          <span>💰 Total Budget: <Cur /> {formatPKR(totalBudget)}</span>
           <span>📈 Utilized: {spentPct}%</span>
           <span>📁 Projects: {projectRows.length}</span>
           <span style={{ marginLeft: "auto" }}>Last updated: {lastUpdated}</span>

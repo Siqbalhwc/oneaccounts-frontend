@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import Cur from "@/components/Cur"
 import { Coins, Info, Plus, Trash2, ShieldCheck, TrendingUp, Lock, CheckCircle2 } from "lucide-react"
 import { PORTAL_CSS } from "@/lib/portalStyles"
 import { CURRENCY_CATALOG } from "@/lib/currencyCatalog"
@@ -100,7 +101,7 @@ export default function CurrenciesPage() {
       <div className="gp-pagehead">
         <div>
           <h1>Currencies &amp; Exchange Rates</h1>
-          <p>Your books stay in Pakistani Rupees (PKR). Switch on the other currencies you trade in and keep their rates here.</p>
+          <p>Your books stay in Pakistani Rupees (<Cur />). Switch on the other currencies you trade in and keep their rates here.</p>
         </div>
       </div>
 
@@ -142,7 +143,7 @@ export default function CurrenciesPage() {
       {data.feature_enabled && data.set_up && (
         <>
           <div className="gp-kpis mc-kpis">
-            <div className="gp-kpi"><div className="lbl">Base currency</div><div className="val">PKR</div><div className="sub">All books and reports are in PKR</div></div>
+            <div className="gp-kpi"><div className="lbl">Base currency</div><div className="val"><Cur /></div><div className="sub">All books and reports are in <Cur /></div></div>
             <div className="gp-kpi"><div className="lbl">Foreign currencies on</div><div className="val">{active.length}</div><div className="sub">{active.map(c => c.code).join(", ") || "None yet"}</div></div>
             <div className="gp-kpi">
               <div className="lbl">Gain / loss accounts</div>
@@ -169,7 +170,7 @@ export default function CurrenciesPage() {
                       <div className="mc-code">{c.code}</div>
                       <div>
                         <div className="nm">{c.name}</div>
-                        <div className="sb">{l ? <><b>1 {c.code} = {fmtRate(l.rate)} PKR</b><br />from {l.rate_date}</> : "No rate yet"}</div>
+                        <div className="sb">{l ? <><b>1 {c.code} = {fmtRate(l.rate)} <Cur /></b><br />from {l.rate_date}</> : "No rate yet"}</div>
                       </div>
                       <div className="mc-spacer" />
                       {used > 0 && <span className="gp-badge" title="Used by customers, vendors, bank accounts or documents">in use</span>}
@@ -219,7 +220,7 @@ export default function CurrenciesPage() {
                     <label>From date
                       <input className="gp-input" type="date" value={rDate} onChange={e => setRDate(e.target.value)} />
                     </label>
-                    <label>Rate (PKR)
+                    <label>Rate (<Cur />)
                       <input className="gp-input" inputMode="decimal" placeholder="e.g. 283.25" value={rVal} onChange={e => setRVal(e.target.value)} />
                     </label>
                     <div className="btn-cell">
@@ -247,7 +248,7 @@ export default function CurrenciesPage() {
                 </div>
                 <div className="gp-scroll">
                   <table className="gp-table">
-                    <thead><tr><th>Currency</th><th>From date</th><th className="num">Rate (PKR)</th>{canEdit && <th />}</tr></thead>
+                    <thead><tr><th>Currency</th><th>From date</th><th className="num">Rate (<Cur />)</th>{canEdit && <th />}</tr></thead>
                     <tbody>
                       {shownRates.length === 0 && <tr><td colSpan={canEdit ? 4 : 3} className="gp-muted" style={{ padding: 18 }}>No rates entered yet.</td></tr>}
                       {shownRates.map(r => (

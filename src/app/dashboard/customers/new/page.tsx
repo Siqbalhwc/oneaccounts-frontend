@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -484,7 +485,7 @@ export default function NewCustomerPage() {
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Total Receivables</span>
-                <span style={{ color: totalReceivables >= 0 ? "var(--success)" : "var(--danger)" }}>PKR {totalReceivables.toLocaleString()}</span>
+                <span style={{ color: totalReceivables >= 0 ? "var(--success)" : "var(--danger)" }}><Cur /> {totalReceivables.toLocaleString()}</span>
               </div>
             </div>
             <div className="card desktop-save" style={{ padding: "16px" }}>

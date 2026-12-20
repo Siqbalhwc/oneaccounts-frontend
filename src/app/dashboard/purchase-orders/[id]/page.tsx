@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
@@ -236,7 +237,7 @@ export default function PurchaseOrderDetailPage() {
         <div className="row"><span className="label">Date</span><span className="value">{po.date}</span></div>
         <div className="row"><span className="label">Expected Delivery</span><span className="value">{po.expected_delivery || "—"}</span></div>
         <div className="row"><span className="label">Supplier</span><span className="value">{supplierName || "—"}</span></div>
-        <div className="row"><span className="label">Total</span><span className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B" }}>PKR {totalAmount.toLocaleString()}</span></div>
+        <div className="row"><span className="label">Total</span><span className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B" }}><Cur /> {totalAmount.toLocaleString()}</span></div>
         <div className="row">
           <span className="label">Status</span>
           <span className={`badge ${po.status === "Approved" ? "badge-approved" : "badge-draft"}`}>{po.status}</span>
@@ -261,8 +262,8 @@ export default function PurchaseOrderDetailPage() {
                 <tr key={idx}>
                   <td>{item.description || "—"}</td>
                   <td style={{ textAlign: "center" }}>{fmtQty(item.qty)}</td>
-                  <td style={{ textAlign: "right" }}>PKR {item.unit_price?.toLocaleString()}</td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>PKR {item.total?.toLocaleString()}</td>
+                  <td style={{ textAlign: "right" }}><Cur /> {item.unit_price?.toLocaleString()}</td>
+                  <td style={{ textAlign: "right", fontWeight: 600 }}><Cur /> {item.total?.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

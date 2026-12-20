@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { Download, Printer } from "lucide-react"
@@ -727,7 +728,7 @@ function BalanceSheetContent() {
         </div>
         <div className="report-header-right">
           <div className="report-title" style={{ color: reportTextColor }}>Balance Sheet</div>
-          <div className="report-period" style={{ color: reportMutedColor }}>As at {formatDisplayDate(asOfDate)} · Amounts in PKR{loading && hasLoaded.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
+          <div className="report-period" style={{ color: reportMutedColor }}>As at {formatDisplayDate(asOfDate)} · Amounts in <Cur />{loading && hasLoaded.current && <span style={{ marginLeft: 8, fontStyle: "italic" }}>Updating...</span>}</div>
         </div>
       </div>
 
@@ -735,19 +736,19 @@ function BalanceSheetContent() {
         <div className="kpi-card">
           <div className="kpi-label">Total Assets</div>
           <div className="kpi-value" style={{ color: "var(--primary)" }}>
-            <span className="currency-prefix">PKR</span> {disp(totalAssets)}
+            <span className="currency-prefix"><Cur /></span> {disp(totalAssets)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Liabilities</div>
           <div className="kpi-value" style={{ color: "var(--danger)" }}>
-            <span className="currency-prefix">PKR</span> {disp(totalLiabilities)}
+            <span className="currency-prefix"><Cur /></span> {disp(totalLiabilities)}
           </div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Total Equity</div>
           <div className="kpi-value" style={{ color: "var(--kpi-info)" }}>
-            <span className="currency-prefix">PKR</span> {disp(totalEquity)}
+            <span className="currency-prefix"><Cur /></span> {disp(totalEquity)}
           </div>
         </div>
         <div className="kpi-card">

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -193,13 +194,13 @@ export default function TaxDeductionPage() {
                   <td>{r.code}</td>
                   <td>{r.name}</td>
                   <td>{r.cnic || "-"}</td>
-                  <td>PKR {r.income.toLocaleString()}</td>
-                  <td>PKR {r.total.toLocaleString()}</td>
+                  <td><Cur /> {r.income.toLocaleString()}</td>
+                  <td><Cur /> {r.total.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <div className="totals">Total taxable income: PKR {totalIncome.toLocaleString()} &nbsp;|&nbsp; Total tax deducted: PKR {totalTax.toLocaleString()}</div>
+          <div className="totals">Total taxable income: <Cur /> {totalIncome.toLocaleString()} &nbsp;|&nbsp; Total tax deducted: <Cur /> {totalTax.toLocaleString()}</div>
           <button className="oa-btn oa-btn-outline" style={{ marginTop: 16 }} onClick={downloadPDF}><Download size={14} /> PDF</button>
         </div>
       )}

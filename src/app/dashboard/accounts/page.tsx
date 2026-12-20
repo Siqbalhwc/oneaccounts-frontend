@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -377,15 +378,15 @@ export default function AccountsPage() {
         </div>
         <div className="summary-item">
           <div className="summary-label">Total Assets</div>
-          <div className="summary-value" style={{ color: "#10B981" }}>PKR {totalAssets.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "#10B981" }}><Cur /> {totalAssets.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Total Liabilities</div>
-          <div className="summary-value" style={{ color: "#EF4444" }}>PKR {totalLiabilities.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "#EF4444" }}><Cur /> {totalLiabilities.toLocaleString()}</div>
         </div>
         <div className="summary-item">
           <div className="summary-label">Total Equity</div>
-          <div className="summary-value" style={{ color: "#F59E0B" }}>PKR {totalEquity.toLocaleString()}</div>
+          <div className="summary-value" style={{ color: "#F59E0B" }}><Cur /> {totalEquity.toLocaleString()}</div>
         </div>
       </div>
 

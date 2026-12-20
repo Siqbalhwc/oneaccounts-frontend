@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { useRouter } from "next/navigation"
@@ -235,12 +236,12 @@ export default function NewBankAccountPage() {
                   <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>Opening balance (optional)</div>
                   <div className="inline-group" style={{ marginBottom: 10 }}>
                     <div><label className="label">Amount ({bankCcy})</label><input className="input" type="number" min="0" step="0.01" value={openingFc} onChange={e => setOpeningFc(e.target.value)} placeholder="0.00" /></div>
-                    <div><label className="label">Rate (PKR per {bankCcy})</label><input className="input" type="number" min="0" step="0.000001" value={openingRate} onChange={e => setOpeningRate(e.target.value)} placeholder="0.00" /></div>
+                    <div><label className="label">Rate (<Cur /> per {bankCcy})</label><input className="input" type="number" min="0" step="0.000001" value={openingRate} onChange={e => setOpeningRate(e.target.value)} placeholder="0.00" /></div>
                   </div>
                   <div className="inline-group">
                     <div><label className="label">As of date</label><input className="input" type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} /></div>
                     <div style={{ alignSelf: "end", fontSize: 12, color: "var(--text-muted)", paddingBottom: 10 }}>
-                      {Number(openingFc) > 0 && Number(openingRate) > 0 ? <>Booked as PKR <b style={{ color: "var(--text)" }}>{(Math.round(Number(openingFc) * Number(openingRate) * 100) / 100).toLocaleString()}</b></> : "PKR value = amount x rate"}
+                      {Number(openingFc) > 0 && Number(openingRate) > 0 ? <>Booked as <Cur /> <b style={{ color: "var(--text)" }}>{(Math.round(Number(openingFc) * Number(openingRate) * 100) / 100).toLocaleString()}</b></> : "PKR value = amount x rate"}
                     </div>
                   </div>
                 </div>
@@ -263,7 +264,7 @@ export default function NewBankAccountPage() {
                 </div>
                 <div style={{ background: "var(--bg-soft)", borderRadius: 10, padding: 14 }}>
                   <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>Total Balance</div>
-                  <div style={{ fontSize: 24, fontWeight: 800, color: "#10B981" }}>PKR {totalBalance.toLocaleString()}</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: "#10B981" }}><Cur /> {totalBalance.toLocaleString()}</div>
                 </div>
               </div>
             </div>

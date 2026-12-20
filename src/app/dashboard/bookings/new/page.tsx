@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense } from "react"
+import Cur from "@/components/Cur"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -133,19 +134,19 @@ function NewBookingPageContent() {
             <div style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: 16, textAlign: "left", marginBottom: 20, fontSize: 13 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ color: "var(--text-muted)" }}>Total Price</span>
-                <span style={{ fontWeight: 600 }}>PKR {totalPrice.toLocaleString()}</span>
+                <span style={{ fontWeight: 600 }}><Cur /> {totalPrice.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ color: "var(--text-muted)" }}>Advance Paid</span>
-                <span style={{ fontWeight: 600 }}>PKR {advanceAmount.toLocaleString()}</span>
+                <span style={{ fontWeight: 600 }}><Cur /> {advanceAmount.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ color: "var(--text-muted)" }}>Balance</span>
-                <span style={{ fontWeight: 600 }}>PKR {result.balance_amount.toLocaleString()}</span>
+                <span style={{ fontWeight: 600 }}><Cur /> {result.balance_amount.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ color: "var(--text-muted)" }}>{result.number_of_installments} Installments of</span>
-                <span style={{ fontWeight: 600 }}>PKR {result.installment_amount.toLocaleString()}/mo</span>
+                <span style={{ fontWeight: 600 }}><Cur /> {result.installment_amount.toLocaleString()}/mo</span>
               </div>
             </div>
 
@@ -259,11 +260,11 @@ function NewBookingPageContent() {
             <div className="inv-card">
               <div className="inv-row">
                 <div>
-                  <label className="inv-label">Total Price (PKR) *</label>
+                  <label className="inv-label">Total Price (<Cur />) *</label>
                   <input className="inv-input" type="number" value={totalPrice || ""} onChange={e => setTotalPrice(Number(e.target.value))} placeholder="0" />
                 </div>
                 <div>
-                  <label className="inv-label">Advance / Booking Amount (PKR)</label>
+                  <label className="inv-label">Advance / Booking Amount (<Cur />)</label>
                   <input className="inv-input" type="number" value={advanceAmount || ""} onChange={e => setAdvanceAmount(Number(e.target.value))} placeholder="0" />
                 </div>
               </div>
@@ -302,8 +303,8 @@ function NewBookingPageContent() {
 
               {totalPrice > 0 && numberOfInstallments > 0 && (
                 <div className="bk-preview" style={{ marginTop: 10 }}>
-                  <div className="bk-preview-row"><span style={{ color: "var(--text-muted)" }}>Balance after advance</span><span style={{ fontWeight: 600 }}>PKR {balanceAmount.toLocaleString()}</span></div>
-                  <div className="bk-preview-row"><span style={{ color: "var(--text-muted)" }}>Monthly installment (preview)</span><span style={{ fontWeight: 600 }}>PKR {previewInstallment.toLocaleString()}</span></div>
+                  <div className="bk-preview-row"><span style={{ color: "var(--text-muted)" }}>Balance after advance</span><span style={{ fontWeight: 600 }}><Cur /> {balanceAmount.toLocaleString()}</span></div>
+                  <div className="bk-preview-row"><span style={{ color: "var(--text-muted)" }}>Monthly installment (preview)</span><span style={{ fontWeight: 600 }}><Cur /> {previewInstallment.toLocaleString()}</span></div>
                 </div>
               )}
             </div>
@@ -313,13 +314,13 @@ function NewBookingPageContent() {
             <div className="inv-card">
               <h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>Summary</h3>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
-                <span>Total Price</span><span>PKR {totalPrice.toLocaleString()}</span>
+                <span>Total Price</span><span><Cur /> {totalPrice.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginTop: 4, color: "var(--text-muted)" }}>
-                <span>Advance</span><span>PKR {advanceAmount.toLocaleString()}</span>
+                <span>Advance</span><span><Cur /> {advanceAmount.toLocaleString()}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--text-muted)" }}>
-                <span>Balance</span><span>PKR {balanceAmount.toLocaleString()}</span>
+                <span>Balance</span><span><Cur /> {balanceAmount.toLocaleString()}</span>
               </div>
             </div>
             <div className="inv-card">
