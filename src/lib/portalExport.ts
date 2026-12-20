@@ -129,7 +129,7 @@ export function exportReportPdf(report: Report, meta: ExportMeta) {
   let y = (doc as any).lastAutoTable.finalY + 6
   doc.setFontSize(8.5); doc.setTextColor(...MUTED); doc.setFont("helvetica", "normal")
   if (report.kind === "bs" && report.difference) {
-    const bad = report.difference.some(d => Math.abs(d) >= 1)
+    const bad = report.difference.some(d => Math.abs(d) >= 0.005)
     doc.text(bad ? "Note: at least one company's balance sheet does not balance (assets differ from liabilities + equity)." : "All balance sheets balance (assets = liabilities + equity).", ML, y)
     y += 5
   }

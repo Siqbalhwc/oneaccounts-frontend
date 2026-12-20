@@ -50,7 +50,10 @@ export default function LedgerPage() {
   const [tagProject,  setTagProject]  = useState(searchParams.get("projectId")  || "")
   const [tagLocation, setTagLocation] = useState(searchParams.get("locationId") || "")
   const [tagActivity, setTagActivity] = useState(searchParams.get("activityId") || "")
-  const [periodOnly,  setPeriodOnly]  = useState(searchParams.get("periodOnly") === "1")
+  const [periodOnly,  setPeriodOnly]  = useState(searchParams.get("periodOnly") === "1" || !!searchParams.get("accountIds"))
+  // Several accounts at once (a section total opened from a report)
+  const [multiIds, setMultiIds] = useState(searchParams.get("accountIds") || "")
+  const [multiTitle, setMultiTitle] = useState(searchParams.get("title") || "")
   const [tagNames, setTagNames] = useState<Record<string, string>>({})
   const [apiTotals, setApiTotals] = useState<{ debit: number; credit: number } | null>(null)
   const urlKey = searchParams.toString()
@@ -58,8 +61,12 @@ export default function LedgerPage() {
     setTagProject(searchParams.get("projectId") || "")
     setTagLocation(searchParams.get("locationId") || "")
     setTagActivity(searchParams.get("activityId") || "")
-    setPeriodOnly(searchParams.get("periodOnly") === "1")
+    setPeriodOnly(searchParams.get("periodOnly") === "1" || !!searchParams.get("accountIds"))
+    setMultiIds(searchParams.get("accountIds") || "")
+    setMultiTitle(searchParams.get("title") || "")
   }, [urlKey])
+  const multi = !!multiIds
+  const multiCount = multiIds ? multiIds.split(",").filter(Boolean).length : 0
 
   // Names for the filter chips (small lookups; failure just shows the id)
   useEffect(() => {
@@ -97,6 +104,7 @@ export default function LedgerPage() {
   }, [urlAccountId, accounts])
 
   useEffect(() => {
+    if (multi) { setAccount({ id: 0, code: "Multi", name: multiTitle || "Selected accounts", type: `${multiCount} accounts` }); return }
     if (!selectedAccountId || !companyId) { setAccount(null); return }
     supabase.from("accounts")
       .select("id, code, name, type")
@@ -104,19 +112,17 @@ export default function LedgerPage() {
       .eq("company_id", companyId)
       .single()
       .then(({ data }) => data && setAccount(data))
-  }, [selectedAccountId, companyId])
+  }, [selectedAccountId, companyId, multi, multiTitle, multiCount])
 
   // ── Fetch ledger via secure API ──────────────────────────────────
   const fetchLedger = async () => {
-    if (!selectedAccountId || !companyId) return
+    if ((!selectedAccountId && !multi) || !companyId) return
     setLoading(true)
     setErrorMsg("")
 
-    const params = new URLSearchParams({
-      accountId: selectedAccountId,
-      startDate,
-      endDate,
-    })
+    const params = new URLSearchParams({ startDate, endDate })
+    if (multi) params.set("accountIds", multiIds)
+    else params.set("accountId", selectedAccountId)
     if (tagProject)  params.set("projectId",  tagProject)
     if (tagLocation) params.set("locationId", tagLocation)
     if (tagActivity) params.set("activityId", tagActivity)
@@ -140,8 +146,8 @@ export default function LedgerPage() {
   }
 
   useEffect(() => {
-    if (selectedAccountId && companyId) fetchLedger()
-  }, [selectedAccountId, companyId, startDate, endDate, tagProject, tagLocation, tagActivity, periodOnly])
+    if ((selectedAccountId || multi) && companyId) fetchLedger()
+  }, [selectedAccountId, companyId, startDate, endDate, tagProject, tagLocation, tagActivity, periodOnly, multiIds])
 
   // ── Sorting – now includes entry_no separately ─────────────────
   const sortedLines = useMemo(() => {
@@ -177,6 +183,9 @@ export default function LedgerPage() {
   const totalCredit   = sortedLines.filter(l => !l.isOpening).reduce((s,l) => s + l.credit, 0)
   const closingBalance = sortedLines.length > 0 ? sortedLines[sortedLines.length - 1].running_balance : 0
 
+  // Exports carry the account code in front of the description when several accounts are shown
+  const exportLines = multi ? sortedLines.map(l => (l.account_code ? { ...l, description: `${l.account_code} · ${l.description}` } : l)) : sortedLines
+
   // ── PDF ───────────────────────────────────────────────────────────
   const handlePrintPDF = async () => {
     if (!account || sortedLines.length === 0) return
@@ -190,7 +199,7 @@ export default function LedgerPage() {
       accountCode:    account.code,
       startDate, endDate,
       totalDebit, totalCredit, closingBalance,
-      ledgerLines: sortedLines,
+      ledgerLines: exportLines,
     })
     doc.save(`General_Ledger_${account.code}.pdf`)
   }
@@ -199,7 +208,7 @@ export default function LedgerPage() {
   const handleExcel = () => {
     if (!account || sortedLines.length === 0) return
     exportLedgerExcel({ fileBase: `General_Ledger_${account.code}`, title: "General Ledger", who: `${account.code} - ${account.name}`,
-      startDate, endDate, lines: sortedLines, withParty: true })
+      startDate, endDate, lines: exportLines, withParty: true })
   }
 
   if (!role)    return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading...</div>
@@ -245,7 +254,7 @@ export default function LedgerPage() {
           <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>Full transaction history for a selected account</p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <AccountPicker className="account-select" style={{ width: 300, maxWidth: "100%" }} accounts={accounts} value={selectedAccountId} onChange={setSelectedAccountId} placeholder="— Select Account —" />
+          <AccountPicker className="account-select" style={{ width: 300, maxWidth: "100%" }} accounts={accounts} value={selectedAccountId} onChange={(v: string) => { if (multi) { setMultiIds(""); setMultiTitle(""); router.replace("/dashboard/reports/ledger") } setSelectedAccountId(v) }} placeholder="— Select Account —" />
           <input type="date" className="date-input" value={startDate} onChange={e => setStartDate(e.target.value)} />
           <span style={{ color: "var(--text-muted)", fontSize: 12 }}>to</span>
           <input type="date" className="date-input" value={endDate}   onChange={e => setEndDate(e.target.value)} />
@@ -263,7 +272,7 @@ export default function LedgerPage() {
         </div>
       )}
 
-      {(tagProject || tagLocation || tagActivity || periodOnly) && (
+      {(tagProject || tagLocation || tagActivity || periodOnly || multi) && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14, fontSize: 12 }}>
           {[
             { label: "Project", value: tagProject, name: tagNames.project, clear: () => setTagProject("") },
@@ -278,13 +287,13 @@ export default function LedgerPage() {
           {periodOnly && (
             <span style={{ color: "var(--text-muted)" }}>
               Showing only the activity inside the selected dates, so the total matches the report figure.{" "}
-              <button type="button" onClick={() => setPeriodOnly(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--primary)", fontSize: 12, padding: 0, textDecoration: "underline" }}>Include opening balance</button>
+              {!multi && <button type="button" onClick={() => setPeriodOnly(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--primary)", fontSize: 12, padding: 0, textDecoration: "underline" }}>Include opening balance</button>}
             </span>
           )}
         </div>
       )}
 
-      {selectedAccountId && account ? (
+      {(selectedAccountId || multi) && account ? (
         <>
           {/* Account info banner */}
           <div style={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 20px", marginBottom: 20, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
@@ -346,7 +355,7 @@ export default function LedgerPage() {
                       </span>
                     )}
                   </span>
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.isOpening ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink> : <>{line.description}</>}</span>
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{!line.isOpening && multi && line.account_code ? <span style={{ color: "var(--text-muted)" }}>{line.account_code} · </span> : null}{line.isOpening ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink> : <>{line.description}</>}</span>
                   <span title={line.party_name ? ((line.party_kind === "supplier" ? "Vendor: " : "Customer: ") + line.party_name) : ""} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, color: "var(--text-muted)" }}>{line.party_name || ""}</span>
                   <span style={{ textAlign: "right", color: line.debit  > 0 ? "var(--danger)" : "var(--text-muted)", fontWeight: line.debit  > 0 ? 600 : 400 }}>{line.debit  > 0 ? fmtMoney(line.debit)  : "—"}</span>
                   <span style={{ textAlign: "right", color: line.credit > 0 ? "var(--success)" : "var(--text-muted)", fontWeight: line.credit > 0 ? 600 : 400 }}>{line.credit > 0 ? fmtMoney(line.credit) : "—"}</span>

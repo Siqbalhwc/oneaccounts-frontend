@@ -38,7 +38,17 @@ export async function GET(request: NextRequest) {
   const startDate  = searchParams.get('startDate')
   const endDate    = searchParams.get('endDate')
 
-  if (!accountId || !startDate || !endDate) {
+  // Several accounts at once (report section totals): accountIds=1,2,3 -> always the period activity only
+  const accountIdsParam = searchParams.get('accountIds')
+  let accountIds: number[] | null = null
+  if (accountIdsParam) {
+    accountIds = accountIdsParam.split(',').map(x => x.trim()).filter(Boolean).map(Number)
+    if (accountIds.length === 0 || accountIds.length > 400 || accountIds.some(n => !Number.isInteger(n) || n <= 0)) {
+      return NextResponse.json({ error: 'Invalid account list' }, { status: 400 })
+    }
+  }
+
+  if ((!accountId && !accountIds) || !startDate || !endDate) {
     return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
   }
 
@@ -54,11 +64,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid filter' }, { status: 400 })
     }
   }
-  const periodOnly = searchParams.get('periodOnly') === '1'
+  const periodOnly = searchParams.get('periodOnly') === '1' || !!accountIds
 
   // 2. Build query using the AUTHENTICATED client (RLS enforced)
   const baseQuery = (q: any) => {
-    let r = q.eq('account_id', parseInt(accountId))
+    let r = (accountIds ? q.in('account_id', accountIds) : q.eq('account_id', parseInt(accountId as string)))
      .eq('company_id', companyId)             // explicit filter (RLS would also catch)
      .is('journal_entries.deleted_at', null)
     for (const [col, v] of tagParams) {
@@ -75,7 +85,9 @@ export async function GET(request: NextRequest) {
     for (let from = 0; ; from += 1000) {
       const { data: page, error: pageErr } = await baseQuery(
         supabase.from('journal_lines')
-          .select('id, debit, credit, source_type, source_id, journal_entries!inner(entry_no, date, description, id, created_at)')
+          .select(accountIds
+            ? 'id, debit, credit, source_type, source_id, account:accounts(code, name), journal_entries!inner(entry_no, date, description, id, created_at)'
+            : 'id, debit, credit, source_type, source_id, journal_entries!inner(entry_no, date, description, id, created_at)')
       )
         .order('id', { ascending: true })
         .range(from, from + 999)
@@ -140,6 +152,7 @@ export async function GET(request: NextRequest) {
           entry_id: line.journal_entries?.id || null,
           source_type: line.source_type || null,
           source_id: line.source_id ?? null,
+          ...(accountIds ? { account_code: line.account?.code || '', account_name: line.account?.name || '' } : {}),
           date,
           description: line.journal_entries?.description || '',
           debit: line.debit || 0,

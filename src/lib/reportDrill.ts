@@ -5,7 +5,10 @@
 //               ledger total equals the Profit & Loss figure.
 
 export interface LedgerLinkOptions {
-  accountId: number | string
+  accountId?: number | string
+  // Several accounts at once (a section total). Always shows the period activity only. title = heading shown on the ledger.
+  accountIds?: (number | string)[]
+  title?: string
   startDate?: string
   endDate?: string
   projectId?: string
@@ -16,7 +19,12 @@ export interface LedgerLinkOptions {
 
 export function ledgerHref(o: LedgerLinkOptions): string {
   const p = new URLSearchParams()
-  p.set("accountId", String(o.accountId))
+  if (o.accountIds && o.accountIds.length > 0) {
+    p.set("accountIds", o.accountIds.join(","))
+    if (o.title) p.set("title", o.title)
+  } else {
+    p.set("accountId", String(o.accountId ?? ""))
+  }
   if (o.startDate) p.set("startDate", o.startDate)
   if (o.endDate) p.set("endDate", o.endDate)
   if (o.projectId) p.set("projectId", o.projectId)

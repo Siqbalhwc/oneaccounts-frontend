@@ -1,5 +1,5 @@
 // GROUP PORTAL - combined Profit & Loss and Balance Sheet (pure maths, no database).
-// RULE: the arithmetic here is a faithful copy of the logic on each company's OWN report pages
+// RULE (updated Dec 2026 with the signed-total and equity-split changes): the arithmetic here is a faithful copy of the logic on each company's OWN report pages
 // (reports/profit-loss and reports/balance-sheet), so a company's column in the Group report
 // always equals what that company sees on its own screen. Combined = the plain sum of columns.
 // Accounts are matched across companies by account CODE.
@@ -52,11 +52,12 @@ export function buildProfitLoss(companies: { id: string; name: string; rows: PlI
   const n = companies.length
   const notes: string[] = []
 
-  // per company: revenue / direct / operating / other accounts (amount = |net|, as on the company page)
+  // per company: revenue / direct / operating / other accounts. Amounts are signed like the company page:
+  // Revenue = credit - debit, Expense = debit - credit (net arrives as credit - debit), so a refund or contra account reduces the total.
   const per = companies.map(c => {
     const rev: Acc[] = [], direct: Acc[] = [], oper: Acc[] = [], other: Acc[] = []
     for (const r of c.rows) {
-      const amount = Math.abs(num(r.net))
+      const amount = r2(r.type === 'Expense' ? -num(r.net) : num(r.net))
       const a = { code: String(r.code), name: String(r.name), amount }
       if (r.type === 'Revenue') rev.push(a)
       else if (r.type === 'Expense') {
@@ -147,9 +148,11 @@ export const CURRENT_ASSET_CATS = ['Cash & Bank', 'Accounts Receivable', 'Invent
 export const FIXED_ASSET_CATS = ['Fixed Assets', 'Vehicles']
 export const LIABILITY_CATS = ['Accounts Payable', 'Other Current Liabilities']
 
-interface BsAcc { code: string; name: string; type: string; cat: string; display: number }
+interface BsAcc { code: string; name: string; type: string; cat: string; display: number; net: number }
 
-export function buildBalanceSheet(companies: { id: string; name: string; rows: BsInputRow[] }[]): Report {
+// fyProfit: profit of the fiscal year that contains the as-at date, per company (null = could not be read).
+// With it, equity shows Prior years and Current year separately, exactly like the company's own Balance Sheet.
+export function buildBalanceSheet(companies: { id: string; name: string; rows: BsInputRow[]; fyProfit?: number | null }[]): Report {
   const columns: Col[] = companies.map(c => ({ id: c.id, name: c.name }))
   const n = companies.length
   const notes: string[] = []
@@ -162,6 +165,7 @@ export function buildBalanceSheet(companies: { id: string; name: string; rows: B
       code: String(r.code), name: String(r.name), type,
       cat: bsCategory({ code: String(r.code), category: r.category }),
       display: type === 'Asset' ? net : -net,
+      net,
     } as BsAcc
   }))
 
@@ -230,16 +234,23 @@ export function buildBalanceSheet(companies: { id: string; name: string; rows: B
   const totalLiab = curLiab.map((v, i) => r2(v + otherLiab[i]))
   rows.push({ kind: 'subtotal', label: 'Total Liabilities', values: totalLiab, total: sum(totalLiab) })
 
-  // EQUITY - other equity accounts + current net profit as "Retained Earnings (Net P&L)" (account 3100 is replaced, as on the company page)
+  // EQUITY - every equity account (3100 only when it holds a balance) + profit to date.
+  // Profit = credit - debit over all income and expense accounts (signed), split into prior years and the current year.
   rows.push({ kind: 'section', label: 'Equity', values: zero(), total: 0 })
-  const isOtherEquity = (a: BsAcc) => a.type === 'Equity' && a.code !== '3100'
-  for (const l of buildLines(isOtherEquity)) rows.push({ kind: 'line', code: l.code, label: l.name, values: l.values, total: sum(l.values) })
-  const otherEquity = totalOf(isOtherEquity)
-  const revenue = per.map(accs => r2(accs.filter(a => a.type === 'Revenue').reduce((s, a) => s + Math.abs(a.display), 0)))
-  const expenses = per.map(accs => r2(accs.filter(a => a.type === 'Expense').reduce((s, a) => s + Math.abs(a.display), 0)))
-  const netProfit = revenue.map((v, i) => r2(v - expenses[i]))
-  rows.push({ kind: 'line', code: '3100', label: 'Retained Earnings (Net P&L)', values: netProfit, total: sum(netProfit) })
-  const totalEquity = otherEquity.map((v, i) => r2(v + netProfit[i]))
+  const isShownEquity = (a: BsAcc) => a.type === 'Equity' && (a.code !== '3100' || Math.abs(a.net) >= 0.005)
+  for (const l of buildLines(isShownEquity)) rows.push({ kind: 'line', code: l.code, label: l.name, values: l.values, total: sum(l.values) })
+  const equityAccounts = totalOf(a => a.type === 'Equity')
+  const profitAll = per.map(accs => r2(-accs.filter(a => a.type === 'Revenue' || a.type === 'Expense').reduce((s, a) => s + a.net, 0)))
+  const fyKnown = companies.every(c => typeof c.fyProfit === 'number')
+  if (fyKnown) {
+    const cur = companies.map(c => r2(c.fyProfit as number))
+    const prior = profitAll.map((v, i) => r2(v - cur[i]))
+    if (prior.some(v => Math.abs(v) >= 0.005)) rows.push({ kind: 'line', code: '', label: 'Prior Years Profit / (Loss)', values: prior, total: sum(prior) })
+    rows.push({ kind: 'line', code: '', label: 'Current Year Profit / (Loss)', values: cur, total: sum(cur) })
+  } else {
+    rows.push({ kind: 'line', code: '', label: 'Retained Earnings & Net Profit (all periods)', values: profitAll, total: sum(profitAll) })
+  }
+  const totalEquity = equityAccounts.map((v, i) => r2(v + profitAll[i]))
   rows.push({ kind: 'subtotal', label: 'Total Equity', values: totalEquity, total: sum(totalEquity) })
 
   const totalLE = totalLiab.map((v, i) => r2(v + totalEquity[i]))
@@ -250,5 +261,5 @@ export function buildBalanceSheet(companies: { id: string; name: string; rows: B
   return { kind: 'bs', columns, rows, notes, difference, differenceTotal: sum(difference) }
 }
 
-// A column is balanced when assets and liabilities+equity differ by less than 1 rupee (same rule as the company page).
-export const isBalanced = (diff: number) => Math.abs(diff) < 1
+// A column is balanced when assets and liabilities+equity agree to the paisa (same rule as the company page).
+export const isBalanced = (diff: number) => Math.abs(diff) < 0.005

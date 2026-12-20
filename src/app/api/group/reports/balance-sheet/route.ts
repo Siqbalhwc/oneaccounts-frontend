@@ -3,6 +3,7 @@ import { portalAdmin, requireGroupOwner } from '@/lib/portalServer'
 import { resolveTargets, logView } from '@/lib/portalTargets'
 import { buildBalanceSheet } from '@/lib/portalReports'
 import { isIsoDate } from '@/lib/portalCombine'
+import { fiscalYearStartForDate } from '@/lib/reportPeriod'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,14 +27,29 @@ export async function GET(request: Request) {
   const good = results.filter(r => r.rows)
   const failed = results.filter(r => !r.rows).map(r => r.c.company_name)
 
+  // Profit of each company's current fiscal year up to the date (null if it cannot be read)
+  const fyProfits = await Promise.all(good.map(async r => {
+    try {
+      const { data: st } = await portalAdmin.from('company_settings').select('fiscal_year_start_month').eq('company_id', r.c.company_id).maybeSingle()
+      const m = Number((st as any)?.fiscal_year_start_month)
+      const fyStart = fiscalYearStartForDate(m >= 1 && m <= 12 ? m : 1, asOf as string)
+      const { data, error } = await portalAdmin.rpc('get_profit_loss_summary', {
+        p_company_id: r.c.company_id, p_start_date: fyStart, p_end_date: asOf,
+        p_project_id: null, p_location_id: null, p_activity_id: null,
+      })
+      if (error) return null
+      return Math.round(((data || []) as any[]).reduce((t, x) => t + (Number(x.net) || 0), 0) * 100) / 100
+    } catch { return null }
+  }))
+
   await logView(o.user.id, good.map(r => r.c.company_id), 'view_balance_sheet', `as of ${asOf}`)
 
   return NextResponse.json({
     group_name: o.groupName, asOf,
     available: t.available,
     failed,
-    report: buildBalanceSheet(good.map(r => ({
-      id: r.c.company_id, name: r.c.company_name,
+    report: buildBalanceSheet(good.map((r, i) => ({
+      id: r.c.company_id, name: r.c.company_name, fyProfit: fyProfits[i],
       rows: (r.rows as any[]).map(x => ({
         account_id: x.account_id, code: x.code, name: x.name, type: x.type, category: x.category, net: Number(x.net),
       })),

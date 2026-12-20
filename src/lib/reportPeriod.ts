@@ -96,3 +96,33 @@ export function asAtPresets(startMonth: number): PeriodPreset[] {
     { key: "last_fy_end", label: "End of last fiscal year", range: () => [toISODate(lastFYEnd), toISODate(lastFYEnd)] },
   ]
 }
+
+// Same day-of-month N months away, clamped to the month length (31 Mar - 1 month = 28 Feb).
+export function addMonthsISO(iso: string, n: number): string {
+  const d = parseISO(iso)
+  const day = d.getDate()
+  d.setDate(1)
+  d.setMonth(d.getMonth() + n)
+  const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  d.setDate(Math.min(day, dim))
+  return toISODate(d)
+}
+
+export type CompareMode = "none" | "prev" | "lastyear"
+
+// The period a report is compared with.
+//   lastyear: the same dates one year earlier.
+//   prev:     the period right before. A range that starts on the 1st of a month moves back by whole months
+//             (1 Dec - 20 Dec -> 1 Nov - 30 Nov); any other range moves back by the same number of days.
+export function comparisonRange(start: string, end: string, mode: "prev" | "lastyear"): [string, string] {
+  if (mode === "lastyear") return [addMonthsISO(start, -12), addMonthsISO(end, -12)]
+  const s = parseISO(start)
+  const e = parseISO(end)
+  if (s.getDate() === 1) {
+    const n = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1
+    return [addMonthsISO(start, -n), addDaysISO(start, -1)]
+  }
+  const days = Math.round((e.getTime() - s.getTime()) / 86400000) + 1
+  const pe = addDaysISO(start, -1)
+  return [addDaysISO(pe, -(days - 1)), pe]
+}
