@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
@@ -89,6 +90,7 @@ function SkeletonRow() {
 }
 
 export default function CashSalesListPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -181,7 +183,7 @@ export default function CashSalesListPage() {
     if (rows.length === 0) { alert("No cash sales to export"); return }
     const kinds: Record<string, any> = { date: "date" }
     CS_MONEY.forEach(k => { kinds[k] = "money" })
-    const cols = pickedCols(CS_COLS, isOn, kinds, CS_MONEY, { amount: "Amount (PKR)" })
+    const cols = pickedCols(CS_COLS, isOn, kinds, CS_MONEY, { amount: `Amount (${baseCur})` })
     const parts: string[] = []
     if (range.from || range.to) parts.push("Period: " + (range.from || "start") + " to " + (range.to || "today"))
     if (statusFilter !== "all") parts.push("Status: " + statusFilter)
@@ -240,7 +242,7 @@ export default function CashSalesListPage() {
     const message = [
       `Dear ${cust.name},`,
       ``,
-      `Your cash sale ${sale.sale_no} of PKR ${fmtMoney(sale.total)} has been recorded.`,
+      `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
       ``,
       `📄 View Online: ${link}`,
       `📅 Date: ${sale.date}`,

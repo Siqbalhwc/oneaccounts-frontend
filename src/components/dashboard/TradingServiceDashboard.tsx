@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState, useRef, useCallback } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -712,7 +713,7 @@ function ProfitTrendChart({
                     borderRadius: 6, whiteSpace: "nowrap", zIndex: 10,
                     boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
                   }}>
-                    {m.month}: PKR {formatPKR(m.profit)}
+                    {m.month}: <Cur /> {formatPKR(m.profit)}
                   </div>
                 )}
                 <div
@@ -741,6 +742,7 @@ function ProfitTrendChart({
 
 // ── Main component ──────────────────────────────────────────
 export default function TradingServiceDashboard({ role }: { role: string }) {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const { theme: themeMode } = useTheme()
   const isDark = themeMode === "dark"
@@ -986,12 +988,12 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
   const invoiceBellItems = overdueInvoicesList.map(inv => ({
     title:    inv.invoice_no || `INV-${inv.id}`,
     subtitle: `Due ${inv.due_date}${inv.customer_name ? " · " + inv.customer_name : ""}`,
-    amount:   "PKR " + formatPKR(inv.total || 0),
+    amount:   `${baseCur} ` + formatPKR(inv.total || 0),
   }))
   const billBellItems = overdueBillsList.map(bill => ({
     title:    bill.invoice_no || `BILL-${bill.id}`,
     subtitle: `Due ${bill.due_date}${bill.customer_name ? " · " + bill.customer_name : ""}`,
-    amount:   "PKR " + formatPKR(bill.total || 0),
+    amount:   `${baseCur} ` + formatPKR(bill.total || 0),
   }))
 
   // ── Render guards ─────────────────────────────────────────

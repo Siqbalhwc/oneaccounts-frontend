@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { Link2, X, Search } from "lucide-react"
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export default function CustomerVendorLink({ partyType, party, companyId, counterparts, onUpdated, asMenuItem = false }: Props) {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -292,7 +294,7 @@ export default function CustomerVendorLink({ partyType, party, companyId, counte
 
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
               <button className="oa-btn oa-btn-primary" style={{ flex: 1 }} disabled={busy || !canSettle} onClick={doSettle}>
-                {canSettle ? `Settle Full Amount (PKR ${Math.min(customerBalance, supplierBalance).toLocaleString()})` : "Nothing to settle"}
+                {canSettle ? `Settle Full Amount (${baseCur} ${Math.min(customerBalance, supplierBalance).toLocaleString()})` : "Nothing to settle"}
               </button>
               <button className="oa-btn oa-btn-outline" disabled={busy} onClick={doUnlink}>Unlink</button>
             </div>

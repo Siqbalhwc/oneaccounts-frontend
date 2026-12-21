@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowUpDown, ArrowUp, ArrowDown, FileText, Settings2 } from "lucide-react"
@@ -375,7 +376,7 @@ export default function ProjectsPage() {
         <div className="table-wrap">
           {/* Amount in PKR label */}
           <div style={{ textAlign: "right", padding: "8px 16px 0 16px", fontSize: 11, fontStyle: "italic", color: "var(--text-muted)" }}>
-            Amount in PKR
+            Amount in <Cur />
           </div>
           <div className="table-scroll">
             <table className="proj-table">

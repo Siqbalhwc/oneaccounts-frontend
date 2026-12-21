@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -13,6 +14,7 @@ import { fmtMoney } from "@/lib/money"
 import { Download } from "lucide-react"
 
 export default function RemainingFundsPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -75,7 +77,7 @@ export default function RemainingFundsPage() {
       ...contact,
       title: "Remaining Funds",
       subtitleLines: [`Fiscal Year: ${fiscalYear}`],
-      head: ["Project", "Budget (PKR)", "Actual (PKR)", "Remaining (PKR)", "Util %"],
+      head: ["Project", `Budget (${baseCur})`, `Actual (${baseCur})`, `Remaining (${baseCur})`, "Util %"],
       body: rows.map(r => [r.project, fmtMoney(r.budget), fmtMoney(r.actual), fmtMoney(r.remaining), `${r.pct}%`]),
       rightAlignCols: [1, 2, 3, 4],
     })
@@ -83,7 +85,7 @@ export default function RemainingFundsPage() {
   }
 
   const formatPKR = (v: number) =>
-    v >= 1_000_000 ? `PKR ${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `PKR ${(v / 1_000).toFixed(0)}K` : `PKR ${v.toLocaleString()}`
+    v >= 1_000_000 ? `${baseCur} ${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `${baseCur} ${(v / 1_000).toFixed(0)}K` : `${baseCur} ${v.toLocaleString()}`
 
   return (
     <div style={{ padding: "20px 24px", fontFamily: "Segoe UI, system-ui, sans-serif", background: "#f0f4f8", minHeight: "100vh" }}>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -13,6 +14,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function PayslipPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -119,7 +121,7 @@ export default function PayslipPage() {
         `Employee: ${emp?.full_name} (${emp?.employee_code})`,
         `Month: ${new Date(runData.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`,
       ],
-      head: ["Component", "Type", "Amount (PKR)"],
+      head: ["Component", "Type", `Amount (${baseCur})`],
       body: components.map((c: any) => [c.name, c.type, fmtMoney(c.amount)]),
       rightAlignCols: [2],
       summary: [

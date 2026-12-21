@@ -4,6 +4,7 @@
 // Nothing is booked until an admin / accountant presses Post.
 
 import { Suspense, useCallback, useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -42,6 +43,7 @@ function freqText(p: Plan) {
 }
 
 function RecurringContent() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role } = useRole()
@@ -141,7 +143,7 @@ function RecurringContent() {
   const post = (d: Draft) =>
     ask(
       "Post this invoice?",
-      [`${d.customer_name}`, `Invoice date: ${fmtDate(d.period_date)}`, `Amount: PKR ${fmtMoney(d.gross)}`, "This creates the invoice and its journal entry in your books."],
+      [`${d.customer_name}`, `Invoice date: ${fmtDate(d.period_date)}`, `Amount: ${baseCur} ${fmtMoney(d.gross)}`, "This creates the invoice and its journal entry in your books."],
       "Post invoice",
       () => doPost(d)
     )
@@ -238,7 +240,7 @@ function RecurringContent() {
         const message = [
           `Dear ${d.customer_name},`,
           ``,
-          `Your invoice ${invoiceNo} of PKR ${fmtMoney(total)} has been generated.`,
+          `Your invoice ${invoiceNo} of ${baseCur} ${fmtMoney(total)} has been generated.`,
           ``,
           `📄 View Online: ${invoiceLink}`,
           `📅 Date: ${String(d.period_date).slice(0, 10)}`,

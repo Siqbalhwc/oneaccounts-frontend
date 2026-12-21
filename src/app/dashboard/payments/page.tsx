@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
@@ -66,6 +67,7 @@ function SkeletonRow() {
 }
 
 export default function PaymentsPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -128,7 +130,7 @@ export default function PaymentsPage() {
   const exportExcel = async (progress: (t: string) => void) => {
     const rows = await list.fetchAll(progress)
     if (rows.length === 0) { alert("No payments to export"); return }
-    const cols = pickedCols(PAY_COLS, isOn, { payment_date: "date", amount: "money" }, ["amount"], { amount: "Amount (PKR)" })
+    const cols = pickedCols(PAY_COLS, isOn, { payment_date: "date", amount: "money" }, ["amount"], { amount: `Amount (${baseCur})` })
     if (isOn("amount") && rows.some(isForeignCash)) cols.push({ key: "_cur", label: "Currency" }, { key: "_fc", label: "Amount (currency)", kind: "money" })
     downloadExcel({
       fileBase: "Payments_" + xToday(), title: "Supplier Payments",

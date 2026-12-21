@@ -2,6 +2,7 @@
 // Currency (and opening-balance rate) fields for the New Customer / New Vendor forms.
 // Shown only when Multi-Currency is on. The currency of a party is fixed once it has history.
 import { useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { localToday } from "@/lib/useCurrencies"
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function PartyCurrencyFields({ mc, isEdit, currencyCode, onCurrency, rate, onRate, amountFc, partyLabel }: Props) {
+  const { currency: baseCur } = useBaseCurrency()
   const foreign = currencyCode !== "PKR"
   const [rateNote, setRateNote] = useState("")
 
@@ -61,12 +63,12 @@ export default function PartyCurrencyFields({ mc, isEdit, currencyCode, onCurren
       </div>
       {foreign && !isEdit && (
         <div>
-          <label className="label">Exchange rate on opening date (PKR per 1 {currencyCode})</label>
+          <label className="label">Exchange rate on opening date ({baseCur} per 1 {currencyCode})</label>
           <input className="input" inputMode="decimal" value={rate} onChange={e => onRate(e.target.value)} placeholder="e.g. 283.25" />
           <div style={{ fontSize: 11.5, color: rateNote ? "color-mix(in srgb, var(--danger, #B91C1C) 80%, black)" : "var(--text-muted)", marginTop: 5 }}>
             {rateNote || (pkr !== null && fc !== 0
-              ? `Opening balance ${currencyCode} ${fc.toLocaleString("en-US", { minimumFractionDigits: 2 })} = PKR ${pkr.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-              : "Used only to value the opening balance in PKR.")}
+              ? `Opening balance ${currencyCode} ${fc.toLocaleString("en-US", { minimumFractionDigits: 2 })} = ${baseCur} ${pkr.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+              : `Used only to value the opening balance in ${baseCur}.`)}
           </div>
         </div>
       )}

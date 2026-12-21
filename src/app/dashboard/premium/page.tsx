@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
 import {
   TrendingUp, TrendingDown, Building2, AlertTriangle,
@@ -12,15 +13,15 @@ import { useCompany } from "@/contexts/CompanyContext"
 
 interface MonthlyData { labels: string[]; values: number[] }
 
-const PKR = (n: number) => "PKR " + new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)
+const PKR = (n: number, cur: string) => cur + " " + new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)
 const SHORT = (n: number) => {
   const a = Math.abs(n)
   if (a >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M"
   if (a >= 1_000)     return (n / 1_000).toFixed(0) + "K"
   return String(n)
 }
-const waLink = (phone: string, no: string, bal: number, name: string) =>
-  `https://wa.me/${phone}?text=${encodeURIComponent(`Dear ${name},\nPayment of PKR ${bal.toLocaleString()} for invoice ${no} is overdue.\nPlease clear at your earliest convenience. 🙏`)}`
+const waLink = (phone: string, no: string, bal: number, name: string, cur: string) =>
+  `https://wa.me/${phone}?text=${encodeURIComponent(`Dear ${name},\nPayment of ${cur} ${bal.toLocaleString()} for invoice ${no} is overdue.\nPlease clear at your earliest convenience. 🙏`)}`
 
 // ── Bulletproof company ID resolver with 3‑second timeout ──
 async function getActiveCompanyId(supabase: any): Promise<string> {
@@ -50,7 +51,8 @@ async function getActiveCompanyId(supabase: any): Promise<string> {
 }
 
 function AnimatedNumber({ value, isCurrency = true }: { value: number; isCurrency?: boolean }) {
-  const [display, setDisplay] = useState(isCurrency ? `PKR ${SHORT(0)}` : "0")
+  const { currency: baseCur } = useBaseCurrency()
+  const [display, setDisplay] = useState(isCurrency ? `${baseCur} ${SHORT(0)}` : "0")
   useEffect(() => {
     const duration = 800
     const start = performance.now()
@@ -60,7 +62,7 @@ function AnimatedNumber({ value, isCurrency = true }: { value: number; isCurrenc
       const elapsed = now - start
       const progress = Math.min(elapsed / duration, 1)
       const current = from + (to - from) * progress
-      setDisplay(isCurrency ? `PKR ${SHORT(Math.round(current))}` : Math.round(current).toLocaleString())
+      setDisplay(isCurrency ? `${baseCur} ${SHORT(Math.round(current))}` : Math.round(current).toLocaleString())
       if (progress < 1) requestAnimationFrame(animate)
     }
     requestAnimationFrame(animate)
@@ -164,6 +166,7 @@ function KpiCard({ label, value, subtitle, accent, icon, isCurrency = true, tren
 }
 
 export default function PremiumDashboardPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -497,10 +500,10 @@ export default function PremiumDashboardPage() {
                     <div style={{ display: "flex", alignItems: "center", gap: 4, color: "#EF4444", fontWeight: 600, fontSize: 11 }}>
                       <AlertTriangle size={11}/> {inv.due_date}
                     </div>
-                    <div style={{ textAlign: "right", fontWeight: 700, color: "#1E293B", fontSize: 12 }}>{PKR(inv.balance)}</div>
+                    <div style={{ textAlign: "right", fontWeight: 700, color: "#1E293B", fontSize: 12 }}>{PKR(inv.balance, baseCur)}</div>
                     <div style={{ textAlign: "right" }}>
                       {inv.customer_phone
-                        ? <a href={waLink(inv.customer_phone, inv.invoice_no, inv.balance, inv.customer_name)} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#25D366", color: "white", padding: "4px 9px", borderRadius: 6, fontSize: 11, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}><MessageCircle size={11}/> Remind</a>
+                        ? <a href={waLink(inv.customer_phone, inv.invoice_no, inv.balance, inv.customer_name, baseCur)} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#25D366", color: "white", padding: "4px 9px", borderRadius: 6, fontSize: 11, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}><MessageCircle size={11}/> Remind</a>
                         : <span style={{ fontSize: 10, color: "#CBD5E1" }}>No phone</span>
                       }
                     </div>
@@ -517,7 +520,7 @@ export default function PremiumDashboardPage() {
             <span>Business Health: <strong style={{ color: profitable ? "#10B981" : "#EF4444" }}>{profitable ? "Profitable" : "Loss-Making"}</strong></span>
           </div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            {[["Revenue", PKR(kpis.revenue)], ["Expenses", PKR(kpis.expenses)], ["Products", String(ops.total_products)], ["Customers", String(ops.total_customers)]].map(([k, v]) => (
+            {[["Revenue", PKR(kpis.revenue, baseCur)], ["Expenses", PKR(kpis.expenses, baseCur)], ["Products", String(ops.total_products)], ["Customers", String(ops.total_customers)]].map(([k, v]) => (
               <span key={k}>{k}: <strong style={{ color: "#1E293B" }}>{v}</strong></span>
             ))}
           </div>

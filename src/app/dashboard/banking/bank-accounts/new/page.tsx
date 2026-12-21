@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
 import { focusFirstField } from "@/lib/saveAndStay"
@@ -10,6 +11,7 @@ import { ArrowLeft, Plus, CheckCircle } from "lucide-react"
 import { useCurrencies, localToday } from "@/lib/useCurrencies"
 
 export default function NewBankAccountPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -197,7 +199,7 @@ export default function NewBankAccountPage() {
             <div className="form-card">
               <div style={{ marginBottom: 16 }}>
                 <label className="label">GL Account *</label>
-                <AccountPicker className="select" accounts={cashAccounts.map(a => ({ ...a, name: a.name + " (PKR " + (a.balance?.toLocaleString() ?? "0") + ")" }))} value={selectedAccountId ?? ""} onChange={v => setSelectedAccountId(v ? Number(v) : null)} placeholder="— Select Account —" />
+                <AccountPicker className="select" accounts={cashAccounts.map(a => ({ ...a, name: a.name + ` (${baseCur} ` + (a.balance?.toLocaleString() ?? "0") + ")" }))} value={selectedAccountId ?? ""} onChange={v => setSelectedAccountId(v ? Number(v) : null)} placeholder="— Select Account —" />
               </div>
 
               {mcc.enabled && mcc.currencies.length > 0 && (
@@ -241,7 +243,7 @@ export default function NewBankAccountPage() {
                   <div className="inline-group">
                     <div><label className="label">As of date</label><input className="input" type="date" value={openingDate} onChange={e => setOpeningDate(e.target.value)} /></div>
                     <div style={{ alignSelf: "end", fontSize: 12, color: "var(--text-muted)", paddingBottom: 10 }}>
-                      {Number(openingFc) > 0 && Number(openingRate) > 0 ? <>Booked as <Cur /> <b style={{ color: "var(--text)" }}>{(Math.round(Number(openingFc) * Number(openingRate) * 100) / 100).toLocaleString()}</b></> : "PKR value = amount x rate"}
+                      {Number(openingFc) > 0 && Number(openingRate) > 0 ? <>Booked as <Cur /> <b style={{ color: "var(--text)" }}>{(Math.round(Number(openingFc) * Number(openingRate) * 100) / 100).toLocaleString()}</b></> : `${baseCur} value = amount x rate`}
                     </div>
                   </div>
                 </div>

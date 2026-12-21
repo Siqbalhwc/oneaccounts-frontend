@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, Fragment } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -61,6 +62,7 @@ function SkeletonRow() {
 }
 
 export default function TrialBalancePage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -220,7 +222,7 @@ export default function TrialBalancePage() {
       fileBase: `Trial_Balance_${startDate}_to_${endDate}`,
       title: `${companyName || "OneAccounts"} - Trial Balance`,
       subtitle: `From ${startDate} to ${endDate}` + (filterType ? `   |   ${filterType}${filterCategory ? " / " + filterCategory : ""}` : ""),
-      sheets: [outlineSheet({ name: "Trial Balance", heads: ["Code", "Name", "Type", "Category", "Debit (PKR)", "Credit (PKR)"], lines, totalAbove: true, textCols: 4 })],
+      sheets: [outlineSheet({ name: "Trial Balance", heads: ["Code", "Name", "Type", "Category", `Debit (${baseCur})`, `Credit (${baseCur})`], lines, totalAbove: true, textCols: 4 })],
     })
   }
 

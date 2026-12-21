@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, AlertTriangle } from "lucide-react"
@@ -53,6 +54,7 @@ const lbl: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 7
 const inp: React.CSSProperties = { width: "100%", boxSizing: "border-box", height: 38, padding: "0 10px", border: "1.5px solid var(--border)", borderRadius: 8, background: "var(--card)", color: "var(--text)", fontSize: 16 }
 
 export default function CashPurchaseBalancePaymentModal({ mode, purchase, payment, bankAccounts, onClose, onDone }: Props) {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -81,7 +83,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
   const submit = async () => {
     if (busy) return
     if (amount === "" || Number(amount) <= 0) { setError("Enter an amount greater than zero."); return }
-    if (round2(Number(amount)) > round2(purchase.due)) { setError(`Amount cannot exceed the balance due (PKR ${fmtMoney(purchase.due)}).`); return }
+    if (round2(Number(amount)) > round2(purchase.due)) { setError(`Amount cannot exceed the balance due (${baseCur} ${fmtMoney(purchase.due)}).`); return }
     if (!paymentDate) { setError("Please choose a date."); return }
     if (wht > amt + 0.005) { setError("Withholding tax cannot be more than the payment."); return }
 
@@ -142,7 +144,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{mode === "pay" ? "Pay Balance" : "Edit Payment"}</h2>
             <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-              {purchase.purchase_no} &middot; Due PKR {fmtMoney(purchase.due)}
+              {purchase.purchase_no} &middot; Due <Cur /> {fmtMoney(purchase.due)}
             </p>
           </div>
           <button

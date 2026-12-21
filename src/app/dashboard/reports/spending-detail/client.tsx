@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import * as XLSX from "xlsx"
@@ -12,6 +13,7 @@ import DrillLink from "@/components/DrillLink"
 import { journalHref } from "@/lib/drilldown"
 
 export default function SpendingDetailClient() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createBrowserClient(
@@ -167,7 +169,7 @@ export default function SpendingDetailClient() {
       ...contact,
       title: "Spending Detail",
       subtitleLines: [fiscalYear === "all" ? "All years" : `Fiscal Year: ${fiscalYear}`],
-      head: ["Date", "Project", "Donor", "Activity", "Loc", "Code", "Account", "Debit (PKR)", "Credit (PKR)", "Net (PKR)"],
+      head: ["Date", "Project", "Donor", "Activity", "Loc", "Code", "Account", `Debit (${baseCur})`, `Credit (${baseCur})`, `Net (${baseCur})`],
       body: rows.map(r => [r.date, r.project, r.donor, r.activity, r.location, r.account_code, r.account_name, fmtMoney(r.debit), fmtMoney(r.credit), fmtMoney(r.net)]),
       rightAlignCols: [7, 8, 9],
     })

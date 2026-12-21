@@ -25,7 +25,7 @@ export default function FxCashSummary({ doc, kind }: { doc: any; kind: "receipt"
           <span style={{ fontWeight: 700 }}>{r.label}</span>
           <span style={{ fontWeight: 800, padding: "2px 10px", borderRadius: 999, border: "1px solid var(--border)", color: "var(--text)",
             background: r.tone === "none" ? "transparent" : `color-mix(in srgb, ${r.tone === "gain" ? "var(--success, #10B981)" : "var(--danger, #EF4444)"} 16%, var(--card))` }}>
-            PKR {fmtMoney(r.amount)}
+            <Cur /> {fmtMoney(r.amount)}
           </span>
         </div>
       </div>

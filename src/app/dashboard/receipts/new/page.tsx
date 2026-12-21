@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField, isProgrammaticFocus } from "@/lib/saveAndStay"
@@ -38,6 +39,7 @@ function grossFromNet(net: number, rate: number) {
 }
 
 export default function NewReceiptPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const { hasFeature } = usePlan()
   const taxEnabled = hasFeature("tax_management")
@@ -571,7 +573,7 @@ export default function NewReceiptPage() {
     const fxError = fx.validate()
     if (fxError) { setError(fxError); return }
     if (!isDonation && round2(cashAllocated - totalAmount) > 0.005) {
-      setError(`Allocated amount (PKR ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
+      setError(`Allocated amount (${baseCur} ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
       return
     }
     if (!isDonation) {

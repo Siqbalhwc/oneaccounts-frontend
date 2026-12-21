@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -268,7 +269,7 @@ export default function SalesReturnsPage() {
                 </th>
                 <th style={{ ...thStyle, textAlign: "right" }}>
                   <button onClick={() => handleSort("total")} style={{ background: "none", border: "none", cursor: "pointer", font: "inherit", color: "inherit", display: "inline-flex", alignItems: "center", gap: 4, justifyContent: "flex-end", width: "100%" }}>
-                    Total (PKR) {getSortIcon("total")}
+                    Total (<Cur />) {getSortIcon("total")}
                   </button>
                 </th>
                 <th style={{ ...thStyle, textAlign: "center" }}>

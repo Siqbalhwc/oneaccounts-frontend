@@ -321,7 +321,7 @@ export default function PurchaseOrdersPage() {
                         {suppName}
                       </td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                        PKR {(po.total || 0).toLocaleString()}
+                        <Cur /> {(po.total || 0).toLocaleString()}
                       </td>
                       <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, whiteSpace: "nowrap", color: po.status === "Approved" ? "#10B981" : po.status === "Draft" ? "#F59E0B" : "#EF4444" }}>
                         {po.status}

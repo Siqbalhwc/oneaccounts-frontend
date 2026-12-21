@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -70,6 +71,7 @@ function SkeletonRow() {
 }
 
 export default function SuppliersPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -224,7 +226,7 @@ export default function SuppliersPage() {
     downloadExcel({
       fileBase: "Suppliers_" + xToday(), title: "Suppliers", subtitle: parts.join("   |   ") || "All suppliers",
       sheets: [{ name: "Suppliers", rows, value: supValue,
-        cols: pickedCols(SUP_COLS, isOn, kinds, ["opening_balance", "balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
+        cols: pickedCols(SUP_COLS, isOn, kinds, ["opening_balance", "balance"], { balance: `Balance (${baseCur})`, opening_balance: `Opening balance (${baseCur})` }) }],
     })
   }
 
@@ -694,7 +696,7 @@ export default function SuppliersPage() {
                   </div>
                 </div>
                 {s.phone && <div className="sup-card-phone">{s.phone}</div>}
-                {!!s.opening_balance && <div className="sup-card-opening">Opening balance: {fcBal[s.id] ? fcBal[s.id].ccy + " " + fmtFc((s as any).opening_fc || 0) + " (PKR " + s.opening_balance.toLocaleString() + ")" : "PKR " + s.opening_balance.toLocaleString()}</div>}
+                {!!s.opening_balance && <div className="sup-card-opening">Opening balance: {fcBal[s.id] ? fcBal[s.id].ccy + " " + fmtFc((s as any).opening_fc || 0) + ` (${baseCur} ` + s.opening_balance.toLocaleString() + ")" : `${baseCur} ` + s.opening_balance.toLocaleString()}</div>}
                 <div className="sup-card-actions">
                   <ActionSlots
                     slot1={{

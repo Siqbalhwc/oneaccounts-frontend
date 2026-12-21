@@ -473,7 +473,7 @@ export default function BankAccountsPage() {
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.account_number || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{b.branch || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap" }}>
-                      {b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> book {(b.balance || 0).toLocaleString()}</div>{b.fc.value_at_rate != null && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>At today's rate ({fmtFcN(b.fc.rate)}): PKR {fmtFcN(b.fc.value_at_rate)} ({Number(b.fc.difference) >= 0 ? "+" : ""}{fmtFcN(b.fc.difference)})</div>}</> : <>PKR {(b.balance || 0).toLocaleString()}</>}
+                      {b.fc ? <>{b.fc.currency_code} {fmtFcN(b.fc.balance_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> book {(b.balance || 0).toLocaleString()}</div>{b.fc.value_at_rate != null && <div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>At today's rate ({fmtFcN(b.fc.rate)}): <Cur /> {fmtFcN(b.fc.value_at_rate)} ({Number(b.fc.difference) >= 0 ? "+" : ""}{fmtFcN(b.fc.difference)})</div>}</> : <><Cur /> {(b.balance || 0).toLocaleString()}</>}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       {renderActions(b)}

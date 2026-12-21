@@ -4,6 +4,7 @@ import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
@@ -50,6 +51,7 @@ interface CashPurchase {
 }
 
 export default function CashPurchaseDetailPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const params = useParams()
   const purchaseId = params?.id as string
@@ -187,7 +189,7 @@ export default function CashPurchaseDetailPage() {
         supplierAddress: "",
         supplierPhone: purchase.supplier?.phone || "",
         paymentTerms: null,
-        notes: [purchase.notes, disc > 0 ? `Discount received: PKR ${fmtMoney(disc)}` : ""].filter(Boolean).join("  |  ") || null,
+        notes: [purchase.notes, disc > 0 ? `Discount received: ${baseCur} ${fmtMoney(disc)}` : ""].filter(Boolean).join("  |  ") || null,
         status: isReturned || fullyReturned ? "Returned" : (dueAmount > 0 ? "Partial" : "Paid"),
         items: (purchase.items || []).map(item => ({
           description: item.description || "",

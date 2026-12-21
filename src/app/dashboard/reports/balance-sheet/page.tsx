@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
@@ -144,6 +145,7 @@ function buildSection(
 }
 
 function BalanceSheetContent() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const [accounts, setAccounts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -400,8 +402,8 @@ function BalanceSheetContent() {
     downloadExcel({
       fileBase: `Balance_Sheet_${asOfDate}`,
       title: `${companyName || "OneAccounts"} - Balance Sheet`,
-      subtitle: `As at ${asOfDate}   |   Amounts in PKR`,
-      sheets: [outlineSheet({ name: "Balance Sheet", heads: ["Account", "Amount (PKR)"], lines, totalAbove: true })],
+      subtitle: `As at ${asOfDate}   |   Amounts in ${baseCur}`,
+      sheets: [outlineSheet({ name: "Balance Sheet", heads: ["Account", `Amount (${baseCur})`], lines, totalAbove: true })],
     })
   }
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -38,6 +39,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function AssetDetailPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const params = useParams()
   const assetId = params?.id as string
@@ -324,10 +326,10 @@ export default function AssetDetailPage() {
                       <td>{line.accounts?.code} – {line.accounts?.name}</td>
                       <td>{line.journal_entries?.description || "—"}</td>
                       <td style={{ textAlign: "right", color: line.debit > 0 ? "#EF4444" : "var(--text-muted)" }}>
-                        {line.debit > 0 ? `PKR ${line.debit.toLocaleString()}` : "—"}
+                        {line.debit > 0 ? `${baseCur} ${line.debit.toLocaleString()}` : "—"}
                       </td>
                       <td style={{ textAlign: "right", color: line.credit > 0 ? "#10B981" : "var(--text-muted)" }}>
-                        {line.credit > 0 ? `PKR ${line.credit.toLocaleString()}` : "—"}
+                        {line.credit > 0 ? `${baseCur} ${line.credit.toLocaleString()}` : "—"}
                       </td>
                       <td>{line.journal_entries?.entry_no || "—"}</td>
                     </tr>

@@ -574,7 +574,7 @@ function NewCashPurchasePageContent() {
 
               {dueAmount > 0 && (
                 <div style={{ marginTop: 10, padding: "8px 10px", background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: 6, color: "#F59E0B", fontSize: 12 }}>
-                  Balance of PKR {fmtMoney(dueAmount)} will remain payable to the supplier.
+                  Balance of <Cur /> {fmtMoney(dueAmount)} will remain payable to the supplier.
                   {needsSupplier && " A supplier must be selected to save a part-paid purchase."}
                 </div>
               )}

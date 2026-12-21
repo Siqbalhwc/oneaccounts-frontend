@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { createBrowserClient } from "@supabase/ssr"
@@ -71,6 +72,7 @@ function SkeletonRow() {
 }
 
 export default function BillsPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -146,7 +148,7 @@ export default function BillsPage() {
     if (rows.length === 0) { alert("Nothing to export"); return }
     const kinds: Record<string, any> = { date: "date", due_date: "date" }
     BILL_COLS_MONEY.forEach(k => { kinds[k] = "money" })
-    const cols = pickedCols(BILL_COLS, isOn, kinds, BILL_COLS_MONEY.filter(k => k !== "total_fc"), { total: "Total (PKR)" })
+    const cols = pickedCols(BILL_COLS, isOn, kinds, BILL_COLS_MONEY.filter(k => k !== "total_fc"), { total: `Total (${baseCur})` })
     const parts: string[] = []
     if (rangeFrom || rangeTo) parts.push("Period: " + (rangeFrom || "start") + " to " + (rangeTo || "today"))
     if (statusSel !== "all") parts.push("Status: " + (statusSel === "__overdue" ? "Overdue" : statusSel))

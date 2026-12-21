@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -27,6 +28,7 @@ interface LedgerLine {
 }
 
 export default function AssetLedgerPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -157,7 +159,7 @@ export default function AssetLedgerPage() {
       ...contact,
       title: "Asset Ledger",
       subtitleLines: [`${selectedAsset.asset_no} (${selectedAsset.name})`],
-      head: ["Date", "Description", "Debit (PKR)", "Credit (PKR)", "Running NBV (PKR)"],
+      head: ["Date", "Description", `Debit (${baseCur})`, `Credit (${baseCur})`, `Running NBV (${baseCur})`],
       body: ledger.map(line => [line.date, line.description, line.debit > 0 ? fmtMoney(line.debit) : "", line.credit > 0 ? fmtMoney(line.credit) : "", fmtMoney(line.runningNBV)]),
       rightAlignCols: [2, 3, 4],
     })
@@ -175,8 +177,8 @@ export default function AssetLedgerPage() {
         name: "Asset Ledger", rows: ledger,
         cols: [
           { key: "date", label: "Date", kind: "date" }, { key: "description", label: "Description" },
-          { key: "debit", label: "Debit (PKR)", kind: "money", total: true }, { key: "credit", label: "Credit (PKR)", kind: "money", total: true },
-          { key: "runningNBV", label: "Running NBV (PKR)", kind: "money" },
+          { key: "debit", label: `Debit (${baseCur})`, kind: "money", total: true }, { key: "credit", label: `Credit (${baseCur})`, kind: "money", total: true },
+          { key: "runningNBV", label: `Running NBV (${baseCur})`, kind: "money" },
         ],
         value: (l, k) => (k === "debit" || k === "credit") ? (l[k] > 0 ? l[k] : "") : l[k],
       }],

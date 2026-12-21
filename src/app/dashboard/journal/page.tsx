@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import React from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -61,6 +62,7 @@ function SkeletonRow() {
 }
 
 export default function JournalPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -436,8 +438,8 @@ export default function JournalPage() {
 
       <div className="summary-grid">
         <div className="summary-item"><div className="summary-label">Total Entries</div><div className="summary-value">{totalEntries}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "#EF4444" }}>{summary ? `PKR ${totalDebits.toLocaleString()}` : "…"}</div></div>
-        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}>{summary ? `PKR ${totalCredits.toLocaleString()}` : "…"}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Debits</div><div className="summary-value" style={{ color: "#EF4444" }}>{summary ? `${baseCur} ${totalDebits.toLocaleString()}` : "…"}</div></div>
+        <div className="summary-item"><div className="summary-label">Total Credits</div><div className="summary-value" style={{ color: "#10B981" }}>{summary ? `${baseCur} ${totalCredits.toLocaleString()}` : "…"}</div></div>
       </div>
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
@@ -502,12 +504,12 @@ export default function JournalPage() {
                         {isOn("source") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sourceLabel(je.source) || "—"}</td>}
                         {isOn("total_debit") && (
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#EF4444", fontWeight: 600 }}>
-                          {(je.total_debit ?? 0) > 0 ? `PKR ${(je.total_debit ?? 0).toLocaleString()}` : "—"}
+                          {(je.total_debit ?? 0) > 0 ? `${baseCur} ${(je.total_debit ?? 0).toLocaleString()}` : "—"}
                         </td>
                         )}
                         {isOn("total_credit") && (
                         <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap", color: "#10B981", fontWeight: 600 }}>
-                          {(je.total_credit ?? 0) > 0 ? `PKR ${(je.total_credit ?? 0).toLocaleString()}` : "—"}
+                          {(je.total_credit ?? 0) > 0 ? `${baseCur} ${(je.total_credit ?? 0).toLocaleString()}` : "—"}
                         </td>
                         )}
                         <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
@@ -547,10 +549,10 @@ export default function JournalPage() {
                                   <div key={idx} className="line-item">
                                     <span style={{ color: "var(--text)" }}>{l.accounts?.code} – {l.accounts?.name}</span>
                                     <span style={{ textAlign: "right", color: l.debit > 0 ? "#EF4444" : "var(--text-muted)", fontWeight: l.debit > 0 ? 600 : 400 }}>
-                                      {l.debit > 0 ? `PKR ${l.debit.toLocaleString()}` : "—"}
+                                      {l.debit > 0 ? `${baseCur} ${l.debit.toLocaleString()}` : "—"}
                                     </span>
                                     <span style={{ textAlign: "right", color: l.credit > 0 ? "#10B981" : "var(--text-muted)", fontWeight: l.credit > 0 ? 600 : 400 }}>
-                                      {l.credit > 0 ? `PKR ${l.credit.toLocaleString()}` : "—"}
+                                      {l.credit > 0 ? `${baseCur} ${l.credit.toLocaleString()}` : "—"}
                                     </span>
                                   </div>
                                 ))

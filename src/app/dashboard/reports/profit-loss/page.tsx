@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -71,6 +72,7 @@ function AmtCols({ cur, prev, show, onPrev, size = 13, weight = 500 }: {
 function fmtOrDash(n: number) { return n === 0 ? "–" : fmt(n) }
 
 export default function ProfitLossPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -441,13 +443,13 @@ export default function ProfitLossPage() {
   const handleExportExcel = () => {
     const lines: OutlineLine[] = []
     const amt = (n: number) => Math.round((n || 0) * 100) / 100
-    let heads = ["Account", "Amount (PKR)"]
+    let heads = ["Account", `Amount (${baseCur})`]
 
     if (!compareMode) {
       const xc = (cur: number, prev: number): number[] | any[] => cmpOn
         ? [amt(cur), amt(prev), amt(cur - prev), Math.abs(prev) < 0.005 ? "" : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10]
         : [amt(cur)]
-      if (cmpOn && prevRange) heads = ["Account", "Current (PKR)", `Previous ${prevRange[0]} to ${prevRange[1]} (PKR)`, "Change (PKR)", "Change %"]
+      if (cmpOn && prevRange) heads = ["Account", `Current (${baseCur})`, `Previous ${prevRange[0]} to ${prevRange[1]} (${baseCur})`, `Change (${baseCur})`, "Change %"]
       const addSection = (key: string, heading: string, totalLabel: string, list: any[], total: number) => {
         lines.push({ c: [heading] })
         list.forEach(a => lines.push({ c: [`    ${a.code} – ${a.name}`, ...xc((a.balance || 0), prevOf(a))], level: 1, hidden: !fold.isOpen(key) }))

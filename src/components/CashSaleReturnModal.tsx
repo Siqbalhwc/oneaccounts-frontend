@@ -263,7 +263,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
                 </div>
                 {priorReturns.map((r: any) => (
                   <div key={r.id} style={{ color: "var(--text-muted)" }}>
-                    {r.return_no} &middot; {r.return_date} &middot; {r.item_count} item{Number(r.item_count) === 1 ? "" : "s"} &middot; PKR {fmtMoney(r.net_amount)}
+                    {r.return_no} &middot; {r.return_date} &middot; {r.item_count} item{Number(r.item_count) === 1 ? "" : "s"} &middot; <Cur /> {fmtMoney(r.net_amount)}
                   </div>
                 ))}
               </div>

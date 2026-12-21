@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
 import { Plus, Search, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from "lucide-react"
@@ -37,17 +38,18 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-function formatPKR(value: number): string {
+function formatPKR(value: number, cur: string): string {
   const abs = Math.abs(value)
   const sign = value < 0 ? "-" : ""
-  if (abs >= 1_000_000) return `${sign}PKR ${(abs / 1_000_000).toFixed(1)}M`
-  if (abs >= 1_000) return `${sign}PKR ${(abs / 1_000).toLocaleString()}`
-  return `${sign}PKR ${abs.toLocaleString()}`
+  if (abs >= 1_000_000) return `${sign}${cur} ${(abs / 1_000_000).toFixed(1)}M`
+  if (abs >= 1_000) return `${sign}${cur} ${(abs / 1_000).toLocaleString()}`
+  return `${sign}${cur} ${abs.toLocaleString()}`
 }
 
 const PER_PAGE = 10
 
 export default function PayrollRunsPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -303,7 +305,7 @@ export default function PayrollRunsPage() {
         <div className="summary-item">
           <div className="summary-label">Total Net Payroll</div>
           <div className="summary-value" style={{ fontSize: "1.2rem", fontWeight: 800, color: "var(--text)" }}>
-            {formatPKR(kpis.totalNetPay)}
+            {formatPKR(kpis.totalNetPay, baseCur)}
           </div>
         </div>
       </div>
@@ -417,7 +419,7 @@ export default function PayrollRunsPage() {
                       {runAggregates[run.id]?.employees ?? "—"}
                     </td>
                     <td style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", textAlign: "right", fontSize: 13, fontWeight: 600 }}>
-                      {runAggregates[run.id]?.netPay ? formatPKR(runAggregates[run.id].netPay) : "—"}
+                      {runAggregates[run.id]?.netPay ? formatPKR(runAggregates[run.id].netPay, baseCur) : "—"}
                     </td>
                     <td style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", textAlign: "center" }}>
                       <button

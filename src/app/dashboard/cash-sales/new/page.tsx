@@ -555,7 +555,7 @@ function NewCashSalePageContent() {
 
               {dueAmount > 0 && (
                 <div style={{ marginTop: 10, padding: "8px 10px", background: "var(--warning-bg)", border: "1px solid var(--warning-border)", borderRadius: 6, color: "var(--warning)", fontSize: 12 }}>
-                  Balance of PKR {fmtMoney(dueAmount)} will remain due.
+                  Balance of <Cur /> {fmtMoney(dueAmount)} will remain due.
                   {needsCustomer && " A customer must be selected to save a partial cash sale."}
                 </div>
               )}

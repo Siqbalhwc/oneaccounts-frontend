@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { useRouter } from "next/navigation"
@@ -55,6 +56,7 @@ function SkeletonRow() {
 }
 
 export default function CashPurchasesListPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -267,7 +269,7 @@ export default function CashPurchasesListPage() {
         supplierAddress: "",
         supplierPhone: sup?.phone || "",
         paymentTerms: null,
-        notes: [p.notes, disc > 0 ? `Discount received: PKR ${fmtMoney(disc)}` : ""].filter(Boolean).join("  |  ") || null,
+        notes: [p.notes, disc > 0 ? `Discount received: ${baseCur} ${fmtMoney(disc)}` : ""].filter(Boolean).join("  |  ") || null,
         status: f.key === "returned" ? "Returned" : (f.due > 0 ? "Partial" : "Paid"),
         items: enriched.map((item: any) => ({
           description: item.description || "",

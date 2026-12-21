@@ -4,6 +4,7 @@ import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
@@ -61,6 +62,7 @@ interface CashSale {
 }
 
 export default function CashSaleDetailPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const params = useParams()
   const saleId = params?.id as string
@@ -225,7 +227,7 @@ export default function CashSaleDetailPage() {
   const waLink = sale && sale.customer
     ? getWhatsAppLink(
         sale.customer.phone || "",
-        `Dear ${sale.customer.name},\n\nYour cash sale ${sale.sale_no} of PKR ${fmtMoney(sale.total)} has been recorded.\n\n📄 View Online: https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}\n📅 Date: ${sale.date}\n\nThank you for your business.\n— OneAccounts by Siqbal`
+        `Dear ${sale.customer.name},\n\nYour cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.\n\n📄 View Online: https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}\n📅 Date: ${sale.date}\n\nThank you for your business.\n— OneAccounts by Siqbal`
       )
     : ""
 

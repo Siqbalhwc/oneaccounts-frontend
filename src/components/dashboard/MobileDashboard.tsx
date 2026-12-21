@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { useCompany } from "@/contexts/CompanyContext"
@@ -385,7 +386,7 @@ export default function MobileDashboard({
               <span>
                 📊 Avg:{" "}
                 <strong style={{ color: "var(--text)" }}>
-                  PKR {formatPKR(
+                  <Cur /> {formatPKR(
                     last6Months.reduce((s, m) => s + m.profit, 0) /
                       last6Months.length
                   )}

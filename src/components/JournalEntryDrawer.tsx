@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, ExternalLink } from "lucide-react"
@@ -11,6 +12,7 @@ interface JournalEntryDrawerProps {
 }
 
 export default function JournalEntryDrawer({ entryId, onClose }: JournalEntryDrawerProps) {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -150,8 +152,8 @@ export default function JournalEntryDrawer({ entryId, onClose }: JournalEntryDra
               {lines.map((l, i) => (
                 <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 40px", padding: "6px 10px", borderBottom: "1px solid #F1F5F9", fontSize: 12, alignItems: "center" }}>
                   <span style={{ color: "#334155" }}>{l.accounts?.code} – {l.accounts?.name}</span>
-                  <span style={{ textAlign: "right", color: l.debit > 0 ? "#EF4444" : "#94A3B8" }}>{l.debit > 0 ? `PKR ${l.debit.toLocaleString()}` : "-"}</span>
-                  <span style={{ textAlign: "right", color: l.credit > 0 ? "#10B981" : "#94A3B8" }}>{l.credit > 0 ? `PKR ${l.credit.toLocaleString()}` : "-"}</span>
+                  <span style={{ textAlign: "right", color: l.debit > 0 ? "#EF4444" : "#94A3B8" }}>{l.debit > 0 ? `${baseCur} ${l.debit.toLocaleString()}` : "-"}</span>
+                  <span style={{ textAlign: "right", color: l.credit > 0 ? "#10B981" : "#94A3B8" }}>{l.credit > 0 ? `${baseCur} ${l.credit.toLocaleString()}` : "-"}</span>
                   <span style={{ textAlign: "center" }}>
                     {getSourceLink(l) ? (
                       <a href={getSourceLink(l)!} target="_blank" rel="noopener noreferrer" title="Open source" style={{ color: "#1D4ED8" }}>

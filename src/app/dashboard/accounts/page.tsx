@@ -420,7 +420,7 @@ export default function AccountsPage() {
                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{a.type}</span>
                   <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{a.category || "—"}</span>
                   <span style={{ textAlign: "right", fontWeight: 600, color: a.balance >= 0 ? "#10B981" : "#EF4444" }}>
-                    PKR {(a.balance || 0).toLocaleString()}
+                    <Cur /> {(a.balance || 0).toLocaleString()}
                   </span>
                   {canEdit && (
                     <div style={{ display: "flex", gap: 6 }}>

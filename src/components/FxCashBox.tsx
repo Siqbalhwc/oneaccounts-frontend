@@ -21,7 +21,7 @@ export default function FxCashBox({ fx, kind, amount, lines, rowClass, labelClas
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 0.5, padding: "3px 8px", borderRadius: 6, background: "color-mix(in srgb, var(--primary) 14%, var(--card))", color: "var(--text)", border: "1px solid var(--border)" }}>{fx.code}</span>
         <span style={{ fontSize: 12.5, color: "var(--text)", fontWeight: 600 }}>
-          Foreign-currency {kind}: enter the {fx.code} amount, and the rate or the PKR actually {word}
+          Foreign-currency {kind}: enter the {fx.code} amount, and the rate or the <Cur /> actually {word}
         </span>
       </div>
       <div className={rowClass} style={{ alignItems: "end" }}>
@@ -46,7 +46,7 @@ export default function FxCashBox({ fx, kind, amount, lines, rowClass, labelClas
             </span>
             <span style={{ fontWeight: 800, padding: "2px 10px", borderRadius: 999, border: "1px solid var(--border)",
               background: Math.abs(gl) < 0.005 ? "transparent" : `color-mix(in srgb, ${gl > 0 ? "var(--success, #10B981)" : "var(--danger, #EF4444)"} 16%, var(--card))`, color: "var(--text)" }}>
-              PKR {money(Math.abs(gl))}
+              <Cur /> {money(Math.abs(gl))}
             </span>
           </div>
         </div>

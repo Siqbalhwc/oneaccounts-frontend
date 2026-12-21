@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -11,6 +12,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function SaleHistoryPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
@@ -45,7 +47,7 @@ export default function SaleHistoryPage() {
       ...contact,
       title: "Asset Sale History",
       subtitleLines: [],
-      head: ["Asset", "Sale Date", "Sale Amount (PKR)", "Gain/Loss"],
+      head: ["Asset", "Sale Date", `Sale Amount (${baseCur})`, "Gain/Loss"],
       body: sales.map(s => [`${s.assets?.name} (${s.assets?.asset_no})`, s.sale_date, fmtMoney(s.sale_amount), "-"]),
       rightAlignCols: [2],
     })

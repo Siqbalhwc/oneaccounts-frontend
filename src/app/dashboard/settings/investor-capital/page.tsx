@@ -1,10 +1,12 @@
 ﻿"use client"
 
 import { useState, useEffect, Fragment } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, X, CheckCircle, Pencil, ChevronDown, ChevronRight } from "lucide-react"
 
 export default function InvestorCapitalPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -243,7 +245,7 @@ export default function InvestorCapitalPage() {
         setContribSaving(false)
         return
       }
-      setFlash(`Contribution of PKR ${contribAmount.toLocaleString()} recorded.`)
+      setFlash(`Contribution of ${baseCur} ${contribAmount.toLocaleString()} recorded.`)
       setContributingFor(null)
       setContribSaving(false)
       fetchProjectInvestors()

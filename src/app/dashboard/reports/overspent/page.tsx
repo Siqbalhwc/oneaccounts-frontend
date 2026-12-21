@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -14,6 +15,7 @@ import { Download } from "lucide-react"
 import DrillLink from "@/components/DrillLink"
 
 export default function OverspentPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const searchParams = useSearchParams()
   const supabase = createBrowserClient(
@@ -86,7 +88,7 @@ export default function OverspentPage() {
       ...contact,
       title: "Overspent Projects",
       subtitleLines: [`Fiscal Year: ${fiscalYear}`],
-      head: ["Project", "Budget (PKR)", "Actual (PKR)", "Overspent (PKR)", "Util %"],
+      head: ["Project", `Budget (${baseCur})`, `Actual (${baseCur})`, `Overspent (${baseCur})`, "Util %"],
       body: rows.map(r => [r.project, fmtMoney(r.budget), fmtMoney(r.actual), fmtMoney(r.over), `${r.pct}%`]),
       rightAlignCols: [1, 2, 3, 4],
     })
@@ -94,7 +96,7 @@ export default function OverspentPage() {
   }
 
   const formatPKR = (v: number) =>
-    v >= 1_000_000 ? `PKR ${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `PKR ${(v / 1_000).toFixed(0)}K` : `PKR ${v.toLocaleString()}`
+    v >= 1_000_000 ? `${baseCur} ${(v / 1_000_000).toFixed(1)}M` : v >= 1_000 ? `${baseCur} ${(v / 1_000).toFixed(0)}K` : `${baseCur} ${v.toLocaleString()}`
 
   return (
     <div style={{ padding: "20px 24px", background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>

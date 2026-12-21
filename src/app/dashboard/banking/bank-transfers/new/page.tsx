@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { focusFirstField } from "@/lib/saveAndStay"
@@ -9,6 +10,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { ArrowLeft, ArrowRightLeft, CheckCircle } from "lucide-react"
 
 export default function NewBankTransferPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -78,7 +80,7 @@ export default function NewBankTransferPage() {
       return
     }
     if (badPair) {
-      setError(`Transfers between a ${fromCcy} account and a ${toCcy} account are not supported yet. Move the money through a PKR account.`)
+      setError(`Transfers between a ${fromCcy} account and a ${toCcy} account are not supported yet. Move the money through a ${baseCur} account.`)
       return
     }
 
@@ -207,7 +209,7 @@ export default function NewBankTransferPage() {
                 </div>
               ) : badPair ? (
                 <div style={{ marginBottom: 16, padding: 12, borderRadius: 8, border: "1px solid var(--border)", background: "var(--bg-soft)", fontSize: 13, color: "var(--text)" }}>
-                  Transfers between a {fromCcy} account and a {toCcy} account are not supported yet. Move the money through a PKR account.
+                  Transfers between a {fromCcy} account and a {toCcy} account are not supported yet. Move the money through a <Cur /> account.
                 </div>
               ) : (
                 <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-soft)" }}>
@@ -225,7 +227,7 @@ export default function NewBankTransferPage() {
                     </div>
                   )}
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                    {derivedRate > 0 ? <>Rate: 1 {fcCode} = <Cur /> <b style={{ color: "var(--text)" }}>{derivedRate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</b></> : crossCcy ? "The rate is worked out from the two amounts." : `Leave the PKR value empty to use the saved ${fcCode} rate of the transfer date (Settings > Currencies).`}
+                    {derivedRate > 0 ? <>Rate: 1 {fcCode} = <Cur /> <b style={{ color: "var(--text)" }}>{derivedRate.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</b></> : crossCcy ? "The rate is worked out from the two amounts." : `Leave the ${baseCur} value empty to use the saved ${fcCode} rate of the transfer date (Settings > Currencies).`}
                   </div>
                 </div>
               )}

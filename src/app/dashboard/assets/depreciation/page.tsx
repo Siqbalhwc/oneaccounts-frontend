@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -11,6 +12,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function DepreciationSchedulePage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
@@ -45,7 +47,7 @@ export default function DepreciationSchedulePage() {
       ...contact,
       title: "Depreciation Schedule",
       subtitleLines: [],
-      head: ["Asset", "Period", "Amount (PKR)", "Posted"],
+      head: ["Asset", "Period", `Amount (${baseCur})`, "Posted"],
       body: schedule.map(row => [`${row.assets?.name} (${row.assets?.asset_no})`, row.period, fmtMoney(row.depreciation_amount), row.posted ? "Yes" : "No"]),
       rightAlignCols: [2],
     })

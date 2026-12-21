@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -14,6 +15,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function PayrollRegisterPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -115,7 +117,7 @@ export default function PayrollRegisterPage() {
       ...contact,
       title: "Payroll Register",
       subtitleLines: [`Month: ${monthLabel}`],
-      head: ["Code", "Employee", "Gross (PKR)", "Deductions (PKR)", "Net (PKR)"],
+      head: ["Code", "Employee", `Gross (${baseCur})`, `Deductions (${baseCur})`, `Net (${baseCur})`],
       body: rows,
       rightAlignCols: [2, 3, 4],
       lastRowIsTotal: true,

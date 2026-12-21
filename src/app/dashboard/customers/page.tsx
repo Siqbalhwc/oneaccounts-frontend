@@ -1,6 +1,8 @@
 ﻿"use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
+import Cur from "@/components/Cur"
 import { searchMatches } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
@@ -68,6 +70,7 @@ function SkeletonRow() {
 }
 
 export default function CustomersPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -254,7 +257,7 @@ export default function CustomersPage() {
     downloadExcel({
       fileBase: "Customers_" + xToday(), title: "Customers", subtitle: parts.join("   |   ") || "All customers",
       sheets: [{ name: "Customers", rows: sortedFiltered, value: custValue,
-        cols: pickedCols(custCols, isOn, kinds, ["balance", "opening_balance"], { balance: "Balance (PKR)", opening_balance: "Opening balance (PKR)" }) }],
+        cols: pickedCols(custCols, isOn, kinds, ["balance", "opening_balance"], { balance: `Balance (${baseCur})`, opening_balance: `Opening balance (${baseCur})` }) }],
     })
   }
 
@@ -312,7 +315,7 @@ export default function CustomersPage() {
     const message = [
       `Dear ${cust.name},`,
       ``,
-      `Your current balance with us is ${fcBal[cust.id] ? fcBal[cust.id].ccy + " " + fmtFc(fcBal[cust.id].bal) : "PKR " + (cust.balance || 0).toLocaleString()}.`,
+      `Your current balance with us is ${fcBal[cust.id] ? fcBal[cust.id].ccy + " " + fmtFc(fcBal[cust.id].bal) : baseCur + " " + (cust.balance || 0).toLocaleString()}.`,
       `Thank you for your business!`,
       ``,
       ` OneAccounts`
@@ -656,7 +659,7 @@ export default function CustomersPage() {
         {/* -- Summary cards -- */}
         <div className="summary-grid">
           <div className="summary-item"><div className="summary-label">Total Customers</div><div className="summary-value">{totalCustomers}</div></div>
-          <div className="summary-item"><div className="summary-label">Total Receivables</div><div className="summary-value" style={{ color: totalReceivables >= 0 ? "#10B981" : "#EF4444" }}>PKR {totalReceivables.toLocaleString()}</div></div>
+          <div className="summary-item"><div className="summary-label">Total Receivables</div><div className="summary-value" style={{ color: totalReceivables >= 0 ? "#10B981" : "#EF4444" }}><Cur /> {totalReceivables.toLocaleString()}</div></div>
           <div className="summary-item summary-card-active"><div className="summary-label">Active</div><div className="summary-value" style={{ color: "#10B981" }}>{activeCustomers}</div></div>
         </div>
 
@@ -749,7 +752,7 @@ export default function CustomersPage() {
                         {isOn("phone") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{cust.phone || "-"}</td>}
                         {isOn("balance") && (
                         <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, color: balance >= 0 ? "#10B981" : "#EF4444", whiteSpace: "nowrap" }}>
-                          {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}
+                          {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {balance.toLocaleString()}</div></> : <><Cur /> {balance.toLocaleString()}</>}
                         </td>
                         )}
                         {extraOn.map(c => { const v = custShow(cust, c.key); return <td key={c.key} title={v} style={{ ...tdStyle, textAlign: CUST_MONEY.includes(c.key) ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{v || "-"}</td> })}
@@ -810,7 +813,7 @@ export default function CustomersPage() {
                       {cust.old_customer_id && <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2, overflowWrap: "anywhere" }}>Old ID: {cust.old_customer_id}</div>}
                     </div>
                     <div className="cust-card-balance" style={{ color: balance >= 0 ? "#10B981" : "#EF4444" }}>
-                      {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}>PKR {balance.toLocaleString()}</div></> : <>PKR {balance.toLocaleString()}</>}
+                      {fcBal[cust.id] ? <>{fcBal[cust.id].ccy} {fmtFc(fcBal[cust.id].bal)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {balance.toLocaleString()}</div></> : <><Cur /> {balance.toLocaleString()}</>}
                     </div>
                   </div>
                   {cust.phone && <div className="cust-card-phone">{cust.phone}</div>}

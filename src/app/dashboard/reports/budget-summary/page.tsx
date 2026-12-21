@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -13,6 +14,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { Download } from "lucide-react"
 
 export default function BudgetSummaryPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const { companyName, companyTagline, logoUrl } = useCompany()
   const supabase = createBrowserClient(
@@ -132,7 +134,7 @@ export default function BudgetSummaryPage() {
   }
 
   const formatPKR = (v: number) =>
-    v >= 1_000_000 ? `PKR ${(v / 1_000_000).toFixed(1)}M` : `PKR ${v.toLocaleString()}`
+    v >= 1_000_000 ? `${baseCur} ${(v / 1_000_000).toFixed(1)}M` : `${baseCur} ${v.toLocaleString()}`
 
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>

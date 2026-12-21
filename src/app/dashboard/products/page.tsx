@@ -2,6 +2,7 @@
 
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { ilikeOrFilters } from "@/lib/searchMatch"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -78,6 +79,7 @@ function SkeletonRow({ colCount }: { colCount: number }) {
 }
 
 export default function StockRegisterPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -327,7 +329,7 @@ export default function StockRegisterPage() {
     const okFor = (k: string) => k === "alt_name" ? anyAlt : k === "scrapped" ? anyScrap : (k === "total_inflow" || k === "total_outflow") ? !isConstruction : true
     const kind: Record<string, any> = { cost_price: "money", sale_price: "money", stock_value: "money", opening_qty: "qty", total_inflow: "qty", total_outflow: "qty", scrapped: "qty", qty_on_hand: "qty" }
     const cols: XCol[] = pickCols.filter(c => isOn(c.key) && okFor(c.key))
-      .map(c => ({ key: c.key, label: c.key === "cost_price" ? "Cost (PKR)" : c.key === "sale_price" ? "Sale (PKR)" : c.label, kind: kind[c.key] || "text", total: c.key === "stock_value" }))
+      .map(c => ({ key: c.key, label: c.key === "cost_price" ? `Cost (${baseCur})` : c.key === "sale_price" ? `Sale (${baseCur})` : c.label, kind: kind[c.key] || "text", total: c.key === "stock_value" }))
     const parts: string[] = []
     if (categoryFilter) parts.push("Category: " + categoryFilter)
     if (search.trim()) parts.push("Search: " + search.trim())
@@ -733,7 +735,7 @@ export default function StockRegisterPage() {
                           style={{ cursor: "pointer", borderBottom: "1px dashed var(--text-muted)" }}
                           title="Click to see average cost working"
                         >
-                          PKR {prod.cost_price?.toLocaleString()}
+                          <Cur /> {prod.cost_price?.toLocaleString()}
                         </span>
                       </td>
                       )}
@@ -750,7 +752,7 @@ export default function StockRegisterPage() {
                         ) : "-"}
                       </td>
                       )}
-                      {extraOn.map(c => { const v = prodValue(prod, c.key); const s = c.key === "stock_value" ? "PKR " + Number(v).toLocaleString() : String(v); return <td key={c.key} title={s} style={{ ...tdStyle, textAlign: c.key === "stock_value" ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s || "-"}</td> })}
+                      {extraOn.map(c => { const v = prodValue(prod, c.key); const s = c.key === "stock_value" ? `${baseCur} ` + Number(v).toLocaleString() : String(v); return <td key={c.key} title={s} style={{ ...tdStyle, textAlign: c.key === "stock_value" ? "right" : "left", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s || "-"}</td> })}
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <ActionSlots
                           slot1={{

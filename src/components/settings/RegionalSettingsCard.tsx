@@ -97,7 +97,7 @@ const dirty = countryCode !== saved.countryCode || timeZone !== saved.timeZone |
             : hasPostings
               ? "Locked: this company already has transactions, so its base currency cannot change. Country and time zone can."
               : "Follows the country you choose, and can be changed until the first transaction is posted. After that it is locked."}
-          {" "}Until the currency-display release, screens, PDFs and messages still print "PKR".
+          {" "}Screens now show this currency. PDFs, Excel files and shared links still print "PKR" until their update.
         </p>
       </div>
 

@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
+import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
 import { X, AlertTriangle } from "lucide-react"
 
@@ -49,6 +51,7 @@ function todayLocal(): string {
 }
 
 export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankAccounts, onClose, onDone }: Props) {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -72,7 +75,7 @@ export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankA
   const submit = async () => {
     if (busy) return
     if (amount === "" || Number(amount) <= 0) { setError("Enter an amount greater than zero."); return }
-    if (Number(amount) > sale.due) { setError(`Amount cannot exceed the balance due (PKR ${sale.due.toLocaleString()}).`); return }
+    if (Number(amount) > sale.due) { setError(`Amount cannot exceed the balance due (${baseCur} ${sale.due.toLocaleString()}).`); return }
     if (!paymentDate) { setError("Please choose a date."); return }
 
     setBusy(true)
@@ -137,7 +140,7 @@ export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankA
           <div>
             <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{mode === "receive" ? "Receive Balance" : "Edit Payment"}</h2>
             <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-muted)" }}>
-              {sale.sale_no} &middot; Due PKR {sale.due.toLocaleString()}
+              {sale.sale_no} &middot; Due <Cur /> {sale.due.toLocaleString()}
             </p>
           </div>
           <button

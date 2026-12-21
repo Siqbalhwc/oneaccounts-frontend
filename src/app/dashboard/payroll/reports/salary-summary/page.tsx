@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -14,6 +15,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function SalarySummaryPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -122,7 +124,7 @@ export default function SalarySummaryPage() {
       ...contact,
       title: "Salary Summary",
       subtitleLines: ["Department-wise", `Month: ${monthLabel}`],
-      head: ["Department", "Employees", "Gross (PKR)", "Deductions (PKR)", "Net (PKR)"],
+      head: ["Department", "Employees", `Gross (${baseCur})`, `Deductions (${baseCur})`, `Net (${baseCur})`],
       body: rows,
       rightAlignCols: [1, 2, 3, 4],
       lastRowIsTotal: true,

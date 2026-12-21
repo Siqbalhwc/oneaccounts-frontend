@@ -4,6 +4,7 @@
 //  edit -> update_journal_entry   (only entries posted manually from this screen; goes back to the entry after saving)
 // Colours come from theme variables only; status is shown with a dot + text so it stays readable in all 3 themes.
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useRouter } from "next/navigation"
@@ -38,6 +39,7 @@ const blankLine = (): Line => ({
 })
 
 export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edit"; entryId?: number }) {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const supabase = useMemo(
     () => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
@@ -393,8 +395,8 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
                     <input className="je-input r" style={{ width: 140 }} type="number" min="0" step="0.01" value={l.amount_fc} onChange={(e) => patch(l.k, { amount_fc: e.target.value })} placeholder="0.00" />
                     <span className="je-fc-note">
                       {Number(l.amount_fc) > 0 && (l.debit > 0 || l.credit > 0)
-                        ? `Rate: 1 ${fcBanks[l.account_id]} = PKR ${(Math.max(l.debit || 0, l.credit || 0) / Number(l.amount_fc)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
-                        : "The PKR value is the debit or credit entered on this line."}
+                        ? `Rate: 1 ${fcBanks[l.account_id]} = ${baseCur} ${(Math.max(l.debit || 0, l.credit || 0) / Number(l.amount_fc)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
+                        : `The ${baseCur} value is the debit or credit entered on this line.`}
                     </span>
                   </div>
                 )}

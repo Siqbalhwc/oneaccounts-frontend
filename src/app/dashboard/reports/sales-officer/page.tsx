@@ -1,6 +1,8 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
+import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { UserCheck, RefreshCw } from "lucide-react"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -56,6 +58,7 @@ function buildLines(rows: SRow[], mode: GroupMode): Line[] {
 }
 
 export default function SalesOfficerReportPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const { today: companyToday } = useCompanyTime()
   const today = () => companyToday()
   const firstOfMonth = () => `${companyToday().slice(0, 8)}01`
@@ -142,7 +145,7 @@ export default function SalesOfficerReportPage() {
     downloadExcel({
       fileBase: `Sales_by_Officer_${snap.from}_to_${snap.to}`,
       title: `${companyName || "OneAccounts"} - Sales by Sales Officer`,
-      subtitle: subtitle + "   |   Amounts in PKR, sales before tax, returns netted",
+      subtitle: subtitle + `   |   Amounts in ${baseCur}, sales before tax, returns netted`,
       sheets: [
         {
           name: "Sales", rows: lines,
@@ -170,7 +173,7 @@ export default function SalesOfficerReportPage() {
     const doc = await generateTableReportPDF({
       companyName: companyName || "OneAccounts", companyTagline: companyTagline || "", logoUrl: logoUrl || null, ...contact,
       title: "Sales by Sales Officer",
-      subtitleLines: [`${snap.from} to ${snap.to}`, `Customer: ${snap.customer}`, `Officer: ${snap.officer}`, `${snap.locLabel}: ${snap.location}`, "Amounts in PKR"],
+      subtitleLines: [`${snap.from} to ${snap.to}`, `Customer: ${snap.customer}`, `Officer: ${snap.officer}`, `${snap.locLabel}: ${snap.location}`, `Amounts in ${baseCur}`],
       head: [nameHead, "Sales (before tax)", "Returns (before tax)", "Net sales (before tax)", "Net tax", "Net total (incl. tax)"],
       body, rightAlignCols: [1, 2, 3, 4, 5], lastRowIsTotal: true,
       summary: [
@@ -197,7 +200,7 @@ export default function SalesOfficerReportPage() {
         <UserCheck size={22} /><h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Sales by Sales Officer</h1>
       </div>
       <p style={{ color: "var(--text-muted)", fontSize: 13, margin: "0 0 18px" }}>
-        Sales before tax with returns netted off, by the officer and {locLabel.toLowerCase()} saved on each document. Amounts in PKR.
+        Sales before tax with returns netted off, by the officer and {locLabel.toLowerCase()} saved on each document. Amounts in <Cur />.
       </p>
 
       <div style={{ ...card, display: "flex", gap: 12, alignItems: "end", marginBottom: 18, flexWrap: "wrap", padding: 16 }}>

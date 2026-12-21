@@ -1,10 +1,12 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { Settings, ArrowRight, Users, Link2, ShieldCheck, Coins } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 
 export default function SettingsHubPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const { hasFeature } = usePlan()
 
@@ -45,7 +47,7 @@ export default function SettingsHubPage() {
     ...(hasFeature("multi_currency")
       ? [{
           title: "Currencies & Exchange Rates",
-          desc: "Foreign currencies and their exchange rates (your books stay in PKR)",
+          desc: `Foreign currencies and their exchange rates (your books stay in ${baseCur})`,
           icon: <Coins size={22} />,
           href: "/dashboard/settings/currencies",
           color: "var(--warning)",

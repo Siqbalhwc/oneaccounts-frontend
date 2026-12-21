@@ -186,7 +186,7 @@ function RecordPaymentPageContent() {
             {result.unapplied_amount > 0 && (
               <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: 10, marginBottom: 16, fontSize: 12, color: "#F59E0B", textAlign: "left" }}>
                 <AlertTriangle size={13} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-                PKR {result.unapplied_amount.toLocaleString()} of this payment exceeded the remaining balance and was not applied.
+                <Cur /> {result.unapplied_amount.toLocaleString()} of this payment exceeded the remaining balance and was not applied.
               </div>
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -302,7 +302,7 @@ function RecordPaymentPageContent() {
                         <strong>{b.products?.name || `Booking #${b.id}`}</strong>
                         {b.projects?.name && <span style={{ color: "var(--text-muted)" }}> — {b.projects.name}</span>}
                         <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                          Total: PKR {b.total_price.toLocaleString()} · Balance: PKR {b.balance_amount.toLocaleString()}
+                          Total: <Cur /> {b.total_price.toLocaleString()} · Balance: <Cur /> {b.balance_amount.toLocaleString()}
                         </div>
                       </div>
                     ))
@@ -335,7 +335,7 @@ function RecordPaymentPageContent() {
                               <td>{inst.installment_no}</td>
                               <td>{inst.due_date}</td>
                               <td style={{ textAlign: "right" }}>
-                                PKR {inst.amount.toLocaleString()}
+                                <Cur /> {inst.amount.toLocaleString()}
                                 {inst.amount_paid > 0 && <div style={{ fontSize: 10, color: "var(--text-muted)" }}>paid {inst.amount_paid.toLocaleString()}</div>}
                               </td>
                               <td style={{ textAlign: "right" }}>
@@ -352,7 +352,7 @@ function RecordPaymentPageContent() {
                   </div>
                 )}
                 <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, textAlign: "right" }}>
-                  Total Outstanding: PKR {totalOutstanding.toLocaleString()}
+                  Total Outstanding: <Cur /> {totalOutstanding.toLocaleString()}
                 </div>
               </div>
             )}
@@ -394,7 +394,7 @@ function RecordPaymentPageContent() {
                     This will cover: {previewCoverage.covered.map(c => `#${c.no}${c.full ? "" : " (partial)"}`).join(", ")}
                     {previewCoverage.leftover > 0 && (
                       <div style={{ color: "#F59E0B", marginTop: 4 }}>
-                        ⚠️ PKR {previewCoverage.leftover.toLocaleString()} exceeds the remaining balance and won't be applied.
+                        ⚠️ <Cur /> {previewCoverage.leftover.toLocaleString()} exceeds the remaining balance and won't be applied.
                       </div>
                     )}
                   </div>

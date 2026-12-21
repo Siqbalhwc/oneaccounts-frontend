@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useEffect, useRef, useState } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Download, Upload, CheckCircle, XCircle } from "lucide-react"
 import RoleGuard from "@/components/RoleGuard"
@@ -11,6 +12,7 @@ import { readPartyFile, partyColumns, ImportRow, PartyKind, MAX_ROWS } from "@/l
 const money = (n: any) => Number(n || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function ImportParties() {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
   const kind: PartyKind = useSearchParams().get("type") === "vendor" ? "vendor" : "customer"
   const { hasFeature, loading: planLoading } = usePlan()
@@ -158,14 +160,14 @@ function ImportParties() {
             <>
               <div className="ip-stats">
                 {stat("Records", Number(s.records).toLocaleString())}
-                {stat(kind === "customer" ? "Receivable (PKR)" : "Payable (PKR)", money(s.total_positive))}
-                {stat("Advances (PKR)", money(Math.abs(s.total_negative)))}
-                {stat("Net opening (PKR)", money(s.net))}
+                {stat(kind === "customer" ? `Receivable (${baseCur})` : `Payable (${baseCur})`, money(s.total_positive))}
+                {stat(`Advances (${baseCur})`, money(Math.abs(s.total_negative)))}
+                {stat(`Net opening (${baseCur})`, money(s.net))}
               </div>
               {!result.committed && (
                 <div className="ip-actions">
                   <button className="oa-btn oa-btn-primary" disabled={!!busy} onClick={() => {
-                    if (window.confirm(`Import ${Number(s.records).toLocaleString()} ${label.toLowerCase()}s into ${companyName}?\nNet opening balance: PKR ${money(s.net)}`)) send(rows, true, allowSameName)
+                    if (window.confirm(`Import ${Number(s.records).toLocaleString()} ${label.toLowerCase()}s into ${companyName}?\nNet opening balance: ${baseCur} ${money(s.net)}`)) send(rows, true, allowSameName)
                   }}>Import {Number(s.records).toLocaleString()} {label.toLowerCase()}s</button>
                 </div>
               )}

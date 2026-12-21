@@ -307,7 +307,7 @@ export default function BookingsPage() {
                     <td style={{ ...tdStyle, whiteSpace: "nowrap", color: "var(--text-muted)" }}>{b.projects?.name || "-"}</td>
                     <td style={{ ...tdStyle, textAlign: "right", whiteSpace: "nowrap" }}><Cur /> {(b.total_price || 0).toLocaleString()}</td>
                     <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, whiteSpace: "nowrap", color: b.balance_amount > 0 ? "#F59E0B" : "#10B981" }}>
-                      PKR {(b.balance_amount || 0).toLocaleString()}
+                      <Cur /> {(b.balance_amount || 0).toLocaleString()}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>{statusBadge(b.status)}</td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>

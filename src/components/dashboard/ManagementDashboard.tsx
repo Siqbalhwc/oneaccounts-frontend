@@ -1,6 +1,7 @@
 ﻿"use client"
 
 import { useEffect, useState, useRef, useMemo } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
 import { TrendingUp, TrendingDown, Minus, CheckCircle, AlertTriangle } from "lucide-react"
@@ -38,6 +39,7 @@ function useAnimatedNumber(target: number, duration = 500) {
 }
 
 export default function ManagementDashboard({ role }: { role: string }) {
+  const { currency: baseCur } = useBaseCurrency()
   const router = useRouter()
 
   const { theme: themeMode } = useTheme()
@@ -642,7 +644,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
             { label: "Total Spent",     money: true, value: fmtM(animSpent),    meta: `${spentPct}% of budget`, color: "var(--text)", link: "/dashboard/reports/spending-detail" },
             { label: remainingFunds < 0 ? "Overspent" : "Remaining", money: true, value: fmtM(animRemaining), meta: `${Math.abs(Math.round((remainingFunds / Math.max(totalBudget, 1)) * 100))}% ${remainingFunds < 0 ? "over" : "left"}`, color: remainingFunds >= 0 ? "var(--text)" : "var(--kpi-negative)", link: remainingFunds < 0 ? "/dashboard/reports/overspent" : null },
             { label: "Portfolio Health", value: overspentCount > 0 ? "⚠️ Needs Attention" : "Healthy", meta: `${Math.round((1 - overspentCount / Math.max(projectRows.length, 1)) * 100)}% health score`, color: overspentCount > 0 ? "var(--kpi-warn)" : "var(--kpi-positive)", link: "/dashboard/reports/overspent" },
-            { label: "📆 Monthly Spending", money: monthlySpending > 0, value: monthlySpending > 0 ? fmtM(animMonthly) : "—", meta: monthlySpending === 0 ? (lastMonthSpending > 0 ? `None this month - last month PKR ${formatPKR(lastMonthSpending)}` : "No transactions this month") : `vs. PKR ${formatPKR(lastMonthSpending)} last month`, color: "var(--text)", link: "/dashboard/reports/spending-detail" },
+            { label: "📆 Monthly Spending", money: monthlySpending > 0, value: monthlySpending > 0 ? fmtM(animMonthly) : "—", meta: monthlySpending === 0 ? (lastMonthSpending > 0 ? `None this month - last month ${baseCur} ${formatPKR(lastMonthSpending)}` : "No transactions this month") : `vs. ${baseCur} ${formatPKR(lastMonthSpending)} last month`, color: "var(--text)", link: "/dashboard/reports/spending-detail" },
           ].map((kpi: any, i: number) => (
             <motion.div key={kpi.label} className="card" custom={i} initial="hidden" animate="visible" variants={cardVariant} {...hoverScale} onClick={() => kpi.link && router.push(kpi.link + detailQuery())}>
               <div className="kpi-label">{kpi.label}</div>

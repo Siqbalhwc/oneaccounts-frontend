@@ -108,7 +108,7 @@ export default function CurrenciesPage() {
       {!data.feature_enabled && (
         <div className="gp-msg gp-msg-warn" style={{ marginBottom: 16, display: "flex", gap: 8 }}>
           <Info size={16} style={{ flex: "none", marginTop: 1 }} />
-          <span>Multi-Currency is not switched on for this company. Contact support to switch it on. Until then everything works exactly as before in PKR.</span>
+          <span>Multi-Currency is not switched on for this company. Contact support to switch it on. Until then everything works exactly as before in <Cur />.</span>
         </div>
       )}
       {data.feature_enabled && !data.is_admin && (
@@ -232,7 +232,7 @@ export default function CurrenciesPage() {
                   </div>
                   <div className="mc-hint">
                     {rCode && rateOk
-                      ? <>1 {rCode} = {fmtRate(rateNum)} PKR &nbsp;·&nbsp; 1 PKR = {(1 / rateNum).toFixed(6)} {rCode}</>
+                      ? <>1 {rCode} = {fmtRate(rateNum)} <Cur /> &nbsp;·&nbsp; 1 <Cur /> = {(1 / rateNum).toFixed(6)} {rCode}</>
                       : <>The rate says how many rupees one unit of the foreign currency is worth. It applies from the chosen date until a newer rate is entered. Saving a rate for a date that already has one replaces it.</>}
                   </div>
                 </div>

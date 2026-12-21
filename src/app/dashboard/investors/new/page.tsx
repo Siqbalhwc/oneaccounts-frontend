@@ -211,7 +211,7 @@ export default function NewInvestorPage() {
                 <div style={{ background: "var(--bg-soft)", borderRadius: 10, padding: 14 }}>
                   <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>Total Investment</div>
                   <div style={{ fontSize: 24, fontWeight: 800, color: "#8B5CF6" }}>
-                    PKR {totalInvestment.toLocaleString()}
+                    <Cur /> {totalInvestment.toLocaleString()}
                   </div>
                 </div>
               </div>

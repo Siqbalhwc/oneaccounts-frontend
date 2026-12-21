@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -14,6 +15,7 @@ import { useCompany } from "@/contexts/CompanyContext"
 import { fmtMoney } from "@/lib/money"
 
 export default function TaxDeductionPage() {
+  const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -129,7 +131,7 @@ export default function TaxDeductionPage() {
       ...contact,
       title: "Salary Tax Report",
       subtitleLines: [`Month: ${monthLabel}`],
-      head: ["Code", "Employee", "CNIC", "Taxable Income (PKR)", "Tax Deducted (PKR)"],
+      head: ["Code", "Employee", "CNIC", `Taxable Income (${baseCur})`, `Tax Deducted (${baseCur})`],
       body: rows,
       rightAlignCols: [3, 4],
       lastRowIsTotal: true,
