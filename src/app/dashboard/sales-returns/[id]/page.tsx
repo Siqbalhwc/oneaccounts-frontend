@@ -100,7 +100,7 @@ export default function SalesReturnDetailPage() {
     if (revReason.trim().length < 3) { setRevErr("Please write the reason for reversing this return."); return }
     setRevBusy(true); setRevErr("")
     const { data: { user } } = await supabase.auth.getUser()
-    const { error } = await supabase.rpc("reverse_sales_return", {
+    const { error } = await supabase.rpc(ret.original_invoice_id ? "reverse_sales_return" : "reverse_historical_sales_return", {
       p_company_id: companyId, p_return_id: ret.id, p_reason: revReason.trim(),
       p_user_email: user?.email || "", p_reversal_date: revDate || null,
     })
@@ -236,6 +236,14 @@ export default function SalesReturnDetailPage() {
       const { data: cu } = await supabase.from("customers")
         .select("name, code, phone, address, email, ntn, strn").eq("id", ret.party_id).maybeSingle()
       const { data: stl } = await supabase.from("sales_return_settlements").select("applied_to_invoice, freed_to_advance").eq("return_id", ret.id).maybeSingle()
+      let hist: { appliedToInvoice: number; movedToAdvance: number; appliedLabel: string } | null = null
+      if (!ret.original_invoice_id) {
+        const { data: al } = await supabase.from("historical_return_allocations").select("amount").eq("return_id", ret.id).is("invoice_id", null)
+        if (al) {
+          const opening = al.reduce((s: number, a: any) => s + Number(a.amount), 0)
+          hist = { appliedToInvoice: opening, movedToAdvance: Number(ret.total) - opening, appliedLabel: "Adjusted against opening balance" }
+        }
+      }
       const fmt = (d?: string) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
       const lines = (ret.items || []).map((i: any) => ({
         description: i.description || i.product_name || "",
@@ -256,7 +264,7 @@ export default function SalesReturnDetailPage() {
         customer: { name: (cu as any)?.name || ret.customer?.name || "", code: (cu as any)?.code, phone: (cu as any)?.phone, address: (cu as any)?.address, email: (cu as any)?.email, ntn: (cu as any)?.ntn, strn: (cu as any)?.strn },
         items: lines,
         subtotal: Number(ret.total) - totalTax, totalTax, total: Number(ret.total),
-        reason, settlement: stl ? { appliedToInvoice: Number((stl as any).applied_to_invoice), movedToAdvance: Number((stl as any).freed_to_advance) } : null,
+        reason, settlement: stl ? { appliedToInvoice: Number((stl as any).applied_to_invoice), movedToAdvance: Number((stl as any).freed_to_advance) } : hist,
       })
       doc.save("CreditNote_" + String(ret.invoice_no).replace(/\//g, "-") + ".pdf")
     } catch (e: any) {
@@ -333,6 +341,12 @@ export default function SalesReturnDetailPage() {
         </div>
         {ret.reference && <div className="row"><span className="label">Reference</span><span className="value">{ret.reference}</span></div>}
         {ret.notes && <div className="row"><span className="label">Notes</span><span className="value">{ret.notes}</span></div>}
+        {!ret.original_invoice_id && (
+          <div className="row">
+            <span className="label">Original Invoice</span>
+            <span className="value">Not linked to any invoice</span>
+          </div>
+        )}
         {ret.original_invoice_id && (
           <div className="row">
             <span className="label">Original Invoice</span>

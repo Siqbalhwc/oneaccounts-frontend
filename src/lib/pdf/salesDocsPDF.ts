@@ -80,7 +80,7 @@ export interface CreditNotePDFData extends SalesDocCompany {
   total: number
   reason?: string | null
   // How the credit was used (shown only when known)
-  settlement?: { appliedToInvoice: number; movedToAdvance: number } | null
+  settlement?: { appliedToInvoice: number; movedToAdvance: number; appliedLabel?: string } | null
 }
 
 const money = (n: number) =>
@@ -338,7 +338,7 @@ export async function generateCreditNotePDF(d: CreditNotePDFData): Promise<jsPDF
     boxes.push({
       title: "How this credit is applied",
       rows: [
-        ["Reduces the amount due on the invoice", pkr(d.settlement.appliedToInvoice)],
+        [d.settlement.appliedLabel || "Reduces the amount due on the invoice", pkr(d.settlement.appliedToInvoice)],
         ["Held as customer advance", pkr(d.settlement.movedToAdvance)],
       ],
     })

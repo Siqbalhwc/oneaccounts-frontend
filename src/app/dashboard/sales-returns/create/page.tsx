@@ -274,6 +274,10 @@ function CreateReturnContent() {
           {Header}
           <div className="so-card">
             <h3>Choose the invoice to return</h3>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+              <span className="so-muted" style={{ fontSize: 13 }}>Sold before you started using OneAccounts?</span>
+              <button type="button" className="so-btn" onClick={() => router.push("/dashboard/sales-returns/historical")}>Historical sale (no invoice)</button>
+            </div>
             <div style={{ position: "relative", marginBottom: 12 }}>
               <Search size={15} style={{ position: "absolute", left: 11, top: 12, color: "var(--text-muted)" }} />
               <input className="so-input" style={{ paddingLeft: 34 }} placeholder="Search invoice number or customer" value={search} onChange={e => setSearch(e.target.value)} autoFocus />
