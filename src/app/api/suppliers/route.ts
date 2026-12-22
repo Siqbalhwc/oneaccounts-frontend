@@ -23,6 +23,10 @@ function validatePhone(phone: string | null | undefined): string | null {
   return null
 }
 
+function cleanDate(s: any): string | null {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) ? s : null
+}
+
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies()
   const supabase = createServerClient(
@@ -48,7 +52,7 @@ export async function POST(request: NextRequest) {
   const {
     code, name, phone, email, address, country_code, payment_terms, opening_balance, ntn, strn,
     default_project_id, default_location_id, default_activity_id,
-    currency_code, opening_fc, opening_rate,
+    currency_code, opening_fc, opening_rate, opening_date,
   } = await request.json()
 
   const phoneError = validatePhone(phone)
@@ -88,6 +92,7 @@ export async function POST(request: NextRequest) {
       ...(ntn !== undefined ? { ntn: ntn || null } : {}),
       ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: balanceValue,
+      ...(balanceValue !== 0 && cleanDate(opening_date) ? { opening_date: cleanDate(opening_date) } : {}),
       balance: balanceValue,
       ...(isForeignSupplier ? { currency_code, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateValue : null } : {}),
       default_project_id: default_project_id || null,
@@ -131,7 +136,7 @@ export async function POST(request: NextRequest) {
           .insert({
             company_id: companyId,
             entry_no: `OB-SUPP-${supplier.id}-${Date.now()}`,
-            date: new Date().toISOString().split('T')[0],
+            date: cleanDate(opening_date) || new Date().toISOString().split('T')[0],
             description: `Opening Balance - ${supplier.name}`,
           })
           .select('id').single()
@@ -189,7 +194,7 @@ export async function PUT(request: NextRequest) {
 
   const {
     id, code, name, phone, email, address, country_code, payment_terms, opening_balance, ntn, strn,
-    default_project_id, default_location_id, default_activity_id,
+    default_project_id, default_location_id, default_activity_id, opening_date,
   } = await request.json()
 
   const phoneError = validatePhone(phone)
@@ -211,6 +216,18 @@ export async function PUT(request: NextRequest) {
   if ((oldSupplier.currency_code || 'PKR') !== 'PKR' && Number(newOpeningBalance) !== Number(oldOpeningBalance)) {
     return NextResponse.json({ error: 'The opening balance of a foreign-currency supplier cannot be changed.' }, { status: 400 })
   }
+  // Opening balance date: the opening is posted AS OF this date (required whenever an opening amount is posted or changed)
+  const reqDate = cleanDate(opening_date)
+  const isForeignParty = (oldSupplier.currency_code || 'PKR') !== 'PKR'
+  const dateChanged = !isForeignParty && !!reqDate && reqDate !== (oldSupplier.opening_date || null)
+  if (opening_date && !reqDate) {
+    return NextResponse.json({ error: 'Opening balance date is not a valid date.' }, { status: 400 })
+  }
+  const amountChanged = Number(newOpeningBalance) !== Number(oldOpeningBalance)
+  if (newOpeningBalance !== 0 && (amountChanged || dateChanged) && !reqDate) {
+    return NextResponse.json({ error: 'Select the opening balance date. The opening balance is posted as of that date.' }, { status: 400 })
+  }
+  const openingChanged = amountChanged || (dateChanged && newOpeningBalance !== 0)
   const userEmail = user.email || 'system'
 
   // NOTE: balance is deliberately NOT included here - it's only touched below,
@@ -223,6 +240,7 @@ export async function PUT(request: NextRequest) {
       ...(ntn !== undefined ? { ntn: ntn || null } : {}),
       ...(strn !== undefined ? { strn: strn || null } : {}),
       opening_balance: newOpeningBalance,
+      ...(opening_date !== undefined && (reqDate || newOpeningBalance === 0) ? { opening_date: newOpeningBalance === 0 ? null : reqDate } : {}),
       default_project_id: default_project_id || null,
       default_location_id: default_location_id || null,
       default_activity_id: default_activity_id || null,
@@ -236,7 +254,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: updateErr?.message || 'Update failed' }, { status: 500 })
   }
 
-  if (oldOpeningBalance !== newOpeningBalance) {
+  if (openingChanged) {
     try {
       const serviceSupabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -270,6 +288,13 @@ export async function PUT(request: NextRequest) {
         .limit(1)
         .maybeSingle()
 
+      // The reversal is dated on the ORIGINAL opening entry's date, so the old amount cancels exactly where it was posted
+      let oldEntryDate: string | null = null
+      if (latestLine) {
+        const { data: oldHdr } = await serviceSupabase.from('journal_entries').select('date').eq('id', latestLine.entry_id).maybeSingle()
+        oldEntryDate = (oldHdr as any)?.date || null
+      }
+
       if (latestLine && oldOpeningBalance !== 0) {
         const { data: oldLines } = await serviceSupabase
           .from('journal_lines').select('*').eq('entry_id', latestLine.entry_id)
@@ -280,7 +305,7 @@ export async function PUT(request: NextRequest) {
             .insert({
               company_id: companyId,
               entry_no: `OB-SUPP-REV-${id}-${Date.now()}`,
-              date: new Date().toISOString().split('T')[0],
+              date: oldEntryDate || reqDate || new Date().toISOString().split('T')[0],
               description: `Reversal of old opening balance - ${updatedSupplier.name}`,
             })
             .select('id').single()
@@ -321,7 +346,7 @@ export async function PUT(request: NextRequest) {
           .insert({
             company_id: companyId,
             entry_no: `OB-SUPP-EDIT-${id}-${Date.now()}`,
-            date: new Date().toISOString().split('T')[0],
+            date: reqDate || oldEntryDate || new Date().toISOString().split('T')[0],
             description: `Opening Balance - ${updatedSupplier.name} (edited)`,
           })
           .select('id').single()
@@ -348,7 +373,10 @@ export async function PUT(request: NextRequest) {
         }
       }
 
-      await serviceSupabase.from('suppliers').update({ balance: newOpeningBalance }).eq('id', id)
+      // Move the stored balance by the CHANGE in the opening amount only (bills and payments already posted stay in it)
+      const { data: freshSupp } = await serviceSupabase.from('suppliers').select('balance').eq('id', id).maybeSingle()
+      const openingDelta = Number(newOpeningBalance) - Number(oldOpeningBalance)
+      await serviceSupabase.from('suppliers').update({ balance: Math.round(((Number((freshSupp as any)?.balance) || 0) + openingDelta) * 100) / 100 }).eq('id', id)
 
     } catch (err) {
       console.error('Error handling supplier opening balance change:', err)

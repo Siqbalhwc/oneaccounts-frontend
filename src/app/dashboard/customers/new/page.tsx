@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
-import { useCurrencies } from "@/lib/useCurrencies"
+import { useCurrencies, localToday } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
 import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
 import RecordHistory from "@/components/RecordHistory"
@@ -56,6 +56,7 @@ export default function NewCustomerPage() {
   const [ntn, setNtn] = useState("")
   const [strn, setStrn] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
+  const [openingDate, setOpeningDate] = useState(localToday())
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
   // Multi-Currency (only visible when the feature is switched on)
   const mc = useCurrencies(companyId)
@@ -153,7 +154,7 @@ export default function NewCustomerPage() {
           setAddress(customer.address || "")
           setNtn(customer.ntn || "")
           setStrn(customer.strn || "")
-          setOpeningBalance(String(customer.opening_balance || 0))
+          setOpeningBalance(String(customer.opening_balance || 0)); setOpeningDate(customer.opening_date || "")
           setPaymentTerms(customer.payment_terms || "Net 15")
           setCurrencyCode(customer.currency_code || "PKR")
           setOpeningRate(customer.opening_rate ? String(customer.opening_rate) : "")
@@ -213,6 +214,11 @@ export default function NewCustomerPage() {
       setLoading(false)
       return
     }
+    if (!editId && fcAmount !== 0 && !openingDate) {
+      setError("Select the opening balance date")
+      setLoading(false)
+      return
+    }
     const balance = isForeign
       ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)
       : parseFloat(openingBalance || "0")
@@ -234,6 +240,7 @@ export default function NewCustomerPage() {
             country_code: countryCode,
             payment_terms: paymentTerms,
             opening_balance: balance,
+            opening_date: balance !== 0 ? (openingDate || null) : null,
             ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
             ...(hasFeature("sales_officers") ? { default_sales_officer_id: defaultOfficerId } : {}),
           }),
@@ -270,6 +277,7 @@ export default function NewCustomerPage() {
         ...(hasFeature("show_ntn_strn") ? { ntn: ntn.trim() || null, strn: strn.trim() || null } : {}),
         balance: balance,
         opening_balance: balance,
+        opening_date: balance !== 0 ? openingDate : null,
         payment_terms: paymentTerms,
         ...(isForeign ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
         ...(tagMode ? { default_location_id: defaultLocationId, default_activity_id: defaultActivityId } : {}),
@@ -298,7 +306,7 @@ export default function NewCustomerPage() {
         const res = await fetch("/api/customers/opening-entry", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ customerId: data.id, amount: balance, date: new Date().toISOString().split("T")[0], ...(isForeign ? { currencyCode } : {}) }),
+          body: JSON.stringify({ customerId: data.id, amount: balance, date: openingDate, ...(isForeign ? { currencyCode } : {}) }),
         })
         if (!res.ok) openingProblem = (await res.json().catch(() => null))?.error || "server error"
       } catch (err) {
@@ -315,6 +323,7 @@ export default function NewCustomerPage() {
     setEmail("")
     setAddress(""); setNtn(""); setStrn("")
     setOpeningBalance("0")
+    setOpeningDate(localToday())
     setPaymentTerms("Net 15")
     setLoading(false)
     setTotalCustomers(prev => prev + 1)
@@ -415,6 +424,9 @@ export default function NewCustomerPage() {
               <div>
                 <label className="label">Opening Balance{isForeign ? ` (${currencyCode})` : ""}</label>
                 <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" disabled={isForeign && Boolean(editId)} />
+                <label className="label" style={{ marginTop: 10 }}>Opening Balance Date</label>
+                <input className="input" type="date" value={openingDate} min="2000-01-01" onChange={e => setOpeningDate(e.target.value)} disabled={isForeign && Boolean(editId)} />
+                <div style={{ fontSize: 11.5, marginTop: 4, opacity: 0.8 }}>The opening balance is posted as of this date. Invoices, bills, receipts and payments dated after it are added on top.</div>
               </div>
               <div>
                 <label className="label">Payment Terms</label>

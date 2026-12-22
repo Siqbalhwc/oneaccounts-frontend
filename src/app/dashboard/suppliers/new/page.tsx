@@ -8,7 +8,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
 import RecordHistory from "@/components/RecordHistory"
-import { useCurrencies } from "@/lib/useCurrencies"
+import { useCurrencies, localToday } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
 import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
 
@@ -62,6 +62,7 @@ export default function NewSupplierPage() {
   const [ntn, setNtn] = useState("")
   const [strn, setStrn] = useState("")
   const [openingBalance, setOpeningBalance] = useState("0")
+  const [openingDate, setOpeningDate] = useState(localToday())
   const [paymentTerms, setPaymentTerms] = useState("Net 15")
   // Multi-Currency (only visible when the feature is switched on)
   const mc = useCurrencies(companyId)
@@ -128,7 +129,7 @@ export default function NewSupplierPage() {
           setAddress(supData.address || "")
           setNtn(supData.ntn || "")
           setStrn(supData.strn || "")
-          setOpeningBalance(String(supData.opening_balance || 0))
+          setOpeningBalance(String(supData.opening_balance || 0)); setOpeningDate(supData.opening_date || "")
           setPaymentTerms(supData.payment_terms || "Net 15")
           setCurrencyCode(supData.currency_code || "PKR")
           setOpeningRate(supData.opening_rate ? String(supData.opening_rate) : "")
@@ -219,6 +220,11 @@ export default function NewSupplierPage() {
       setLoading(false)
       return
     }
+    if (!editId && fcAmount !== 0 && !openingDate) {
+      setError("Select the opening balance date")
+      setLoading(false)
+      return
+    }
     const balance = isForeign
       ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)
       : parseFloat(openingBalance || "0")
@@ -233,6 +239,7 @@ export default function NewSupplierPage() {
       address: address.trim() || null,
       ...(hasFeature("show_ntn_strn") ? { ntn: ntn.trim() || null, strn: strn.trim() || null } : {}),
       opening_balance: isNaN(balance) ? 0 : balance,
+      opening_date: !isNaN(balance) && balance !== 0 ? (openingDate || null) : null,
       balance: isNaN(balance) ? 0 : balance,
       ...(isForeign && !isEdit ? { currency_code: currencyCode, opening_fc: fcAmount !== 0 ? fcAmount : null, opening_rate: fcAmount !== 0 ? rateNum : null } : {}),
       payment_terms: paymentTerms,
@@ -284,6 +291,7 @@ export default function NewSupplierPage() {
       setEmail("")
       setAddress(""); setNtn(""); setStrn("")
       setOpeningBalance("0")
+      setOpeningDate(localToday())
       setPaymentTerms("Net 15")
       setDefaultProjectId(null)
       setDefaultLocationId(null)
@@ -386,6 +394,9 @@ export default function NewSupplierPage() {
               <div>
                 <label className="label">Opening Balance{isForeign ? ` (${currencyCode})` : ""}</label>
                 <input className="input" type="number" value={openingBalance} onChange={e => setOpeningBalance(e.target.value)} placeholder="0" disabled={isForeign && Boolean(editId)} />
+                <label className="label" style={{ marginTop: 10 }}>Opening Balance Date</label>
+                <input className="input" type="date" value={openingDate} min="2000-01-01" onChange={e => setOpeningDate(e.target.value)} disabled={isForeign && Boolean(editId)} />
+                <div style={{ fontSize: 11.5, marginTop: 4, opacity: 0.8 }}>The opening balance is posted as of this date. Invoices, bills, receipts and payments dated after it are added on top.</div>
               </div>
               <div>
                 <label className="label">Payment Terms</label>
