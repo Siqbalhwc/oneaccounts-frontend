@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
-import { X, Upload, Info } from "lucide-react"
+import { X, Upload, Info, Search, Check, PackageCheck, Recycle } from "lucide-react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { useCompany } from "@/contexts/CompanyContext"
 import { usePlan } from "@/contexts/PlanContext"
@@ -11,18 +11,21 @@ import CurrencyTag from "@/components/CurrencyTag"
 import BackButton from "@/components/BackButton"
 import { fmtMoney, round2 } from "@/lib/money"
 import { SO_CSS } from "@/lib/salesOrder"
+import ScrapAccountField from "@/components/salesReturns/ScrapAccountField"
+import { SR_CSS } from "@/components/salesReturns/srCss"
 
 const CSS = `
-  .hr-grid { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 16px; align-items: start; }
-  .hr-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  .hr-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); align-items: end; }
-  .hr-line .wide { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 13px; color: var(--text); }
+  .hr-search { position: relative; }
+  .hr-search > svg { position: absolute; left: 14px; top: 15px; color: var(--text-muted); }
+  .hr-search > input { width: 100%; height: 46px; padding-left: 40px; font-size: 14px; }
+  .hr-row { display: flex; justify-content: space-between; gap: 12px; width: 100%; }
+  .hr-party { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px; border: 1px solid var(--primary); border-radius: 12px; background: var(--card-alt); margin-bottom: 14px; }
+  .hr-drop { display: block; border: 1.5px dashed var(--border-strong); border-radius: 10px; padding: 14px; text-align: center; cursor: pointer; color: var(--text-muted); font-size: 12px; }
   .hr-pick { position: relative; }
   .hr-list { position: absolute; z-index: 20; left: 0; right: 0; max-height: 240px; overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-sm); }
   .hr-list button { display: block; width: 100%; text-align: left; padding: 9px 12px; background: none; border: 0; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .hr-list button:hover, .hr-list button:focus-visible { background: var(--card-hover); }
   .hr-x { background: none; border: 0; color: var(--text-muted); cursor: pointer; }
-  @media (max-width: 1180px) { .hr-grid { grid-template-columns: 1fr; } }
 `
 type Line = { key: number; product: any; qty: string; rate: string; cost: string; disp: "good" | "scrap" }
 
@@ -40,11 +43,14 @@ function Picker({ table, companyId, placeholder, onPick, extra }: { table: "cust
   }, [q, open, companyId, table, extra, supabase])
   return (
     <div className="hr-pick" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false) }}>
-      <input className="so-input" placeholder={placeholder} value={q} onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setOpen(true) }} />
+      <div className="hr-search"><Search size={16} />
+        <input className="so-input" aria-label={placeholder} placeholder={placeholder} value={q} onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setOpen(true) }} />
+      </div>
       {open && (
         <div className="hr-list">
           {rows.length === 0 && <div className="so-muted" style={{ padding: 10, fontSize: 13 }}>Nothing found.</div>}
-          {rows.map(r => <button type="button" key={r.id} onClick={() => { onPick(r); setQ(""); setOpen(false) }}>{r.code} - {r.name}</button>)}
+          {rows.map(r => <button type="button" key={r.id} onClick={() => { onPick(r); setQ(""); setOpen(false) }}><span className="hr-row"><span><b>{r.name}</b> <span className="so-muted">{r.code}</span></span>
+            <span className="so-num">{table === "customers" ? fmtMoney(r.balance || 0) : fmtMoney(r.sale_price || 0)}</span></span></button>)}
         </div>
       )}
     </div>
@@ -72,6 +78,9 @@ export default function HistoricalReturnPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const posting = useRef(false)
+  const [scrapName, setScrapName] = useState("Recycle Scrap")
+  const [scrapSaving, setScrapSaving] = useState(false)
+  const onScrapName = useCallback((n: string) => setScrapName(n), [])
   const nextKey = useRef(1)
   const [requestId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : null))
   const [tempKey] = useState(() => `hr-${Date.now()}`)
@@ -94,7 +103,11 @@ export default function HistoricalReturnPage() {
   const toOpening = Math.min(total, openingDue)
   const linesOk = lines.length > 0 && lines.every(l => Number(l.qty) > 0 && Number(l.rate) > 0 && Number(l.cost) > 0)
   const gpOk = !soOn || [gp.ref, gp.vehicle, gp.driver].every(v => v.trim() !== "")
-  const canPost = !!customer && !!date && reason.trim().length >= 3 && linesOk && gpOk && !!requestId && !busy
+  const canPost = !!customer && !!date && reason.trim().length >= 3 && linesOk && gpOk && !!requestId && !busy && !scrapSaving
+  const units = (d: "good" | "scrap") => lines.filter(l => l.disp === d).reduce((s, l) => s + Number(l.qty || 0), 0)
+  const costOf = (d: "good" | "scrap") => round2(lines.filter(l => l.disp === d).reduce((s, l) => s + round2(Number(l.qty || 0) * Number(l.cost || 0)), 0))
+  const goodValue = costOf("good"), scrapValue = costOf("scrap")
+  const salesName = accounts.find(a => String(a.id) === account)?.name || "Sales"
   const patch = (key: number, p: Partial<Line>) => setLines(ls => ls.map(l => (l.key === key ? { ...l, ...p } : l)))
 
   const upload = async (list: FileList | null) => {
@@ -141,85 +154,142 @@ export default function HistoricalReturnPage() {
   const field = (label: string, el: React.ReactNode) => <label style={{ display: "block", minWidth: 0 }}><span className="so-label">{label}</span>{el}</label>
 
   return (
-    <div className="so-page"><style>{SO_CSS}{CSS}</style>
+    <div className="so-page"><style>{SO_CSS}{SR_CSS}{CSS}</style>
       <div className="so-shell">
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 14 }}>
-          <BackButton />
-          <h1 style={{ margin: 0, fontSize: 18, color: "var(--text)" }}>Historical sales return</h1>
-          <span className="so-muted" style={{ fontSize: 13 }}>Not linked to any invoice</span>
-          <CurrencyTag />
+        <div className="so-head">
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+            <BackButton fallbackHref="/dashboard/sales-returns" className="so-btn" style={{ padding: 0, width: 38, height: 38, minHeight: 38, flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <h1 className="so-title">New Sales Return</h1>
+              <p className="so-sub">Historical sale, not linked to any invoice</p>
+            </div>
+          </div>
         </div>
-        {error && <div role="alert" className="so-card" style={{ borderColor: "var(--danger)", color: "var(--danger)" }}>{error}</div>}
-        <div className="hr-grid">
+        {error && <div role="alert" className="so-alert so-alert-err">{error}</div>}
+
+        <div className="so-cols">
           <div style={{ minWidth: 0 }}>
             <div className="so-card">
-              <h3>Customer and return</h3>
-              <div className="hr-fields">
-                <div>
-                  <span className="so-label">Customer</span>
-                  {customer
-                    ? <div className="so-input" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <span>{customer.code} - {customer.name}</span>
-                        <button type="button" className="hr-x" aria-label="Change customer" onClick={() => setCustomer(null)}><X size={14} /></button>
-                      </div>
-                    : <Picker table="customers" extra="balance,currency_code" companyId={companyId || ""} placeholder="Search name or code" onPick={setCustomer} />}
+              <h3>Return details</h3>
+              {customer ? (
+                <div className="hr-party">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="sr-name">{customer.name}</div>
+                    <div className="sr-chips">
+                      <span className="sr-chip">{customer.code}</span>
+                      <span className="sr-chip">Balance {fmtMoney(customer.balance || 0)}</span>
+                      <span className="sr-chip left">Opening due {fmtMoney(openingDue)}</span>
+                    </div>
+                  </div>
+                  <button type="button" className="so-btn" onClick={() => setCustomer(null)}>Change customer</button>
                 </div>
+              ) : (
+                <div style={{ marginBottom: 14 }}>
+                  <span className="so-label">Customer</span>
+                  <Picker table="customers" extra="balance,currency_code" companyId={companyId || ""} placeholder="Search customer by name or code" onPick={setCustomer} />
+                </div>
+              )}
+              <div className="so-grid2">
                 {field("Return date", <input type="date" className="so-input" value={date} onChange={e => setDate(e.target.value)} />)}
+                {field("Reason", <input className="so-input" value={reason} onChange={e => setReason(e.target.value)} placeholder="For example: damaged in transit" />)}
                 {field("Sales account", <select className="so-select" value={account} onChange={e => setAccount(e.target.value)}>
                   <option value="">Default sales (4000)</option>
                   {accounts.map(a => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
                 </select>)}
-                {field("Reason", <input className="so-input" value={reason} onChange={e => setReason(e.target.value)} placeholder="Why are the goods returned?" />)}
               </div>
-            </div>
-
-            <div className="so-card">
-              <h3>Returned goods</h3>
-              <Picker table="products" extra="cost_price,sale_price" companyId={companyId || ""} placeholder="Add a product: search name or code"
-                onPick={p => setLines(ls => [...ls, { key: nextKey.current++, product: p, qty: "1", rate: String(p.sale_price || ""), cost: String(p.cost_price || ""), disp: "good" }])} />
-              {lines.map(l => (
-                <div className="hr-line" key={l.key}>
-                  <div className="wide"><span>{l.product.code} - {l.product.name}</span>
-                    <button type="button" className="hr-x" aria-label={`Remove ${l.product.name}`} onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><X size={15} /></button></div>
-                  {field("Quantity", <input type="number" min="0" className="so-input so-num" value={l.qty} onChange={e => patch(l.key, { qty: e.target.value })} />)}
-                  {field("Return rate", <input type="number" min="0" className="so-input so-num" value={l.rate} onChange={e => patch(l.key, { rate: e.target.value })} />)}
-                  {field("Unit cost", <input type="number" min="0" className="so-input so-num" value={l.cost} onChange={e => patch(l.key, { cost: e.target.value })} />)}
-                  {field("Condition", <select className="so-select" value={l.disp} onChange={e => patch(l.key, { disp: e.target.value as Line["disp"] })}>
-                    <option value="good">Good - back to stock</option>
-                    <option value="scrap">Scrap - write off</option>
-                  </select>)}
-                  <div className="so-num" style={{ fontWeight: 700, paddingBottom: 9 }}>{fmtMoney(round2(Number(l.qty || 0) * Number(l.rate || 0)))}</div>
-                </div>
-              ))}
             </div>
 
             {soOn && (
               <div className="so-card">
                 <h3>Goods received at factory</h3>
-                <div className="hr-fields">
-                  {([["ref", "Inward gate pass (required)"], ["vehicle", "Vehicle (required)"], ["driver", "Driver (required)"], ["receivedBy", "Received by"]] as const).map(([k, label]) =>
+                <p className="so-muted" style={{ fontSize: 12, margin: "0 0 12px" }}>Enter the inward gate pass details from the store register. A return cannot be posted without them.</p>
+                <div className="so-grid2">
+                  {([["ref", "Inward gate pass reference *"], ["vehicle", "Vehicle number *"], ["driver", "Driver name *"], ["receivedBy", "Received by (optional)"]] as const).map(([k, label]) =>
                     <div key={k}>{field(label, <input className="so-input" value={gp[k]} onChange={e => setGp({ ...gp, [k]: e.target.value })} />)}</div>)}
                 </div>
               </div>
             )}
 
             <div className="so-card">
-              <h3>Supporting documents</h3>
-              <label className="so-btn" style={{ cursor: "pointer" }}><Upload size={14} /> Attach files
-                <input type="file" multiple hidden onChange={e => upload(e.target.files)} /></label>
-              {files.map(f => <div key={f.id} style={{ fontSize: 13, marginTop: 6, color: "var(--text)" }}>{f.file_name}</div>)}
+              <h3>Items to return</h3>
+              <div style={{ marginBottom: 12 }}>
+                <Picker table="products" extra="cost_price,sale_price" companyId={companyId || ""} placeholder="Add a product by name or code"
+                  onPick={p => setLines(ls => [...ls, { key: nextKey.current++, product: p, qty: "1", rate: String(p.sale_price || ""), cost: String(p.cost_price || ""), disp: "good" }])} />
+              </div>
+              {lines.some(l => l.disp === "scrap") && <ScrapAccountField companyId={companyId || ""} onName={onScrapName} onSaving={setScrapSaving} />}
+              {lines.length === 0 && <div className="so-muted" style={{ fontSize: 13, textAlign: "center", padding: 18 }}>Search above to add the returned products.</div>}
+              {lines.map(l => {
+                const scrap = l.disp === "scrap"
+                const Icon = scrap ? Recycle : PackageCheck
+                return (
+                  <div className="sr-item active" key={l.key}>
+                    <div className="sr-item-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="sr-name">{l.product.name}</div>
+                        <div className="sr-chips"><span className="sr-chip">{l.product.code}</span></div>
+                      </div>
+                      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                        <div className="sr-value"><span>Return value</span><b>{fmtMoney(round2(Number(l.qty || 0) * Number(l.rate || 0)))}</b></div>
+                        <button type="button" className="so-btn" style={{ padding: 4, minHeight: 28 }} aria-label={`Remove ${l.product.name}`} onClick={() => setLines(ls => ls.filter(x => x.key !== l.key))}><X size={14} /></button>
+                      </div>
+                    </div>
+                    <div className="sr-item-body">
+                      <div style={{ display: "grid", gap: 10 }}>
+                        {field("Return qty", <input inputMode="decimal" className="so-input so-num" value={l.qty} onChange={e => patch(l.key, { qty: e.target.value })} />)}
+                        {field("Return rate", <input inputMode="decimal" className="so-input so-num" value={l.rate} onChange={e => patch(l.key, { rate: e.target.value })} />)}
+                      </div>
+                      <div className="sr-condcol">
+                        <span className="so-label">What happens to the goods</span>
+                        <div className="sr-opts" role="radiogroup" aria-label="What happens to the goods">
+                          {(["good", "scrap"] as const).map(d => (
+                            <button key={d} type="button" role="radio" aria-checked={l.disp === d} className={`sr-opt ${d}${l.disp === d ? " sel" : ""}`} onClick={() => patch(l.key, { disp: d })}>
+                              <span className="sr-radio">{l.disp === d && <Check size={12} strokeWidth={3} />}</span>
+                              <span><span className="sr-opt-title">{d === "good" ? <><PackageCheck size={15} /> Good - back to stock</> : <><Recycle size={15} /> Scrap - write off</>}</span>
+                                <span className="sr-opt-hint" style={{ display: "block" }}>{d === "good" ? "Resaleable. Stock goes up." : "Damaged. Stock does not go up."}</span></span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>{field("Unit cost", <input inputMode="decimal" className="so-input so-num" value={l.cost} placeholder="Enter cost" onChange={e => patch(l.key, { cost: e.target.value })} />)}</div>
+                      <div className={`sr-impact ${l.disp}`} role="status"><Icon size={15} /><span>
+                        {scrap ? `Not added to stock. ${Number(l.qty || 0)} unit(s) are written off to ${scrapName}.` : `Added back to stock: +${Number(l.qty || 0)} unit(s).`}
+                      </span></div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
 
-          <div className="so-card">
-            <h3>Customer account</h3>
-            <div className="so-row"><span>Opening balance still due</span><span>{fmtMoney(openingDue)}</span></div>
-            <div className="so-row"><span>Adjusted against opening</span><span>{fmtMoney(toOpening)}</span></div>
-            <div className="so-row"><span>Kept as customer advance</span><span>{fmtMoney(round2(total - toOpening))}</span></div>
-            <div className="so-row total"><span>Return value</span><span>{fmtMoney(total)}</span></div>
-            <p className="so-muted" style={{ fontSize: 12, display: "flex", gap: 6 }}><Info size={14} style={{ flexShrink: 0 }} />
-              Sales and cost of goods sold are reduced on the return date. Scrap goes to the scrap account and does not add stock.</p>
-            <button type="button" className="so-btn so-btn-primary so-btn-block" disabled={!canPost} onClick={post}>{busy ? "Posting..." : "Post return"}</button>
+          <div className="so-side">
+            <div className="so-card">
+              <h3>Summary <span className="so-muted" style={{ fontWeight: 600 }}><CurrencyTag /></span></h3>
+              <div className="so-row total"><span>Return value</span><span className="so-num">{fmtMoney(total)}</span></div>
+              <div className="sr-sec">Customer account</div>
+              <div className="so-row"><span className="so-muted">Adjusted against opening</span><span className="so-num">{fmtMoney(toOpening)}</span></div>
+              <div className="so-row"><span className="so-muted">To customer advance</span><span className="so-num">{fmtMoney(round2(total - toOpening))}</span></div>
+              <div className="sr-sec">Stock impact</div>
+              {lines.length === 0 && <div className="so-muted" style={{ fontSize: 12 }}>No stock movement yet.</div>}
+              {units("good") > 0 && <div className="so-row"><span style={{ color: "var(--text)" }}>Back to stock</span><span className="so-num">+{units("good")} unit(s)</span></div>}
+              {units("scrap") > 0 && <div className="so-row"><span style={{ color: "var(--text)" }}>Scrapped (stock unchanged)</span><span className="so-num">{units("scrap")} unit(s)</span></div>}
+              {total > 0 && <>
+                <div className="sr-sec">Accounts</div>
+                <div className="so-row"><span className="so-muted">{salesName}</span><span className="so-num">Dr {fmtMoney(total)}</span></div>
+                <div className="so-row"><span className="so-muted">Accounts Receivable</span><span className="so-num">Cr {fmtMoney(total)}</span></div>
+                {goodValue > 0 && <div className="so-row"><span className="so-muted">Inventory</span><span className="so-num">Dr {fmtMoney(goodValue)}</span></div>}
+                {scrapValue > 0 && <div className="so-row"><span className="so-muted">{scrapName}</span><span className="so-num">Dr {fmtMoney(scrapValue)}</span></div>}
+                <div className="so-row"><span className="so-muted">Cost of Goods Sold</span><span className="so-num">Cr {fmtMoney(round2(goodValue + scrapValue))}</span></div>
+              </>}
+              <p className="so-muted" style={{ fontSize: 11, margin: "10px 0 12px", display: "flex", gap: 6 }}><Info size={13} style={{ flexShrink: 0 }} />Sales and cost are reduced on the return date.</p>
+              <button type="button" className="so-btn so-btn-primary so-btn-block" disabled={!canPost} onClick={post}>{busy ? "Posting..." : "Post return"}</button>
+              <button type="button" className="so-btn so-btn-block" disabled={busy} onClick={() => router.push("/dashboard/sales-returns")}>Cancel</button>
+            </div>
+            <div className="so-card">
+              <h3>Attachments</h3>
+              <label className="hr-drop"><Upload size={18} style={{ display: "block", margin: "0 auto 4px" }} />Attach photos of the goods, a delivery note or other documents
+                <input type="file" multiple hidden onChange={e => upload(e.target.files)} /></label>
+              {files.map(f => <div key={f.id} style={{ fontSize: 13, padding: "8px 0", color: "var(--text)" }}>{f.file_name}</div>)}
+            </div>
           </div>
         </div>
       </div>
