@@ -98,6 +98,11 @@ export default function EntityPicker({
 
   const [loadError, setLoadError] = useState<string | null>(null)
 
+  // LOOP-FIX: the screen passes a new function on every redraw. It is kept here, outside the loader's triggers,
+  // otherwise loading -> screen redraws -> loading again, without end, while the list is open.
+  const onRecordsRefreshedRef = useRef(onRecordsRefreshed)
+  useEffect(() => { onRecordsRefreshedRef.current = onRecordsRefreshed })
+
   // Reset cache when allowedIds changes so that the picker refetches
   useEffect(() => {
     setAllRecords(null)
@@ -149,9 +154,9 @@ export default function EntityPicker({
       }
       setAllRecords(records)
       // ✅ notify parent so it can update its own state (e.g., for stock validation)
-      if (onRecordsRefreshed) onRecordsRefreshed(records)
+      if (onRecordsRefreshedRef.current) onRecordsRefreshedRef.current(records)
     })
-  }, [isOpen, companyId, tableName, entityType, config, allowedIds, clearCacheOnOpen, onRecordsRefreshed])
+  }, [isOpen, companyId, tableName, entityType, config, allowedIds, clearCacheOnOpen])
 
   // ── Filter locally ──
   useEffect(() => {

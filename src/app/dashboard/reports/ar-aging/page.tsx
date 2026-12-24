@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { netOffsets } from "@/lib/agingNet"
+import { useAgingTagFilter, AgingTagFilters } from "@/components/AgingTagFilters"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
 import { createBrowserClient } from "@supabase/ssr"
@@ -130,7 +131,7 @@ export default function ARAgingPage() {
   const { companyId, companyName, companyTagline, logoUrl } = useCompany()
   const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
 
-  const [groups, setGroups] = useState<CustomerGroup[]>([])
+  const [allGroups, setGroups] = useState<CustomerGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [offsetNet, setOffsetNet] = useState(false)
@@ -291,6 +292,10 @@ export default function ARAgingPage() {
       })
   }, [companyId, asOfDate, ageBasis, selectedCustomerIds, reloadKey])
 
+  // Location / Activity filter (from the default saved on each record). Screen, totals, PDF and Excel all use this list.
+  const tags = useAgingTagFilter("customers")
+  const groups = useMemo(() => allGroups.filter((g) => tags.matches(g.customerId)), [allGroups, tags.matches])
+
   // Totals
   const totals = useMemo(() => {
     return groups.reduce(
@@ -318,7 +323,7 @@ export default function ARAgingPage() {
   }
   function expandAll() { setExpanded(new Set(groups.map((g) => g.customerId))) }
   function collapseAll() { setExpanded(new Set()) }
-  const allExpanded = groups.length > 0 && expanded.size === groups.length
+  const allExpanded = groups.length > 0 && groups.every((g) => expanded.has(g.customerId))
 
   // Customer filter
   function toggleCustomerSelection(id: number) {
@@ -335,7 +340,7 @@ export default function ARAgingPage() {
     if (groups.length === 0) return alert("No data to export")
     const sel = selectedCustomerIds
     const filterLabel = (sel.length === 0 ? "All Customers" : sel.length === 1 ? (customers.find((x: any) => x.id === sel[0])?.name || "Selected") : `${sel.length} Customers`)
-      + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date")
+      + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date") + tags.label
     exportAgingExcel({
       kind: "AR", asOfDate, filterLabel,
       groups: groups.map((g) => ({
@@ -368,7 +373,7 @@ export default function ARAgingPage() {
       logoUrl: logoUrl || null,
       ...contact,
       asOfDate,
-      filterLabel: filterLabel + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date"),
+      filterLabel: filterLabel + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date") + tags.label,
       groups: groups.map((g) => ({
         name: g.customerName,
         current: g.current, days1to30: g.days1to30, days31to60: g.days31to60,
@@ -477,6 +482,7 @@ export default function ARAgingPage() {
           <option value="invoice">Invoice date</option>
           <option value="due">Due date</option>
         </select>
+        <AgingTagFilters tags={tags} className="ar-input" />
 
         <div style={{ position: "relative" }} ref={customerDropdownRef}>
           <button
@@ -578,7 +584,7 @@ export default function ARAgingPage() {
           <div style={{ textAlign: "right" }}>Total due</div>
         </div>
 
-        {loading && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>}
+        {(loading || tags.pending) && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>}
         {!loading && offsetNet && groups.length > 0 && (
           <div style={{ margin: "0 0 10px", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card-alt)", color: "var(--text-muted)", fontSize: 12 }}>
             Customer/Vendor offsets are applied to the oldest documents first, so only what is still open is shown.
@@ -590,7 +596,8 @@ export default function ARAgingPage() {
             <button className="ar-btn" onClick={() => setReloadKey(k => k + 1)}>Retry</button>
           </div>
         )}
-        {!loading && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding invoices found.</div>}
+        {!loading && tags.error && <div role="alert" style={{ padding: 16, color: "var(--danger)", fontSize: 13 }}>The Location / Activity filter could not be applied: {tags.error}</div>}
+        {!loading && !tags.pending && !tags.error && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding invoices found.</div>}
 
         {!loading && groups.map(g => {
           const isOpen = expanded.has(g.customerId)
