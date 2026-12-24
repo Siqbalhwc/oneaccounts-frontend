@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -29,7 +30,7 @@ async function loadImage(url: string): Promise<string | null> {
 }
 
 // "PKR" only on Gross Profit / Net Profit rows; other cells are plain numbers (headers say (PKR))
-const pkr = (n: number) => "PKR " + fmtMoney(n)
+const pkr = (n: number) => getActiveCurrency() + " " + fmtMoney(n)
 const num = (n: number) => fmtMoney(n)
 
 export interface PnLAccount {
@@ -159,7 +160,7 @@ export async function generateProfitLossPDF(data: ProfitLossPDFData): Promise<js
 
     // Header
     rows.push([{ content: "Account", styles: { fontStyle: "bold", fillColor: NAVY, textColor: WHITE } },
-               { content: "Amount (PKR)", styles: { fontStyle: "bold", fillColor: NAVY, textColor: WHITE, halign: "right" } }])
+               { content: `Amount (${getActiveCurrency()})`, styles: { fontStyle: "bold", fillColor: NAVY, textColor: WHITE, halign: "right" } }])
 
     addSection(rows, "Income / Revenue", data.revenueAccounts || [], data.totalRevenue || 0, [16,185,129])
 
@@ -202,7 +203,7 @@ export async function generateProfitLossPDF(data: ProfitLossPDFData): Promise<js
     const projects = data.projects || []
     const rows = data.compareRows || []
 
-    const headers = ["Account (PKR)", ...projects.map(p => p.name), "Unallocated", "Total"]
+    const headers = [`Account (${getActiveCurrency()})`, ...projects.map(p => p.name), "Unallocated", "Total"]
     const tableRows: any[] = []
     tableRows.push(headers.map(h => ({ content: h, styles: { fontStyle: "bold", fillColor: NAVY, textColor: WHITE, halign: h === "Account" ? "left" : "right" } })))
 

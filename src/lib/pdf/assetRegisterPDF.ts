@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly } from "./reportCommon"
@@ -9,7 +10,7 @@ const BORDER = [229,231,235] as [number,number,number]
 const WHITE  = [255,255,255] as [number,number,number]
 const ROW_ALT = [248,249,252] as [number,number,number]
 
-const pkr = (n:number) => "PKR " + n.toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2})
+const pkr = (n:number) => getActiveCurrency() + " " + n.toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2})
 
 async function loadImage(url:string):Promise<string|null>{
   try {

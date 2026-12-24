@@ -1,4 +1,5 @@
 ﻿import jsPDF from "jspdf"
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import { addFooterAndPageNumbers } from "./reportCommon"
@@ -156,7 +157,7 @@ export async function generateBudgetVsActualPDF(data: BudgetVsActualPDFData): Pr
   autoTable(doc, {
     startY: Y,
     margin: { top: 14, left: ML, right: MR, bottom: 18 },
-    head: [["Activity / Location", "Account", "Budget (PKR)", "Actual (PKR)", "Variance (PKR)"]],
+    head: [["Activity / Location", "Account", `Budget (${getActiveCurrency()})`, `Actual (${getActiveCurrency()})`, `Variance (${getActiveCurrency()})`]],
     body: tableRows.map(r => [r.description, r.account, r.budget, r.actual, r.variance]),
     columnStyles: {
       0: { cellWidth: 70 },

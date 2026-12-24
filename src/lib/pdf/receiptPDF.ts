@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { fmtMoney } from "../money"
@@ -29,7 +30,7 @@ async function loadImage(url: string): Promise<string | null> {
 }
 
 // "PKR" is used once, on the headline amount. Table cells use plain numbers (columns say "(PKR)").
-const pkr = (n: number) => "PKR " + fmtMoney(n)
+const pkr = (n: number) => getActiveCurrency() + " " + fmtMoney(n)
 const num = (n: number) => fmtMoney(n)
 
 function filledRect(
@@ -244,9 +245,9 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
     xPos += ACC_W
     doc.text("Description", xPos + DESC_W/2, hTextY, { align: "center" })
     xPos += DESC_W
-    doc.text("Debit (PKR)", xPos + DEB_W/2, hTextY, { align: "center" })
+    doc.text(`Debit (${getActiveCurrency()})`, xPos + DEB_W/2, hTextY, { align: "center" })
     xPos += DEB_W
-    doc.text("Credit (PKR)", xPos + CRED_W/2, hTextY, { align: "center" })
+    doc.text(`Credit (${getActiveCurrency()})`, xPos + CRED_W/2, hTextY, { align: "center" })
 
     // White vertical separators
     doc.setDrawColor(...WHITE)
@@ -357,10 +358,10 @@ export async function generateReceiptPDF(data: ReceiptPDFData): Promise<jsPDF> {
   if (fc) {
     const gl = Number(data.fxGainLoss || 0)
     const lines: [string, string][] = [
-      ["Exchange rate", "1 " + data.currency + " = PKR " + Number(data.exchangeRate || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })],
-      ["Received in PKR", "PKR " + fmtMoney(data.amount)],
+      ["Exchange rate", "1 " + data.currency + " = " + getActiveCurrency() + " " + Number(data.exchangeRate || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 6 })],
+      [`Received in ${getActiveCurrency()}`, getActiveCurrency() + " " + fmtMoney(data.amount)],
     ]
-    if (Math.abs(gl) >= 0.005) lines.push([gl > 0 ? "Exchange gain" : "Exchange loss", "PKR " + fmtMoney(Math.abs(gl))])
+    if (Math.abs(gl) >= 0.005) lines.push([gl > 0 ? "Exchange gain" : "Exchange loss", getActiveCurrency() + " " + fmtMoney(Math.abs(gl))])
     const fh = lines.length * 6 + 4
     if (Y + fh > PH - 20) { doc.addPage(); Y = 20 }
     const fx0 = PW - MR - 80

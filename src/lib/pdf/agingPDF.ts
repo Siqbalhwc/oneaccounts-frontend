@@ -1,4 +1,5 @@
 // AR Aging and AP Aging PDF - one generator so both always look identical.
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
@@ -66,7 +67,7 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
     "31-60",
     "61-90",
     "90+",
-    "Total (PKR)",
+    `Total (${getActiveCurrency()})`,
   ]
 
   const body: any[] = []

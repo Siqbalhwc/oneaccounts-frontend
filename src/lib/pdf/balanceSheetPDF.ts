@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -29,7 +30,7 @@ async function loadImage(url: string): Promise<string | null> {
 }
 
 // "PKR" only on the two grand totals; rows are plain numbers (column headers say (PKR))
-const pkr = (n: number) => "PKR " + fmtMoney(n)
+const pkr = (n: number) => getActiveCurrency() + " " + fmtMoney(n)
 const num = (n: number) => fmtMoney(n)
 
 export interface SectionRow {
@@ -137,9 +138,9 @@ export async function generateBalanceSheetPDF(data: BalanceSheetPDFData): Promis
   doc.setFontSize(8.5)
   doc.setTextColor(...WHITE)
   doc.text("ASSETS",                   LEFT_X  + 3, Y + COL_HDR_H / 2 + 1.8)
-  doc.text("Amount (PKR)",             LEFT_X  + colW - 3, Y + COL_HDR_H / 2 + 1.8, { align: "right" })
+  doc.text(`Amount (${getActiveCurrency()})`,             LEFT_X  + colW - 3, Y + COL_HDR_H / 2 + 1.8, { align: "right" })
   doc.text("LIABILITIES & EQUITY",     RIGHT_X + 3, Y + COL_HDR_H / 2 + 1.8)
-  doc.text("Amount (PKR)",             RIGHT_X + colW - 3, Y + COL_HDR_H / 2 + 1.8, { align: "right" })
+  doc.text(`Amount (${getActiveCurrency()})`,             RIGHT_X + colW - 3, Y + COL_HDR_H / 2 + 1.8, { align: "right" })
 
   Y += COL_HDR_H + 1
 

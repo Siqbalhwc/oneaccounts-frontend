@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
@@ -127,7 +128,7 @@ export async function generateJournalVoucherPDF(data: JournalVoucherPDFData): Pr
   autoTable(doc, {
     startY: divY + 6,
     margin: { left: ML, right: MR, bottom: 24 },
-    head: [["Sr.", "Account", "Narration", "Debit (PKR)", "Credit (PKR)"]],
+    head: [["Sr.", "Account", "Narration", `Debit (${getActiveCurrency()})`, `Credit (${getActiveCurrency()})`]],
     body: data.lines.map((l, i) => [
       String(i + 1),
       `${l.account_code} – ${l.account_name}`,

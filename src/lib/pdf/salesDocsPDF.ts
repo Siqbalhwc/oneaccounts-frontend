@@ -4,6 +4,7 @@
  * Both documents share one layout builder so they always look consistent.
  */
 
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
@@ -85,7 +86,7 @@ export interface CreditNotePDFData extends SalesDocCompany {
 
 const money = (n: number) =>
   (Number(n) || 0).toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const pkr = (n: number) => "PKR " + money(n)
+const pkr = (n: number) => getActiveCurrency() + " " + money(n)
 const qtyText = (n: number) => String(Math.round((Number(n) || 0) * 1000) / 1000)
 
 async function loadImage(url: string): Promise<string | null> {
@@ -348,7 +349,7 @@ export async function generateCreditNotePDF(d: CreditNotePDFData): Promise<jsPDF
     partyLabel: "CUSTOMER", party: d.customer,
     extraParty: [["Against invoice", linked ? (d.originalInvoiceNo as string) : "Not linked to any invoice"]],
     badge: { text: "Credit issued", color: GREEN },
-    items: d.items, amountColumnLabel: "Credit (PKR)",
+    items: d.items, amountColumnLabel: `Credit (${getActiveCurrency()})`,
     summary, grandLabel: "Total Credit", grandValue: d.total,
     boxes, notesTitle: "REASON / NOTES",
     notes: (d.reason || "").trim() || "Goods returned by the customer.",

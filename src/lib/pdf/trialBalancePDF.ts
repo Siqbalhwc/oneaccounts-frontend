@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -141,8 +142,8 @@ export async function generateTrialBalancePDF(data: TrialBalancePDFData): Promis
   doc.text("Account Name", nameX + 3, headerTextY, { align: "left" })
   doc.text("Type", typeX, headerTextY, { align: "center" })
   doc.text("Category", catX, headerTextY, { align: "center" })
-  doc.text("Debit (PKR)", debitX, headerTextY, { align: "center" })
-  doc.text("Credit (PKR)", creditX, headerTextY, { align: "center" })
+  doc.text(`Debit (${getActiveCurrency()})`, debitX, headerTextY, { align: "center" })
+  doc.text(`Credit (${getActiveCurrency()})`, creditX, headerTextY, { align: "center" })
 
   const tableStartY = Y + HEADER_ROW_H
 

@@ -1,6 +1,7 @@
 // EXCEL-EXPORT: one shared way to turn any list or report into an .xlsx file.
 // Runs in the browser. Numbers stay real numbers (so the user can add / filter / pivot in Excel),
 // dates become real Excel dates, money gets 2 decimals with thousands separators.
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import * as XLSX from "xlsx"
 
 export type XKind = "text" | "money" | "qty" | "date" | "number"
@@ -149,9 +150,9 @@ export function exportLedgerExcel(o: {
     { key: "entry_no", label: "Entry #" },
     { key: "description", label: "Description" },
     ...(o.withParty ? [{ key: "party_name", label: "Party" } as XCol] : []),
-    { key: "debit", label: "Debit (PKR)", kind: "money", total: true },
-    { key: "credit", label: "Credit (PKR)", kind: "money", total: true },
-    { key: "running_balance", label: "Balance (PKR)", kind: "money" },
+    { key: "debit", label: `Debit (${getActiveCurrency()})`, kind: "money", total: true },
+    { key: "credit", label: `Credit (${getActiveCurrency()})`, kind: "money", total: true },
+    { key: "running_balance", label: `Balance (${getActiveCurrency()})`, kind: "money" },
     ...(fc ? [
       { key: "debitFc", label: `Debit (${o.fcCurrency})`, kind: "money", total: true },
       { key: "creditFc", label: `Credit (${o.fcCurrency})`, kind: "money", total: true },
@@ -201,7 +202,7 @@ export function exportAgingExcel(o: {
     { key: "days31to60", label: "31-60 days", kind: "money", total: true },
     { key: "days61to90", label: "61-90 days", kind: "money", total: true },
     { key: "over90", label: "Over 90 days", kind: "money", total: true },
-    { key: "total", label: "Total (PKR)", kind: "money", total: true },
+    { key: "total", label: `Total (${getActiveCurrency()})`, kind: "money", total: true },
   ]
   const anyFc = o.groups.some(g => !!g.fcLabel || g.rows.some(r => !!r.fcLabel))
   const fcCol: XCol[] = anyFc ? [{ key: "fcLabel", label: "Foreign balance" }] : []

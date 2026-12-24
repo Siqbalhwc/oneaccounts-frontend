@@ -1,4 +1,5 @@
 // Budget Summary (flat Budget Report) PDF - General Ledger style.
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
@@ -33,7 +34,7 @@ export async function generateBudgetSummaryPDF(data: BudgetSummaryPDFData): Prom
     `Fiscal Year: ${data.fiscalYear}`,
   ])
 
-  const headers = ["Project", "Donor", "Activity", "Location", "Code", "Account", "Budget (PKR)"]
+  const headers = ["Project", "Donor", "Activity", "Location", "Code", "Account", `Budget (${getActiveCurrency()})`]
   const body: any[] = data.rows.map(r => [
     r.project, r.donor, r.activity, r.location, r.account_code, r.account_name, fmtMoney(r.amount || 0),
   ])

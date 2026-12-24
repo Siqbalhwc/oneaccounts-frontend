@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -131,10 +132,10 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
   const allColumns: { header: string; dataKey: string }[] = [
     { header: "Activity / Location", dataKey: "description" },
     ...visibleCols.map(col => ({
-      header:  `${col.code}\n${col.name}\nPKR`,
+      header:  `${col.code}\n${col.name}\n${getActiveCurrency()}`,
       dataKey: col.code,
     })),
-    { header: "Total\nPKR", dataKey: "total" },
+    { header: `Total\n${getActiveCurrency()}`, dataKey: "total" },
   ]
 
   // ── Format helper ─────────────────────────────────────────────

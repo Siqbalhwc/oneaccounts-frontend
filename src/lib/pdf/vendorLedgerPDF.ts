@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -41,13 +42,13 @@ export async function generateVendorLedgerPDF(data:VendorLedgerPDFData):Promise<
   let Y=HEADER_BOTTOM+6
   // Multi-Currency: a foreign party prints its own currency first and the PKR book value underneath
   const fcm=!!data.currency&&data.currency!=="PKR"
-  const cc=fcm?(data.currency as string):"PKR"
+  const cc=fcm?(data.currency as string):getActiveCurrency()
   const headers=["Date","Entry #","Description",`Debit (${cc})`,`Credit (${cc})`,`Balance (${cc})`]
-  const dc=(l:LedgerLine)=>fcm?((l.debitFc&&l.debitFc>0?pkr(l.debitFc):"–")+(l.debit>0?"\nPKR "+pkr(l.debit):"")):(l.debit>0?pkr(l.debit):"–")
-  const crd=(l:LedgerLine)=>fcm?((l.creditFc&&l.creditFc>0?pkr(l.creditFc):"–")+(l.credit>0?"\nPKR "+pkr(l.credit):"")):(l.credit>0?pkr(l.credit):"–")
-  const bl=(l:LedgerLine)=>fcm?(pkr(l.runningFc||0)+((l.runningFc||0)>=0?" Dr":" Cr")+"\nPKR "+pkr(l.running_balance)):(pkr(l.running_balance)+(l.running_balance>=0?" Dr":" Cr"))
+  const dc=(l:LedgerLine)=>fcm?((l.debitFc&&l.debitFc>0?pkr(l.debitFc):"–")+(l.debit>0?"\n"+getActiveCurrency()+" "+pkr(l.debit):"")):(l.debit>0?pkr(l.debit):"–")
+  const crd=(l:LedgerLine)=>fcm?((l.creditFc&&l.creditFc>0?pkr(l.creditFc):"–")+(l.credit>0?"\n"+getActiveCurrency()+" "+pkr(l.credit):"")):(l.credit>0?pkr(l.credit):"–")
+  const bl=(l:LedgerLine)=>fcm?(pkr(l.runningFc||0)+((l.runningFc||0)>=0?" Dr":" Cr")+"\n"+getActiveCurrency()+" "+pkr(l.running_balance)):(pkr(l.running_balance)+(l.running_balance>=0?" Dr":" Cr"))
   const rows:any[]=data.ledgerLines.map(l=>[l.isOpening?"":l.date,l.entry_no,l.description,dc(l),crd(l),bl(l)])
-  rows.push(["","","Total",fcm?pkr(data.totalDebitFc||0)+"\nPKR "+pkr(data.totalDebit):pkr(data.totalDebit),fcm?pkr(data.totalCreditFc||0)+"\nPKR "+pkr(data.totalCredit):pkr(data.totalCredit),fcm?pkr(data.closingBalanceFc||0)+"\nPKR "+pkr(data.closingBalance):pkr(data.closingBalance)])
+  rows.push(["","","Total",fcm?pkr(data.totalDebitFc||0)+"\n"+getActiveCurrency()+" "+pkr(data.totalDebit):pkr(data.totalDebit),fcm?pkr(data.totalCreditFc||0)+"\n"+getActiveCurrency()+" "+pkr(data.totalCredit):pkr(data.totalCredit),fcm?pkr(data.closingBalanceFc||0)+"\n"+getActiveCurrency()+" "+pkr(data.closingBalance):pkr(data.closingBalance)])
   autoTable(doc,{
     startY:Y,margin:{left:ML,right:MR,bottom:18},head:[headers],body:rows,
     styles:{fontSize:7.5,cellPadding:{top:2,bottom:2,left:2,right:2},textColor:DARK,lineColor:BORDER,lineWidth:0.2},

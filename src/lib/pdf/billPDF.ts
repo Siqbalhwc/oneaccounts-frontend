@@ -3,6 +3,7 @@
  * Generates a purchase bill PDF using the same square‑edged format as invoices.
  */
 
+import { getActiveCurrency, docCurrency } from "@/lib/baseCurrency"
 import { fmtQty } from "../format-number"
 import { fmtMoney, fmtRate } from "../money"
 import jsPDF from "jspdf"
@@ -85,7 +86,7 @@ async function loadImage(url: string): Promise<string | null> {
 }
 
 // "PKR" is used once, on headline totals. Table cells and minor lines use plain numbers.
-const pkr = (n: number) => "PKR " + fmtMoney(n)
+const pkr = (n: number) => getActiveCurrency() + " " + fmtMoney(n)
 const num = (n: number) => fmtMoney(n)
 
 function filledRect(doc: jsPDF, x: number, y: number, w: number, h: number, fillRgb: [number,number,number]) {
@@ -94,7 +95,7 @@ function filledRect(doc: jsPDF, x: number, y: number, w: number, h: number, fill
 }
 
 export async function generateBillPDF(data: BillPDFData): Promise<jsPDF> {
-  const cur = data.currency || "PKR"
+  const cur = docCurrency(data.currency)
   const pkr = (n: number) => cur + " " + fmtMoney(n)
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   enableUnicodeText(doc)

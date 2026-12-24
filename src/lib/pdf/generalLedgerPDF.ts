@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { addPageNumbersOnly, contactBottomY } from "./reportCommon"
@@ -111,7 +112,7 @@ export async function generateGeneralLedgerPDF(data: GeneralLedgerPDFData): Prom
   }
 
   // Build table rows
-  const headers = ["Date", "Entry #", "Description", "Party", "Debit (PKR)", "Credit (PKR)", "Balance (PKR)"]
+  const headers = ["Date", "Entry #", "Description", "Party", `Debit (${getActiveCurrency()})`, `Credit (${getActiveCurrency()})`, `Balance (${getActiveCurrency()})`]
   const rows: any[] = data.ledgerLines.map(line => [
     line.isOpening ? "" : line.date,
     line.entry_no,

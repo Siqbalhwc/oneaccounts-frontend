@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
 import { fmtMoney, fmtRate } from "../money"
@@ -207,7 +208,7 @@ function render(
     pair("Discount", "-" + fmtMoney(d.discount), FS_SMALL)
     y += 0.5
   }
-  pair("TOTAL (PKR)", fmtMoney(d.net), FS_TOTAL, true)
+  pair(`TOTAL (${getActiveCurrency()})`, fmtMoney(d.net), FS_TOTAL, true)
   y += 0.5
   pair("Received", fmtMoney(d.received), FS_SMALL)
   if (d.due > 0) pair("Balance Due", fmtMoney(d.due), FS_ITEM, true)

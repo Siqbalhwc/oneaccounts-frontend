@@ -18,3 +18,9 @@ export function getActiveCurrency(): string {
 export function currencyName(code: string): string {
   return BASE_CURRENCIES.find(c => c.code === code)?.name || code
 }
+
+// The label for a document's amounts. A document marked "PKR" is a base-currency document (that is how
+// every document is stored today; the multi-currency step will change this), so it prints the company's currency.
+export function docCurrency(code?: string | null): string {
+  return code && code !== "PKR" ? code : active
+}
