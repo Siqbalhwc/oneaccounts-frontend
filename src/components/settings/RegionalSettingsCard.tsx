@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Globe2 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
-import { COUNTRIES, BASE_CURRENCIES, allTimeZones, countryByCode, timeZoneOffsetLabel } from "@/lib/countries"
+import { COUNTRIES, BASE_CURRENCIES, OTHER_BASE_CURRENCIES_OPEN, allTimeZones, countryByCode, timeZoneOffsetLabel } from "@/lib/countries"
 import { invalidateCompanyProfile } from "@/hooks/useCompanyProfile"
 
 // Settings > Company > Regional settings. Country, time zone and base currency of THIS company.
 // Only an administrator can change them (the database enforces it too). Any launch country can be chosen;
-// choosing one sets its time zone. The base currency stays PKR for now (other currencies come with the
-// currency-display release) and locks after the first transaction.
+// choosing one sets its time zone. The base currency stays PKR until OTHER_BASE_CURRENCIES_OPEN
+// (lib/countries.ts) is switched on; after that it follows the country and locks at the first transaction.
 export default function RegionalSettingsCard({ companyId }: { companyId: string }) {
   const { role, loading: roleLoading } = useRole()
   const isAdmin = role === "admin"
@@ -68,7 +68,7 @@ const dirty = countryCode !== saved.countryCode || timeZone !== saved.timeZone |
       <div style={field}>
         <label className="inv-label" htmlFor="rs-country">Country</label>
         <select id="rs-country" className="inv-input" value={countryCode} disabled={!isAdmin}
-          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c) { setTimeZone(c.timeZone); if (!currencyLocked) setCurrency(c.currency) } }}>
+          onChange={e => { setCountryCode(e.target.value); const c = countryByCode(e.target.value); if (c) { setTimeZone(c.timeZone); if (!currencyLocked && OTHER_BASE_CURRENCIES_OPEN) setCurrency(c.currency) } }}>
           {COUNTRIES.map(c => (
             <option key={c.code} value={c.code}>{c.name}</option>
           ))}
@@ -88,16 +88,17 @@ const dirty = countryCode !== saved.countryCode || timeZone !== saved.timeZone |
 
       <div style={field}>
         <label className="inv-label" htmlFor="rs-cur">Base currency</label>
-        <select id="rs-cur" className="inv-input" value={currency} disabled={!isAdmin || currencyLocked} onChange={e => setCurrency(e.target.value)}>
-          {BASE_CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}
+        <select id="rs-cur" className="inv-input" value={currency} disabled={!isAdmin || currencyLocked || !OTHER_BASE_CURRENCIES_OPEN} onChange={e => setCurrency(e.target.value)}>
+          {BASE_CURRENCIES.filter(c => OTHER_BASE_CURRENCIES_OPEN || c.code === currency).map(c => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}
         </select>
         <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
-          {hasPostings === null
+          {!OTHER_BASE_CURRENCIES_OPEN
+            ? "Pakistani Rupee is the base currency for now. Other currencies are not available yet. Country and time zone can be changed."
+            : hasPostings === null
             ? "Checking whether this company already has transactions..."
             : hasPostings
               ? "Locked: this company already has transactions, so its base currency cannot change. Country and time zone can."
               : "Follows the country you choose, and can be changed until the first transaction is posted. After that it is locked."}
-          {" "}Screens now show this currency. PDFs, Excel files and shared links still print "PKR" until their update.
         </p>
       </div>
 

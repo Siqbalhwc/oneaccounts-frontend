@@ -19,7 +19,11 @@ export const COUNTRIES: CountryInfo[] = [
   { code: "BD", name: "Bangladesh",   timeZone: "Asia/Dhaka",   currency: "BDT", currencyName: "Bangladeshi Taka",   fiscalStartMonth: 7, enabled: false },
 ]
 
-// Base currencies a company can choose in this release (matches the database guard).
+// Set to true only when screens, documents and multi-currency all follow the base currency
+// AND sql/g1b_launch_currencies.sql has been run. Until then every company stays on PKR.
+export const OTHER_BASE_CURRENCIES_OPEN = false
+
+// Base currencies known to the app (used for names; choosing is controlled by the switch above).
 export const BASE_CURRENCIES: { code: string; name: string }[] = [
   { code: "PKR", name: "Pakistani Rupee" },
   { code: "AED", name: "UAE Dirham" },
