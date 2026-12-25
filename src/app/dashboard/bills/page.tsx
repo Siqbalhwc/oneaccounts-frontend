@@ -227,14 +227,6 @@ export default function BillsPage() {
     })
   }
 
-  const sendReminder = (bill: any) => {
-    const supp = supplierMap[bill.party_id]
-    if (!supp?.phone) { alert("No phone number for this supplier."); return }
-    const message = composeMessage(supp.name, `Reminder: Your bill ${bill.invoice_no} for ${docAmountText(bill)} is overdue. Please make payment at your earliest convenience.`, [], "Thank you.")
-    const link = getWhatsAppLink(supp.phone, message, dialCodes[bill.party_id])
-    if (link) window.open(link, "_blank")
-  }
-
   // Shared th/td styles (identical to invoice page)
   const thStyle: React.CSSProperties = {
     padding: "12px 16px",
@@ -280,19 +272,6 @@ export default function BillsPage() {
                               hidden: !(canEdit && bill.status !== "Returned"),
                               icon: <Undo2 size={14} />,
                               onClick: () => setReturnBill(bill),
-                            },
-                            {
-                              key: "reminder",
-                              label: "Send payment reminder",
-                              color: "#F97316",
-                              hidden: !(hasFeature("payment_reminders") && bill.status !== "Paid" && bill.status !== "Returned"),
-                              icon: (
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                                </svg>
-                              ),
-                              onClick: () => sendReminder(bill),
                             },
                           ]}
                         />
