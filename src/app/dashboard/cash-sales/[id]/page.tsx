@@ -230,7 +230,7 @@ export default function CashSaleDetailPage() {
   const buildWaLink = (docLink: string) => sale && sale.customer
     ? getWhatsAppLink(
         sale.customer.phone || "",
-        composeMessage(sale.customer.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
+        composeMessage(sale.customer.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(netTotal)} has been recorded.`,
           [`View online: ${docLink}`, `Date: ${sale.date}`]),
         sale.customer.country_code
       )

@@ -244,7 +244,7 @@ export default function CashSalesListPage() {
     if (!cust?.phone) { alert("No phone number."); return }
     // Secret link: opens without a login and can be stopped later
     sendWhatsAppWithLink({ secureOn: true, docType: "cash_sale", docId: sale.id, build: (link) => {
-    const message = composeMessage(cust.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
+    const message = composeMessage(cust.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(saleFigures(sale).net)} has been recorded.`,
       [`View online: ${link}`, `Date: ${sale.date}`])
     return getWhatsAppLink(cust.phone, message, dialCodes[sale.party_id])
     } })
