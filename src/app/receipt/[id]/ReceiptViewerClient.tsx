@@ -34,6 +34,9 @@ export default function ReceiptViewerClient({ id }: { id: string }) {
 
   const { receipt, company } = data
   const foreign = !!receipt.currency_code && receipt.currency_code !== "PKR"
+  // A document marked "PKR" (or not marked) is in the company's own currency
+  const base: string = company.currency || "PKR"
+  const docCcy = (code?: string | null) => code && code !== "PKR" ? code : base
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
   const logoSrc = company.logo
     ? company.logo.startsWith("http")
@@ -72,19 +75,19 @@ export default function ReceiptViewerClient({ id }: { id: string }) {
           <DetailRow label="Date" value={receipt.date} />
           {receipt.bank_name && <DetailRow label="Bank" value={receipt.bank_name} />}
           {receipt.reference && <DetailRow label="Reference" value={receipt.reference} />}
-          {foreign && <DetailRow label="Exchange rate" value={`1 ${receipt.currency_code} = PKR ${fmtFxRate(receipt.exchange_rate)}`} />}
-          {foreign && <DetailRow label="Received in PKR" value={`PKR ${fmtMoney(receipt.amount || 0)}`} />}
+          {foreign && <DetailRow label="Exchange rate" value={`1 ${receipt.currency_code} = ${base} ${fmtFxRate(receipt.exchange_rate)}`} />}
+          {foreign && <DetailRow label={`Received in ${base}`} value={`${base} ${fmtMoney(receipt.amount || 0)}`} />}
           <div style={{ height: 1, background: "#f1f5f9", margin: "10px 0" }} />
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16 }}>
             <span style={{ fontWeight: 700, color: "#64748b" }}>Amount Received</span>
-            <span style={{ fontWeight: 800, color: "#10b981" }}>{foreign ? receipt.currency_code + " " + fmtMoney(receipt.amount_fc || 0) : "PKR " + fmtMoney(receipt.amount || 0)}</span>
+            <span style={{ fontWeight: 800, color: "#10b981" }}>{foreign ? receipt.currency_code + " " + fmtMoney(receipt.amount_fc || 0) : base + " " + fmtMoney(receipt.amount || 0)}</span>
           </div>
         </div>
 
         {data.balance_summary && (() => {
           const bs = data.balance_summary
           const money = (n: number) => n < 0 ? "(" + fmtMoney(Math.abs(Number(n))) + ")" : fmtMoney(Number(n))
-          const moneyPkr = (n: number) => (bs.currency_code || "PKR") + " " + money(n)
+          const moneyPkr = (n: number) => docCcy(bs.currency_code) + " " + money(n)
           return (
             <div style={{ background: "white", borderRadius: 16, padding: "18px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
               <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 12 }}>Account Summary</div>

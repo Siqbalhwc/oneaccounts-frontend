@@ -42,6 +42,10 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
   const balanceDue = (invoice.total || 0) - (invoice.paid || 0)
   const statusColor = invoice.status === "Paid" ? "#10b981" : invoice.status === "Partial" ? "#f59e0b" : "#ef4444"
 
+  // A document marked "PKR" (or not marked) is in the company's own currency
+  const base: string = company.currency || "PKR"
+  const docCcy = (code?: string | null) => code && code !== "PKR" ? code : base
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
   const logoSrc = company.logo
     ? company.logo.startsWith("http")
@@ -106,8 +110,8 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
                 <tr style={{ borderBottom: "2px solid #f1f5f9" }}>
                   <th style={{ textAlign: "left", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11 }}>Description</th>
                   <th style={{ textAlign: "center", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 55 }}>Qty</th>
-                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Unit Price ({invoice.currency_code || "PKR"})</th>
-                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Total ({invoice.currency_code || "PKR"})</th>
+                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Unit Price ({docCcy(invoice.currency_code)})</th>
+                  <th style={{ textAlign: "right", padding: "6px 4px 10px", color: "#64748b", fontWeight: 600, fontSize: 11, width: 110 }}>Total ({docCcy(invoice.currency_code)})</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,7 +140,7 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
               <TotalRow label="Amount Paid" value={invoice.paid} color="#10b981" />
             )}
             <div style={{ height: 1, background: "#f1f5f9", margin: "8px 0" }} />
-            <TotalRow label="Balance Due" value={balanceDue} bold showCurrency cur={invoice.currency_code} color={balanceDue > 0 ? "#ef4444" : "#10b981"} />
+            <TotalRow label="Balance Due" value={balanceDue} bold showCurrency cur={docCcy(invoice.currency_code)} color={balanceDue > 0 ? "#ef4444" : "#10b981"} />
           </div>
         </div>
 
@@ -145,7 +149,7 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
           const bs = data.balance_summary
           const isCust = bs.party_type === "customer"
           const money = (n: number) => n < 0 ? "(" + fmtMoney(Math.abs(Number(n))) + ")" : fmtMoney(Number(n))
-          const moneyPkr = (n: number) => (bs.currency_code || "PKR") + " " + money(n)
+          const moneyPkr = (n: number) => docCcy(bs.currency_code) + " " + money(n)
           return (
             <div style={{ background: "white", borderRadius: 16, padding: "18px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
               <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 12 }}>Account Summary</div>

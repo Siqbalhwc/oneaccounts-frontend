@@ -48,6 +48,8 @@ export async function GET(req: NextRequest) {
     balanceSummary = data || null
   } catch { balanceSummary = null }
 
+  const { data: co } = await portalDb.from('companies').select('base_currency_code').eq('id', session.companyId).maybeSingle()
+
   return NextResponse.json({
     invoice: {
       ...invoice,
@@ -57,6 +59,7 @@ export async function GET(req: NextRequest) {
     items: itemsWithNames,
     balance_summary: balanceSummary,
     company: {
+      currency: co?.base_currency_code || 'PKR',
       name: session.company.name, logo: session.company.logo, tagline: session.company.tagline,
       address: session.company.address, phone: session.company.phone, email: session.company.email,
     },

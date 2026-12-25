@@ -65,6 +65,9 @@ export async function GET(request: NextRequest) {
     .eq('company_id', receipt.company_id)
     .maybeSingle()
 
+  // The company's base currency: the page has no login, so it travels with the document
+  const { data: co } = await supabaseAdmin.from('companies').select('base_currency_code').eq('id', receipt.company_id).maybeSingle()
+
   return NextResponse.json({
     receipt: {
       ...receipt,
@@ -74,6 +77,7 @@ export async function GET(request: NextRequest) {
       bank_name: bankName,
     },
     company: {
+      currency: co?.base_currency_code || 'PKR',
       name: settings?.business_name || 'OneAccounts',
       logo: settings?.logo_url || null,
       tagline: settings?.tagline || '',

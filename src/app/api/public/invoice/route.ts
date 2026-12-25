@@ -104,6 +104,9 @@ export async function GET(request: NextRequest) {
     itemsWithNames = itemsWithNames.map((i: any) => ({ ...i, unit_price: Number(i.unit_price_fc ?? i.unit_price), total: Number(i.total_fc ?? i.total) }))
   }
 
+  // The company's base currency: the page has no login, so it travels with the document
+  const { data: co } = await supabaseAdmin.from('companies').select('base_currency_code').eq('id', invoice.company_id).maybeSingle()
+
   return NextResponse.json({
     invoice: {
       ...invoice,
@@ -116,6 +119,7 @@ export async function GET(request: NextRequest) {
     items: itemsWithNames,
     balance_summary: balanceSummary,
     company: {
+      currency: co?.base_currency_code || 'PKR',
       name: settings?.business_name || 'OneAccounts',
       logo: settings?.logo_url || null,
       tagline: settings?.tagline || '',
