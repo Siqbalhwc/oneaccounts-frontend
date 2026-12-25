@@ -5,7 +5,8 @@
 // and the old numbered links (/invoice/123) keep working exactly as before.
 //
 // How it works when a company has it on:
-//   - staff send a link like  /invoice/s<43 random characters>  instead of  /invoice/123
+//   - staff send a link like  /invoice/SI-202612-0018.s<22 random characters>  instead of  /invoice/123
+//     (the number is only a label for the reader; the random code is what opens the document)
 //   - only a scrambled copy (SHA-256) of the code is stored, never the code itself
 //   - a code opens ONE document of ONE type, for SHARE_LINK_DAYS days, unless revoked
 //   - old numbered links answer "not found" for that company
@@ -30,7 +31,8 @@ export const SHARE_BASE_URL = 'https://app.oneaccountsbysiqbal.com'
 export const SHARE_GONE_MESSAGE =
   'This link is no longer valid. Please ask the sender for a new link.'
 
-const TOKEN_PATTERN = /^s[A-Za-z0-9_-]{43}$/
+// 22 characters = links made now; 43 = links already sent, which keep working
+const TOKEN_PATTERN = /^s(?:[A-Za-z0-9_-]{22}|[A-Za-z0-9_-]{43})$/
 const NUMBER_PATTERN = /^\d{1,15}$/
 
 export function hashToken(token: string): string {
@@ -38,8 +40,8 @@ export function hashToken(token: string): string {
 }
 
 function newToken(): string {
-  // 's' + 32 random bytes in URL-safe text = 44 characters, can never be all digits
-  return 's' + randomBytes(32).toString('base64url')
+  // 's' + 16 random bytes (128 bits, not guessable) in URL-safe text; can never be all digits
+  return 's' + randomBytes(16).toString('base64url')
 }
 
 // ---------------------------------------------------------------------------
@@ -84,7 +86,10 @@ export type ShareLookup =
   | { mode: 'invalid' }                               // anything else
 
 export async function resolveShareParam(docType: ShareDocType, param: string): Promise<ShareLookup> {
-  const value = (param || '').trim()
+  const raw = (param || '').trim()
+  // "SI-202612-0018.s..." : drop the label, keep the code
+  const tail = raw.slice(raw.lastIndexOf('.') + 1)
+  const value = TOKEN_PATTERN.test(tail) ? tail : raw
   if (NUMBER_PATTERN.test(value)) return { mode: 'legacy', id: value }
   if (!TOKEN_PATTERN.test(value)) return { mode: 'invalid' }
 
@@ -128,6 +133,17 @@ export async function documentBelongsToCompany(
   return !!data
 }
 
+// The document number shown at the front of the link. Best effort: without it the link still works.
+async function linkLabel(companyId: string, docType: ShareDocType, docId: number): Promise<string> {
+  const [table, column] =
+    docType === 'cash_sale' ? ['cash_sales', 'sale_no'] :
+    docType === 'receipt' ? ['receipts', 'receipt_no'] :
+    docType === 'payment' ? ['payments', 'payment_no'] : ['invoices', 'invoice_no']
+  const { data } = await db.from(table).select(column).eq('id', docId).eq('company_id', companyId).maybeSingle()
+  const number = String((data as any)?.[column] || '')
+  return number.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+}
+
 export async function createShareLink(
   companyId: string,
   docType: ShareDocType,
@@ -147,7 +163,8 @@ export async function createShareLink(
   })
   if (error) throw new Error(error.message)
 
-  return { url: `${SHARE_BASE_URL}/${docType.replace('_', '-')}/${token}`, expiresAt }
+  const label = await linkLabel(companyId, docType, docId)
+  return { url: `${SHARE_BASE_URL}/${docType.replace('_', '-')}/${label ? label + '.' : ''}${token}`, expiresAt }
 }
 
 // Switch off every link already sent for one document. Returns how many were switched off.
