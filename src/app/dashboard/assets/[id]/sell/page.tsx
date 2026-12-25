@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
@@ -22,7 +23,7 @@ export default function SellAssetPage() {
   const [accounts, setAccounts] = useState<any[]>([])
   const [bankAccountId, setBankAccountId] = useState("")
   const [gainLossAccountId, setGainLossAccountId] = useState("")
-  const [saleDate, setSaleDate] = useState(new Date().toISOString().split("T")[0])
+  const [saleDate, setSaleDate] = useState(activeCompanyToday())
   const [saleAmount, setSaleAmount] = useState("")
   const [notes, setNotes] = useState("")
   const [companyId, setCompanyId] = useState("")

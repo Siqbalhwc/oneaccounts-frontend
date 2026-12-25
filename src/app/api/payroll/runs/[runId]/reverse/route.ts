@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   createRouteClient, resolvePayrollActor, loadApprovalSettings, logPayrollEvent, forbidden,
@@ -75,7 +76,7 @@ export async function POST(
     .insert({
       company_id: companyId,
       entry_no: entryNo,
-      date: new Date().toISOString().split('T')[0],
+      date: (await companyTodayFor(companyId)),
       description: `Reversal of Payroll ${reason}`,
       source_type: 'payroll_reversal',
       source_id: runId,

@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -115,7 +116,7 @@ export default function NewEmployeePage() {
   const [cnic, setCnic] = useState("")
   const [email, setEmail] = useState("")
   const [mobile, setMobile] = useState("")
-  const [joiningDate, setJoiningDate] = useState(new Date().toISOString().split("T")[0])
+  const [joiningDate, setJoiningDate] = useState(activeCompanyToday())
   const [employmentType, setEmploymentType] = useState("permanent")
   const [paymentMethod, setPaymentMethod] = useState("bank")
   const [bankAccountNo, setBankAccountNo] = useState("")

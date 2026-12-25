@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useQuery } from "@tanstack/react-query"
 import { createBrowserClient } from "@supabase/ssr"
 import { loadYearBudgetRows, fetchAllFromBuilder, budgetLineKey } from "@/lib/budgetPeriod"
@@ -14,7 +15,7 @@ async function fetchDashboardData(companyId: string, fiscalYear: number, allPeri
   const currentMonth = now.getMonth() + 1
   const currentYear = now.getFullYear()
   const startOfMonthISO = new Date(Date.UTC(currentYear, currentMonth - 1, 1)).toISOString().split("T")[0]
-  const todayISO = now.toISOString().split("T")[0]
+  const todayISO = activeCompanyToday()
 
   const prevMonth = currentMonth === 1 ? 12 : currentMonth - 1
   const prevYear = currentMonth === 1 ? currentYear - 1 : currentYear

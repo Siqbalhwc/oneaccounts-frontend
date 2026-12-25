@@ -1,4 +1,5 @@
 ﻿import { createServerClient } from '@supabase/ssr'
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { logDataChange } from '@/lib/audit'
@@ -224,7 +225,7 @@ async function postOpeningInventoryEntry(
   const { data: entry } = await supabase.from('journal_entries').insert({
     company_id: companyId,
     entry_no: `OB-INV-${productId}-${mode === 'reverse' ? 'REV' : 'NEW'}-${Date.now()}`,
-    date: new Date().toISOString().split('T')[0],
+    date: (await companyTodayFor(companyId)),
     description,
   }).select('id').single()
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter, useParams } from "next/navigation"
@@ -25,7 +26,7 @@ export default function NewSalaryRevisionPage() {
 
   const [companyId, setCompanyId] = useState("")
   const [employeeName, setEmployeeName] = useState("")
-  const [effectiveDate, setEffectiveDate] = useState(new Date().toISOString().split("T")[0])
+  const [effectiveDate, setEffectiveDate] = useState(activeCompanyToday())
   const [basicSalary, setBasicSalary] = useState("")
   const [salaryStructureId, setSalaryStructureId] = useState<number | null>(null)
   const [selectedSalaryStructure, setSelectedSalaryStructure] = useState<any>(null)

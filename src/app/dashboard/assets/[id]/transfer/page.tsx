@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -21,7 +22,7 @@ export default function TransferAssetPage() {
   const [personnel, setPersonnel] = useState<any[]>([])
   const [newLocationId, setNewLocationId] = useState("")
   const [newPersonId, setNewPersonId] = useState("")
-  const [transferDate, setTransferDate] = useState(new Date().toISOString().split("T")[0])
+  const [transferDate, setTransferDate] = useState(activeCompanyToday())
   const [companyId, setCompanyId] = useState("")
 
   useEffect(() => {

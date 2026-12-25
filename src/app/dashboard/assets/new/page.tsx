@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useMemo } from "react"
 import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
@@ -48,7 +49,7 @@ export default function NewAssetPage() {
   const [name,            setName]            = useState("")
   const [category,        setCategory]        = useState("")
   const [otherCategory,   setOtherCategory]   = useState("")
-  const [purchaseDate,    setPurchaseDate]    = useState(new Date().toISOString().split("T")[0])
+  const [purchaseDate,    setPurchaseDate]    = useState(activeCompanyToday())
   const [costPrice,       setCostPrice]       = useState("")
   const [lifeMonths,      setLifeMonths]       = useState("60")
   const [salvageValue,    setSalvageValue]    = useState("0")
@@ -93,7 +94,7 @@ export default function NewAssetPage() {
       setPurchaseBillNo(item.invoices?.invoice_no || "")
       setName(item.description || "")
       setCostPrice(item.total?.toString() || "")
-      setPurchaseDate(item.invoices?.date || new Date().toISOString().split("T")[0])
+      setPurchaseDate(item.invoices?.date || activeCompanyToday())
       setNotes(`Imported from Purchase Bill #${item.invoices?.invoice_no}`)
       setSourceType("purchase")
     })()
@@ -144,7 +145,7 @@ export default function NewAssetPage() {
     if (cost <= 0)             return "Cost must be greater than 0."
     if (life <= 0)             return "Useful life must be greater than 0."
     if (salvage > cost)        return "Salvage value cannot exceed cost."
-    if (purchaseDate > new Date().toISOString().split("T")[0])
+    if (purchaseDate > activeCompanyToday())
                                return "Purchase date cannot be in the future."
 
     const anyGL = assetAcctId || accumDepAcctId || depExpAcctId
@@ -263,7 +264,7 @@ export default function NewAssetPage() {
               setCreditAcctId(""); setNotes(""); setSourceType("manual")
               setShowAdvanced(false)
               setError("")
-              setPurchaseDate(new Date().toISOString().split("T")[0])
+              setPurchaseDate(activeCompanyToday())
             }}
             style={{ padding:"10px 24px", borderRadius:8, fontWeight:600, border:"1.5px solid var(--border)", background:"transparent", color:"var(--text-muted)", cursor:"pointer" }}
           >

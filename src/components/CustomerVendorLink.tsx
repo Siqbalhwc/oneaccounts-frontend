@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -142,7 +143,7 @@ export default function CustomerVendorLink({ partyType, party, companyId, counte
         p_company_id: companyId,
         p_customer_id: customerId,
         p_supplier_id: supplierId,
-        p_date: new Date().toISOString().slice(0, 10),
+        p_date: activeCompanyToday(),
         p_notes: null,
         p_user_email: "system",
       })

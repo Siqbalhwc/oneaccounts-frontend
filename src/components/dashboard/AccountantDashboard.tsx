@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -84,7 +85,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
           .eq("company_id", companyId)
           .eq("type", "purchase")
           .in("status", ["Unpaid", "Partial"])
-          .lt("due_date", new Date().toISOString().split("T")[0])
+          .lt("due_date", activeCompanyToday())
           .order("due_date", { ascending: true })
           .limit(5)
       ).catch(() => null)

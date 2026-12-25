@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
   const companyId = user.app_metadata?.company_id
   if (!companyId) return NextResponse.json({ error: 'No company associated with this user' }, { status: 400 })
   const userEmail = user.email || 'system'
-  const paymentDate = payment_date || new Date().toISOString().split('T')[0]
+  const paymentDate = payment_date || (await companyTodayFor(companyId))
 
   // ── 1. Fetch the booking ──
   const { data: booking, error: bookingError } = await supabaseAdmin

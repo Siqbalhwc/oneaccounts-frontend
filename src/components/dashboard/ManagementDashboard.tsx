@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState, useRef, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -108,7 +109,7 @@ export default function ManagementDashboard({ role }: { role: string }) {
   const currentMonth = now.getMonth() + 1
   const currentYear = now.getFullYear()
   const startOfMonthISO = new Date(Date.UTC(currentYear, currentMonth - 1, 1)).toISOString().split("T")[0]
-  const todayISO = now.toISOString().split("T")[0]
+  const todayISO = activeCompanyToday()
 
   const isFiltered = selectedProjectId !== "" || selectedDonorId !== ""
 

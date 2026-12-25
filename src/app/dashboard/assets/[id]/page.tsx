@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -300,7 +301,7 @@ export default function AssetDetailPage() {
                     companyTagline: companyTagline || "",
                     logoUrl: logoUrl || null,
                     fromDate: "2000-01-01",
-                    toDate: new Date().toISOString().split("T")[0],
+                    toDate: activeCompanyToday(),
                     entries,
                   };
                   generateDepreciationEntryPDF(pdfData).then(doc => doc.save(`Depreciation_Journal_${asset.asset_no}.pdf`));

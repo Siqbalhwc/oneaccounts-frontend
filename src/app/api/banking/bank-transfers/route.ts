@@ -4,6 +4,7 @@
 // the two ledger accounts. The company always comes from the logged-in user, never from the browser.
 // Supports PKR <-> PKR, PKR <-> USD (or any one foreign currency) and USD <-> USD.
 
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireCompanyUser } from '@/lib/apiAuth'
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
 
   const amount = Number(body.amount) || 0
   const amountFc = body.amount_fc === undefined || body.amount_fc === null || body.amount_fc === '' ? null : Number(body.amount_fc)
-  const transferDate: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.transfer_date || '')) ? body.transfer_date : new Date().toISOString().split('T')[0]
+  const transferDate: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.transfer_date || '')) ? body.transfer_date : (await companyTodayFor(companyId))
   const notes = body.notes ? String(body.notes).slice(0, 500) : null
 
   const { data, error } = await admin.rpc('create_bank_transfer_transaction', {

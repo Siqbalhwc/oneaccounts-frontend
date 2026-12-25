@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, Fragment } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
@@ -40,7 +41,7 @@ export default function InvestorCapitalPage() {
 
   const [contributingFor, setContributingFor] = useState<any | null>(null)
   const [contribAmount, setContribAmount] = useState<number>(0)
-  const [contribDate, setContribDate] = useState(new Date().toISOString().split("T")[0])
+  const [contribDate, setContribDate] = useState(activeCompanyToday())
   const [contribBankId, setContribBankId] = useState<number | null>(null)
   const [contribReference, setContribReference] = useState("")
   const [contribNotes, setContribNotes] = useState("")
@@ -212,7 +213,7 @@ export default function InvestorCapitalPage() {
   const openContributeForm = (pi: any) => {
     setContributingFor(pi)
     setContribAmount(targetContribution(pi.profit_share_percentage || 0))
-    setContribDate(new Date().toISOString().split("T")[0])
+    setContribDate(activeCompanyToday())
     setContribBankId(null)
     setContribReference("")
     setContribNotes("")

@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -207,7 +208,7 @@ export async function POST(request: NextRequest) {
       company_id: companyId,
       receipt_no: recNo,
       party_id: party_id || null,
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || (await companyTodayFor(companyId)),
       amount,
       payment_method: payment_method || 'Bank Transfer',
       bank_account_id: bank_account_id || null,
@@ -321,7 +322,7 @@ export async function POST(request: NextRequest) {
   const { data: entry, error: entryErr } = await supabase.from('journal_entries').insert({
     company_id: companyId,
     entry_no: `JE-REC-${Date.now()}-${receipt.id}`,
-    date: date || new Date().toISOString().split('T')[0],
+    date: date || (await companyTodayFor(companyId)),
     description: `Receipt - ${recNo}`,
   }).select('id').single()
 
@@ -555,7 +556,7 @@ export async function PUT(request: NextRequest) {
   const { data: entry, error: entryErr } = await supabase.from('journal_entries').insert({
     company_id: companyId,
     entry_no: `JE-REC-${Date.now()}-${id}`,
-    date: date || new Date().toISOString().split('T')[0],
+    date: date || (await companyTodayFor(companyId)),
     description: `Receipt - ${oldReceipt.receipt_no}`,
   }).select('id').single()
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -37,7 +38,7 @@ export default function ImportAssetsPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               name: row["Asset Name"],
-              purchase_date: row["Purchase Date"] || new Date().toISOString().split("T")[0],
+              purchase_date: row["Purchase Date"] || activeCompanyToday(),
               cost_price: row["Cost Price"],
               life_months: row["Life (Months)"],
               salvage_value: row["Salvage Value"] || 0,

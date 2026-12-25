@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -905,7 +906,7 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
   // ── Overdue lists (fixed two‑step fetch) ──────────────────
   useEffect(() => {
     if (!companyId) return
-    const today = new Date().toISOString().split("T")[0]
+    const today = activeCompanyToday()
 
     const fetchOverdue = async (type: "sale" | "purchase") => {
       try {

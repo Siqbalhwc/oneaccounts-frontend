@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import AccountPicker from "@/components/AccountPicker"
@@ -43,7 +44,7 @@ export default function SalaryAdvancesPage() {
   const [formEmployeeId, setFormEmployeeId] = useState<number | null>(null)
   const [formAdvance, setFormAdvance] = useState("")
   const [formRecovery, setFormRecovery] = useState("")
-  const [formStartDate, setFormStartDate] = useState(new Date().toISOString().split("T")[0])
+  const [formStartDate, setFormStartDate] = useState(activeCompanyToday())
   const [formPaidFrom, setFormPaidFrom] = useState<number | null>(null)
   const [payAccounts, setPayAccounts] = useState<any[]>([])
   const [saving, setSaving] = useState(false)
@@ -164,7 +165,7 @@ export default function SalaryAdvancesPage() {
     setFormAdvance("")
     setFormRecovery("")
     setFormPaidFrom(null)
-    setFormStartDate(new Date().toISOString().split("T")[0])
+    setFormStartDate(activeCompanyToday())
     setShowForm(true)
     setError("")
   }

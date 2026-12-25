@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { Suspense } from "react"
 import Cur from "@/components/Cur"
 import { useState, useEffect } from "react"
@@ -20,7 +21,7 @@ interface Installment {
 function computeDisplayStatus(inst: Installment): { label: string; color: string } {
   const outstanding = inst.amount - inst.amount_paid
   if (outstanding <= 0) return { label: "Paid", color: "#10B981" }
-  const today = new Date().toISOString().split("T")[0]
+  const today = activeCompanyToday()
   if (inst.due_date < today) return { label: "Overdue", color: "#EF4444" }
   if (inst.amount_paid > 0) return { label: "Partially Paid", color: "#F59E0B" }
   return { label: "Pending", color: "var(--text-muted)" }
@@ -50,7 +51,7 @@ function RecordPaymentPageContent() {
   const [bankAccountId, setBankAccountId] = useState<number | null>(null)
 
   const [amount, setAmount] = useState<number>(0)
-  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0])
+  const [paymentDate, setPaymentDate] = useState(activeCompanyToday())
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
 

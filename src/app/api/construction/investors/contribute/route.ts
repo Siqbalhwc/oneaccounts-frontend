@@ -1,4 +1,5 @@
 ﻿import { createServerClient } from '@supabase/ssr'
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest) {
   const companyId = roleRow?.company_id
   if (!companyId) return NextResponse.json({ error: 'No active company found for this user' }, { status: 400 })
   const userEmail = user.email || 'system'
-  const contributionDate = contribution_date || new Date().toISOString().split('T')[0]
+  const contributionDate = contribution_date || (await companyTodayFor(companyId))
 
   // -- 1. Confirm this investor is actually assigned to this project --
   const { data: assignment, error: assignmentError } = await supabaseAdmin

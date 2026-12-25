@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useCallback } from "react"
 import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
@@ -126,7 +127,7 @@ export default function EmployeeProfilePage() {
   const openStatus = (target: string) => {
     setError("")
     setNewStatus(target)
-    setExitDate(new Date().toISOString().split("T")[0])
+    setExitDate(activeCompanyToday())
     setExitReason("")
     setShowStatus(true)
   }
@@ -167,7 +168,7 @@ export default function EmployeeProfilePage() {
   const exited = employee.status === "resigned" || employee.status === "terminated"
   const deptName = departments.find(d => d.id === employee.department_id)?.name
   const desigName = designations.find(d => d.id === employee.designation_id)?.name
-  const today = new Date().toISOString().split("T")[0]
+  const today = activeCompanyToday()
   const current = revisions.find(r => r.effective_date <= today) || revisions[0]
 
   return (

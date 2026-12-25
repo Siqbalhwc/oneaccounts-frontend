@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -30,7 +31,7 @@ export default function EmployeeOvertimePage() {
   const { companyId: ctxCompanyId, companyName, companyTagline, logoUrl } = useCompany()
   const [company, setCompany] = useState<any>(null)
   const [from, setFrom] = useState(`${new Date().getFullYear()}-01-01`)
-  const [to, setTo] = useState(new Date().toISOString().split("T")[0])
+  const [to, setTo] = useState(activeCompanyToday())
   const [rows, setRows] = useState<any[]>([])
   const [open, setOpen] = useState<number | null>(null)
   const [noAccount, setNoAccount] = useState(false)

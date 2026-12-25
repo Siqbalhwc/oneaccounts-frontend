@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Download, Upload, CheckCircle, XCircle } from "lucide-react"
@@ -24,7 +25,7 @@ function ImportProducts() {
   const [fileName, setFileName] = useState("")
   const [rows, setRows] = useState<Record<string, any>[]>([])
   const [allowSameName, setAllowSameName] = useState(false)
-  const today = new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10)
+  const today = activeCompanyToday()
   const [openingDate, setOpeningDate] = useState(today)
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")

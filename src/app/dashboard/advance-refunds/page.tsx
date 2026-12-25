@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
@@ -75,7 +76,7 @@ export default function AdvanceRefundsPage() {
 
   const [target, setTarget] = useState<RefundRow | null>(null)
   const [reason, setReason] = useState("")
-  const [revDate, setRevDate] = useState(new Date().toISOString().slice(0, 10))
+  const [revDate, setRevDate] = useState(activeCompanyToday())
   const [reversing, setReversing] = useState(false)
   const [modalError, setModalError] = useState("")
 
@@ -95,7 +96,7 @@ export default function AdvanceRefundsPage() {
     let cancelled = false
     setLoading(true)
     ;(async () => {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = activeCompanyToday()
       const [refRes, arRes, apRes] = await Promise.all([
         supabase
           .from("advance_refunds")
@@ -190,7 +191,7 @@ export default function AdvanceRefundsPage() {
   const visibleAdv = advances.filter(a => typeFilter === "all" || a.type === typeFilter)
 
   const openReverse = (r: RefundRow) => {
-    setTarget(r); setReason(""); setRevDate(new Date().toISOString().slice(0, 10)); setModalError("")
+    setTarget(r); setReason(""); setRevDate(activeCompanyToday()); setModalError("")
   }
 
   const confirmReverse = async () => {

@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -26,7 +27,7 @@ function lineKind(l: any): Kind | null {
 }
 
 const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
-const todayStr = () => new Date().toISOString().split("T")[0]
+const todayStr = () => activeCompanyToday()
 
 export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
   const supabase = useMemo(() => createBrowserClient(

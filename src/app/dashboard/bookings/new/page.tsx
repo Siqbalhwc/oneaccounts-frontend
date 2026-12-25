@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { Suspense } from "react"
 import Cur from "@/components/Cur"
 import { useState, useEffect } from "react"
@@ -30,7 +31,7 @@ function NewBookingPageContent() {
   const [totalPrice, setTotalPrice] = useState<number>(0)
   const [advanceAmount, setAdvanceAmount] = useState<number>(0)
   const [numberOfInstallments, setNumberOfInstallments] = useState<number>(60)
-  const [bookingDate, setBookingDate] = useState(new Date().toISOString().split("T")[0])
+  const [bookingDate, setBookingDate] = useState(activeCompanyToday())
   const [reference, setReference] = useState("")
   const [notes, setNotes] = useState("")
 

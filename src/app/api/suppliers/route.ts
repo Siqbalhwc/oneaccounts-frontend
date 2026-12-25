@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
           .insert({
             company_id: companyId,
             entry_no: `OB-SUPP-${supplier.id}-${Date.now()}`,
-            date: cleanDate(opening_date) || new Date().toISOString().split('T')[0],
+            date: cleanDate(opening_date) || (await companyTodayFor(companyId)),
             description: `Opening Balance - ${supplier.name}`,
           })
           .select('id').single()
@@ -305,7 +306,7 @@ export async function PUT(request: NextRequest) {
             .insert({
               company_id: companyId,
               entry_no: `OB-SUPP-REV-${id}-${Date.now()}`,
-              date: oldEntryDate || reqDate || new Date().toISOString().split('T')[0],
+              date: oldEntryDate || reqDate || (await companyTodayFor(companyId)),
               description: `Reversal of old opening balance - ${updatedSupplier.name}`,
             })
             .select('id').single()
@@ -346,7 +347,7 @@ export async function PUT(request: NextRequest) {
           .insert({
             company_id: companyId,
             entry_no: `OB-SUPP-EDIT-${id}-${Date.now()}`,
-            date: reqDate || oldEntryDate || new Date().toISOString().split('T')[0],
+            date: reqDate || oldEntryDate || (await companyTodayFor(companyId)),
             description: `Opening Balance - ${updatedSupplier.name} (edited)`,
           })
           .select('id').single()

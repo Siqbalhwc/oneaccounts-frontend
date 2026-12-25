@@ -1,6 +1,7 @@
 // Reverse a Bank Transfer - one database transaction (public.reverse_bank_transfer_transaction):
 // the reversal mirrors the posting exactly; nothing is edited in place. To change a transfer: reverse it, enter a new one.
 
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireCompanyUser } from '@/lib/apiAuth'
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json() } catch { return NextResponse.json({ error: 'Invalid request' }, { status: 400 }) }
   const transferId = Number(body.transfer_id)
   if (!Number.isInteger(transferId) || transferId <= 0) return NextResponse.json({ error: 'Invalid transfer' }, { status: 400 })
-  const date: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : new Date().toISOString().split('T')[0]
+  const date: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : (await companyTodayFor(user.companyId))
 
   const { data, error } = await admin.rpc('reverse_bank_transfer_transaction', {
     p_company_id: user.companyId, p_transfer_id: transferId, p_date: date, p_user_email: 'system',

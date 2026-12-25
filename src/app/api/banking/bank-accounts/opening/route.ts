@@ -1,6 +1,7 @@
 // Opening balance of a foreign-currency (USD...) bank account - one database transaction (public.mc_bank_opening_fc).
 // Dr bank (PKR value = amount x rate, with the foreign amount beside it) / Cr Opening Balance Equity (3000).
 
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { requireCompanyUser } from '@/lib/apiAuth'
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
   const bankId = Number(body.bank_account_id)
   const amountFc = Number(body.amount_fc)
   const rate = Number(body.rate)
-  const date: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : new Date().toISOString().split('T')[0]
+  const date: string = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || '')) ? body.date : (await companyTodayFor(companyId))
   if (!Number.isInteger(bankId) || bankId <= 0) return NextResponse.json({ error: 'Invalid bank account' }, { status: 400 })
   if (!(amountFc > 0)) return NextResponse.json({ error: 'Enter the opening balance' }, { status: 400 })
   if (!(rate > 0)) return NextResponse.json({ error: 'Enter the exchange rate' }, { status: 400 })

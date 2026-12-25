@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { requireCompanyUser } from '@/lib/apiAuth'
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       applies_to: applies_to || 'both',
       is_default: is_default || false,
       tax_account_id,
-      effective_from: effective_from || new Date().toISOString().split('T')[0],
+      effective_from: effective_from || (await companyTodayFor(companyId)),
       effective_to: effective_to || null,
       wht_base: wht_base || null,
       is_recoverable: is_recoverable !== undefined ? is_recoverable : true,

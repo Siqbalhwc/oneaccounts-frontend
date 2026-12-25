@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { useRouter } from "next/navigation"
@@ -89,7 +90,7 @@ function AssetsContent() {
   // Depreciation modal state
   const [showDepModal, setShowDepModal] = useState(false)
   const [depStartMonth, setDepStartMonth] = useState("")               // "YYYY-MM"
-  const [depPostingDate, setDepPostingDate] = useState(new Date().toISOString().split("T")[0])
+  const [depPostingDate, setDepPostingDate] = useState(activeCompanyToday())
   const [selectedAssetIds, setSelectedAssetIds] = useState<number[]>([])
   const [depRunning, setDepRunning] = useState(false)
   const [depResult, setDepResult] = useState<any>(null)
@@ -172,7 +173,7 @@ function AssetsContent() {
     const dates = eligible.map(a => new Date(a.purchase_date)).filter(d => !isNaN(d.getTime()))
     const earliest = dates.length ? new Date(Math.min(...dates.map(d => d.getTime()))) : new Date()
     setDepStartMonth(earliest.toISOString().slice(0, 7))
-    setDepPostingDate(new Date().toISOString().split("T")[0])
+    setDepPostingDate(activeCompanyToday())
 
     setSelectedAssetIds(eligible.map(a => a.id))
     setDepResult(null)

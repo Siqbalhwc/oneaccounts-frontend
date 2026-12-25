@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { usePlan } from "@/contexts/PlanContext"
@@ -53,7 +54,7 @@ export default function InwardGatePassPage() {
     supplier_id: "",
     vehicle_number: "",
     driver_name: "",
-    received_date: new Date().toISOString().split("T")[0],
+    received_date: activeCompanyToday(),
     notes: "",
   })
   const [lineItems, setLineItems] = useState<LineItemForm[]>([
@@ -131,7 +132,7 @@ export default function InwardGatePassPage() {
   }
 
   const openAddModal = () => {
-    setForm({ supplier_id: "", vehicle_number: "", driver_name: "", received_date: new Date().toISOString().split("T")[0], notes: "" })
+    setForm({ supplier_id: "", vehicle_number: "", driver_name: "", received_date: activeCompanyToday(), notes: "" })
     setLineItems([{ product_id: "", expected_qty: "", received_qty: "", batch_number: "" }])
     setSelectedPoId("")
     setShowModal(true)

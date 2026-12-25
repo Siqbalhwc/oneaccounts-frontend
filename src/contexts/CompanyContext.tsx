@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, ReactNode } from "react"
 import { setActiveCurrency } from "@/lib/baseCurrency"
+import { setActiveTimeZone } from "@/lib/companyTime"
 import { setMessageBusinessName } from "@/lib/whatsapp"
 
 interface CompanyData {
@@ -34,6 +35,8 @@ export function CompanyProvider({
   // Non-React code (PDFs, exports, message text) reads the base currency from here
   useEffect(() => { setActiveCurrency(value.currency) }, [value.currency])
   useEffect(() => { setMessageBusinessName(value.companyName) }, [value.companyName])
+  // Set while rendering (browser only) so date fields below already start on the company's date
+  if (typeof window !== "undefined") setActiveTimeZone(value.timeZone)
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>
 }
 

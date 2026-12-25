@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -191,7 +192,7 @@ export default function PremiumDashboardPage() {
 
   const fetchData = async (cid: string) => {
     setRefreshing(true)
-    const today = new Date().toISOString().split("T")[0]
+    const today = activeCompanyToday()
 
     // Safety timer – never stay stuck
     const safetyTimer = setTimeout(() => {

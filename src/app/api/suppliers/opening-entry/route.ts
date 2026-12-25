@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     .insert({
       company_id: companyId,
       entry_no: entryNo,
-      date: new Date().toISOString().split('T')[0],
+      date: (await companyTodayFor(companyId)),
       description,
     })
     .select('id')

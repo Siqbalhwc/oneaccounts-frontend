@@ -1,4 +1,5 @@
 ﻿import { createServerClient } from '@supabase/ssr'
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { logDataChange } from '@/lib/audit'
@@ -186,7 +187,7 @@ export async function POST(request: NextRequest) {
         payment_type: paymentType,
         party_type: partyType,
         party_id: targetPartyId,
-        payment_date: date || new Date().toISOString().split('T')[0],
+        payment_date: date || (await companyTodayFor(companyId)),
         amount,
         payment_method,
         bank_account_id: bank_account_id || null,
@@ -234,7 +235,7 @@ export async function POST(request: NextRequest) {
     const { data: entry, error: entryErr } = await supabase.from('journal_entries').insert({
       company_id: companyId,
       entry_no: `JE-PAY-${payNo}`,
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || (await companyTodayFor(companyId)),
       description,
     }).select('id').single()
 
@@ -288,7 +289,7 @@ export async function POST(request: NextRequest) {
   const { data, error: rpcError } = await supabase.rpc('create_vendor_payment', {
     p_company_id: companyId,
     p_party_id: party_id,
-    p_payment_date: date || new Date().toISOString().split('T')[0],
+    p_payment_date: date || (await companyTodayFor(companyId)),
     p_amount: amount,
     p_payment_method: payment_method,
     p_bank_account_id: bank_account_id,

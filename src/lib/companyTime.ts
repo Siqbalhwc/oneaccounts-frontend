@@ -56,3 +56,8 @@ export function formatDateTimeInTimeZone(value: string | Date | null | undefined
   const p = partsIn(zoneOrFallback(tz), d, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
   return `${p.day} ${MONTHS[Number(p.month) - 1]} ${p.year}, ${p.hour}:${p.minute}`
 }
+
+// The open company's time zone, for screen code that is not a React hook (set by CompanyProvider in the browser).
+let activeTimeZone: string | null = null
+export function setActiveTimeZone(tz?: string | null) { activeTimeZone = tz || null }
+export function activeCompanyToday(): string { return todayInTimeZone(activeTimeZone) }

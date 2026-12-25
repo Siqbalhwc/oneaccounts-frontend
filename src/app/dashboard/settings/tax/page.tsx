@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import AccountPicker from "@/components/AccountPicker"
 import { createBrowserClient } from "@supabase/ssr"
@@ -42,7 +43,7 @@ function TaxSettingsContent() {
     applies_to: "both",
     is_default: false,
     tax_account_id: "",
-    effective_from: new Date().toISOString().split("T")[0],
+    effective_from: activeCompanyToday(),
     effective_to: "",
     wht_base: "gross",
     is_recoverable: true,
@@ -100,7 +101,7 @@ function TaxSettingsContent() {
         applies_to: code.applies_to || "both",
         is_default: code.is_default || false,
         tax_account_id: code.tax_account_id || "",
-        effective_from: code.effective_from || new Date().toISOString().split("T")[0],
+        effective_from: code.effective_from || activeCompanyToday(),
         effective_to: code.effective_to || "",
         wht_base: code.wht_base === "net" ? "net" : "gross",
         is_recoverable: code.is_recoverable !== undefined ? code.is_recoverable : true,
@@ -116,7 +117,7 @@ function TaxSettingsContent() {
         applies_to: "both",
         is_default: false,
         tax_account_id: "",
-        effective_from: new Date().toISOString().split("T")[0],
+        effective_from: activeCompanyToday(),
         effective_to: "",
         wht_base: "gross",
         is_recoverable: true,

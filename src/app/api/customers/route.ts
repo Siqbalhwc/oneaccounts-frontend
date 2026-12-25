@@ -1,3 +1,4 @@
+import { companyTodayFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -142,7 +143,7 @@ export async function POST(request: NextRequest) {
           .insert({
             company_id: companyId,
             entry_no: `JE-OP-${customer.id}-${Date.now()}`,
-            date: cleanDate(opening_date) || new Date().toISOString().split('T')[0],
+            date: cleanDate(opening_date) || (await companyTodayFor(companyId)),
             description: `Opening balance for customer ${customer.id}`,
           })
           .select('id')
@@ -373,7 +374,7 @@ export async function PUT(request: NextRequest) {
 
         if (oldLines && oldLines.length === 2) {
           // Create reversal entry
-          const reversalDate = oldEntryDate || reqDate || new Date().toISOString().split('T')[0]
+          const reversalDate = oldEntryDate || reqDate || (await companyTodayFor(companyId))
           const { data: reversalEntry, error: revError } = await serviceSupabase
             .from('journal_entries')
             .insert({
@@ -415,7 +416,7 @@ export async function PUT(request: NextRequest) {
       // 3. Create new entry for the new opening balance (if non-zero)
       if (newOpeningBalance !== 0) {
         const { arAccount, equityAccount } = await getAccounts()
-        const newEntryDate = reqDate || oldEntryDate || new Date().toISOString().split('T')[0]
+        const newEntryDate = reqDate || oldEntryDate || (await companyTodayFor(companyId))
 
         const { data: newEntry, error: newEntryErr } = await serviceSupabase
           .from('journal_entries')
