@@ -21,8 +21,8 @@ const db = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 )
 
-export type ShareDocType = 'invoice' | 'bill' | 'receipt' | 'payment'
-export const SHARE_DOC_TYPES: ShareDocType[] = ['invoice', 'bill', 'receipt', 'payment']
+export type ShareDocType = 'invoice' | 'bill' | 'receipt' | 'payment' | 'cash_sale'
+export const SHARE_DOC_TYPES: ShareDocType[] = ['invoice', 'bill', 'receipt', 'payment', 'cash_sale']
 
 export const SHARE_LINK_FEATURE = 'secure_share_links'
 export const SHARE_LINK_DAYS = 180
@@ -120,7 +120,7 @@ export async function documentBelongsToCompany(
   docType: ShareDocType,
   docId: number
 ): Promise<boolean> {
-  const table = docType === 'receipt' ? 'receipts' : docType === 'payment' ? 'payments' : 'invoices'
+  const table = docType === 'cash_sale' ? 'cash_sales' : docType === 'receipt' ? 'receipts' : docType === 'payment' ? 'payments' : 'invoices'
   let query = db.from(table).select('id').eq('id', docId).eq('company_id', companyId)
   if (docType === 'invoice') query = query.eq('type', 'sale')
   if (docType === 'bill') query = query.eq('type', 'purchase')
@@ -147,7 +147,7 @@ export async function createShareLink(
   })
   if (error) throw new Error(error.message)
 
-  return { url: `${SHARE_BASE_URL}/${docType}/${token}`, expiresAt }
+  return { url: `${SHARE_BASE_URL}/${docType.replace('_', '-')}/${token}`, expiresAt }
 }
 
 // Switch off every link already sent for one document. Returns how many were switched off.

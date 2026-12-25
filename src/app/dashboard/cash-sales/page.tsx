@@ -10,6 +10,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, FileText, Send, Undo2, Receipt } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
@@ -241,11 +242,12 @@ export default function CashSalesListPage() {
   const sendWhatsApp = (sale: any) => {
     const cust = customerMap[sale.party_id]
     if (!cust?.phone) { alert("No phone number."); return }
-    const link = `https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}`
+    // Secret link: opens without a login and can be stopped later
+    sendWhatsAppWithLink({ secureOn: true, docType: "cash_sale", docId: sale.id, build: (link) => {
     const message = composeMessage(cust.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
       [`View online: ${link}`, `Date: ${sale.date}`])
-    const waLink = getWhatsAppLink(cust.phone, message, dialCodes[sale.party_id])
-    if (waLink) window.open(waLink, "_blank")
+    return getWhatsAppLink(cust.phone, message, dialCodes[sale.party_id])
+    } })
   }
 
   const handlePrintPDF = async (sale: any) => {

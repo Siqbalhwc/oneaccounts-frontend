@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Document not found' }, { status: 404 })
   }
 
-  const state = await shareFeatureState(user.companyId)
+  // Cash sales have no numbered page, so they always get a secret link
+  const state = input.docType === 'cash_sale' ? 'on' : await shareFeatureState(user.companyId)
   if (state === 'error') {
     return NextResponse.json({ error: 'Could not check your plan. Please try again.' }, { status: 500 })
   }

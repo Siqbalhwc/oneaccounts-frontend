@@ -5,7 +5,7 @@
 // exactly like the old code: the plain numbered link is used and the WhatsApp window opens at once,
 // with no extra network call.
 
-export type ShareDocType = 'invoice' | 'bill' | 'receipt' | 'payment'
+export type ShareDocType = 'invoice' | 'bill' | 'receipt' | 'payment' | 'cash_sale'
 
 // Feature code used with usePlan().hasFeature(...)
 export const SHARE_FEATURE = 'secure_share_links'
@@ -75,7 +75,7 @@ export async function sendWhatsAppWithLink(opts: {
 // Switches off every link already sent for one document (asks first, then tells the result).
 export async function stopShareLinks(docType: ShareDocType, docId: number | string): Promise<void> {
   if (!window.confirm(
-    `Stop every link already sent for this ${docType}?\n\nAnyone who received an earlier link will no longer be able to open it. You can still send a new link.`
+    `Stop every link already sent for this ${docType.replace('_', ' ')}?\n\nAnyone who received an earlier link will no longer be able to open it. You can still send a new link.`
   )) return
 
   try {

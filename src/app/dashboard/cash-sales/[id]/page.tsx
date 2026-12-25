@@ -17,6 +17,8 @@ import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import { sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
+import { Link2Off } from "lucide-react"
 import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useRole } from "@/contexts/RoleContext"
 import DocOfficerInfo from "@/components/DocOfficerInfo"
@@ -224,11 +226,12 @@ export default function CashSaleDetailPage() {
   const isPartial = !isReturned && dueAmount > 0
   const activePayments = payments.filter(p => (p as any).status !== "reversed")
 
-  const waLink = sale && sale.customer
+  // Secret link: the customer opens it without a login
+  const buildWaLink = (docLink: string) => sale && sale.customer
     ? getWhatsAppLink(
         sale.customer.phone || "",
         composeMessage(sale.customer.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
-          [`View online: https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}`, `Date: ${sale.date}`]),
+          [`View online: ${docLink}`, `Date: ${sale.date}`]),
         sale.customer.country_code
       )
     : ""
@@ -363,11 +366,12 @@ export default function CashSaleDetailPage() {
           {!isReturned && !hasReturns && <button className="oa-btn" onClick={() => router.push(`/dashboard/cash-sales/new?id=${sale.id}`)}><Pencil size={14} /> Edit</button>}
           {!isReturned && canReturn && canReturnMore && <button className="oa-btn" onClick={() => setShowReturn(true)} title="Return all or part of this sale"><Undo2 size={14} /> Return</button>}
           {(isReturned || fullyReturned) && <span className="badge-returned">Returned</span>}
-          {waLink && hasFeature("whatsapp_invoice") && (
-            <a href={waLink} target="_blank" rel="noopener noreferrer" className="oa-btn oa-btn-whatsapp">
+          {sale.customer?.phone && hasFeature("whatsapp_invoice") && (
+            <button className="oa-btn oa-btn-whatsapp" onClick={() => sendWhatsAppWithLink({ secureOn: true, docType: "cash_sale", docId: sale.id, build: buildWaLink })}>
               <Send size={14} /> WhatsApp
-            </a>
+            </button>
           )}
+          {hasFeature("whatsapp_invoice") && <button className="oa-btn" onClick={() => stopShareLinks("cash_sale", sale.id)} title="Switch off every link already sent for this cash sale"><Link2Off size={14} /> Stop links</button>}
           <button className="oa-btn" onClick={handlePrintPDF}>
             <Printer size={14} /> PDF
           </button>
