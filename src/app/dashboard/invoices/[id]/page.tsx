@@ -13,7 +13,7 @@ import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import GatePassChip, { type GatePassData } from "@/components/GatePassChip"
 import EditInvoiceDetails from "@/components/EditInvoiceDetails"
@@ -232,12 +232,14 @@ export default function InvoiceDetailPage() {
   }, [companyId, invoice?.party_id, invoice?.paid])
 
   const buildWaLink = (docLink: string) => invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nYour invoice ${invoice.invoice_no} of ${docAmountText(invoice)} has been generated.\n\n📄 View Online: ${docLink}\n📅 Date: ${invoice.date}\n📆 Due: ${invoice.due_date}\n\nThank you for your business.\n— OneAccounts by Siqbal`)
+    ? getWhatsAppLink(invoice.customer.phone || "", composeMessage(invoice.customer.name, `Your invoice ${invoice.invoice_no} of ${docAmountText(invoice)} has been generated.`,
+        [`View online: ${docLink}`, `Date: ${invoice.date}`, invoice.due_date && `Due: ${invoice.due_date}`]), invoice.customer.country_code)
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
   const buildReminderLink = (docLink: string) => invoice && invoice.customer
-    ? getWhatsAppLink(invoice.customer.phone || "", `Dear ${invoice.customer.name},\n\nFriendly reminder: Your invoice ${invoice.invoice_no} for ${docAmountText(invoice)} is overdue.\n\n📄 View & Pay: ${docLink}\n\nThank you.\n— OneAccounts by Siqbal`)
+    ? getWhatsAppLink(invoice.customer.phone || "", composeMessage(invoice.customer.name, `Friendly reminder: Your invoice ${invoice.invoice_no} for ${docAmountText(invoice)} is overdue.`,
+        [`View and pay: ${docLink}`], "Thank you."), invoice.customer.country_code)
     : ""
   const reminderLink = buildReminderLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 

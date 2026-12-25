@@ -17,7 +17,7 @@ import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useRole } from "@/contexts/RoleContext"
 import DocOfficerInfo from "@/components/DocOfficerInfo"
 import CashSaleReturnModal from "@/components/CashSaleReturnModal"
@@ -227,7 +227,9 @@ export default function CashSaleDetailPage() {
   const waLink = sale && sale.customer
     ? getWhatsAppLink(
         sale.customer.phone || "",
-        `Dear ${sale.customer.name},\n\nYour cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.\n\n📄 View Online: https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}\n📅 Date: ${sale.date}\n\nThank you for your business.\n— OneAccounts by Siqbal`
+        composeMessage(sale.customer.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
+          [`View online: https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}`, `Date: ${sale.date}`]),
+        sale.customer.country_code
       )
     : ""
 

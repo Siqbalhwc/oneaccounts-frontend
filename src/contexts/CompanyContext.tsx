@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, ReactNode } from "react"
 import { setActiveCurrency } from "@/lib/baseCurrency"
+import { setMessageBusinessName } from "@/lib/whatsapp"
 
 interface CompanyData {
   companyId: string          // ← new
@@ -32,6 +33,7 @@ export function CompanyProvider({
 }) {
   // Non-React code (PDFs, exports, message text) reads the base currency from here
   useEffect(() => { setActiveCurrency(value.currency) }, [value.currency])
+  useEffect(() => { setMessageBusinessName(value.companyName) }, [value.companyName])
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>
 }
 

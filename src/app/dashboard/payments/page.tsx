@@ -1,5 +1,6 @@
 "use client"
 
+import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -9,7 +10,7 @@ import { useRouter } from "next/navigation"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2, CheckCircle, AlertCircle, X } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import { fmtMoney } from "@/lib/money"
@@ -224,6 +225,8 @@ export default function PaymentsPage() {
     list.reload()
   }
 
+  const dialCodes = usePartyDialCodes("suppliers", payments.map((r: any) => r.party_id))
+
   const sendWhatsApp = (pay: any) => {
     const supp = supplierMap[pay.party_id]
     if (!supp?.phone) { setBanner({ type: "error", text: "This supplier has no phone number on file, so the WhatsApp message could not be sent." }); return }
@@ -233,8 +236,9 @@ export default function PaymentsPage() {
       docId: pay.id,
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (paymentLink) => {
-        const msg = `Dear ${supp.name}, Your payment ${pay.payment_no} of ${cashAmountText(pay)} has been recorded.\nView Online: ${paymentLink}\nDate: ${pay.payment_date}\nThank you for your business.\n- OneAccounts by Siqbal`
-        return getWhatsAppLink(supp.phone, msg)
+        const msg = composeMessage(supp.name, `Your payment ${pay.payment_no} of ${cashAmountText(pay)} has been recorded.`,
+          [`View online: ${paymentLink}`, `Date: ${pay.payment_date}`])
+        return getWhatsAppLink(supp.phone, msg, dialCodes[pay.party_id])
       },
     })
   }

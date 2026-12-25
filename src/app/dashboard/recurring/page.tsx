@@ -12,7 +12,7 @@ import { Plus } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import CurrencyTag from "@/components/CurrencyTag"
 import LinesEditor, { linesFromPlan, linesToPayload, type LineState, type ProjectOpt, type TaxCodeOpt } from "@/components/recurring/LinesEditor"
@@ -237,19 +237,9 @@ function RecurringContent() {
       docType: "invoice",
       docId: invoiceId,
       build: (invoiceLink) => {
-        const message = [
-          `Dear ${d.customer_name},`,
-          ``,
-          `Your invoice ${invoiceNo} of ${baseCur} ${fmtMoney(total)} has been generated.`,
-          ``,
-          `📄 View Online: ${invoiceLink}`,
-          `📅 Date: ${String(d.period_date).slice(0, 10)}`,
-          `📆 Due: ${String(d.due_date).slice(0, 10)}`,
-          ``,
-          `Thank you for your business.`,
-          `— OneAccounts by Siqbal`,
-        ].join("\n")
-        return getWhatsAppLink(d.customer_phone, message)
+        const message = composeMessage(d.customer_name, `Your invoice ${invoiceNo} of ${baseCur} ${fmtMoney(total)} has been generated.`,
+          [`View online: ${invoiceLink}`, `Date: ${String(d.period_date).slice(0, 10)}`, `Due: ${String(d.due_date).slice(0, 10)}`])
+        return getWhatsAppLink(d.customer_phone, message, d.customer_country_code)
       },
       onError: (m) => setBanner({ kind: "err", text: m }),
     })

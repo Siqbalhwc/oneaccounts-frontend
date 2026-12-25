@@ -11,7 +11,7 @@ import { generatePaymentPDF } from "@/lib/pdf/paymentPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -125,7 +125,7 @@ export default function PaymentDetailPage() {
         if (pmt.party_id && pmt.party_type === "supplier") {
           const { data: supp } = await supabase
             .from("suppliers")
-            .select("name, code, phone, email")
+            .select("name, code, phone, country_code, email")
             .eq("id", pmt.party_id)
             .single()
           pmt.supplier = supp || undefined
@@ -188,7 +188,9 @@ export default function PaymentDetailPage() {
   const buildWaLink = (docLink: string) => payment && payment.supplier
     ? getWhatsAppLink(
         payment.supplier.phone || "",
-        `Dear ${payment.supplier.name}, Your payment ${payment.payment_no} of ${cashAmountText(payment)} has been recorded.\nView Online: ${docLink}\nDate: ${payment.payment_date}\nThank you for your business.\n— ${companyName || "OneAccounts"}`
+        composeMessage(payment.supplier.name, `Your payment ${payment.payment_no} of ${cashAmountText(payment)} has been recorded.`,
+          [`View online: ${docLink}`, `Date: ${payment.payment_date}`]),
+        (payment.supplier as any).country_code
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/payment/${payment?.id}`)

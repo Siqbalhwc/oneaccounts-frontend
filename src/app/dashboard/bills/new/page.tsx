@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { docCurrency } from "@/lib/baseCurrency"
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -19,7 +20,7 @@ import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from "@/lib/line-calc"
 import LineCalcInput from "@/components/LineCalcInput"
 import { getLabel, type BusinessType } from "@/lib/labels"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import { whtCodeUsable, normBase } from "@/lib/wht"
@@ -250,7 +251,7 @@ export default function NewBillPage() {
     const targetId = cid || companyId
     if (!targetId) return
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
+      .select("id,code,name,phone,country_code,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
       .eq("company_id", targetId)
       .order("name")
       .then(r => { if (r.data) setSuppliers(r.data) })
@@ -433,7 +434,7 @@ export default function NewBillPage() {
     if (!companyId) return
     setRefreshingSuppliers(true)
     supabase.from("suppliers")
-      .select("id,code,name,phone,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
+      .select("id,code,name,phone,country_code,balance,payment_terms,default_project_id,default_location_id,default_activity_id,currency_code,ntn,strn")
       .eq("companyId", companyId)
       .order("name")
       .then(r => {
@@ -1238,8 +1239,9 @@ export default function NewBillPage() {
                   docType: "bill",
                   docId: savedBillId,
                   build: (billLink) => {
-                    const msg = `Dear ${selectedSupplier.name}, Your bill ${savedBillNo} of ${dc.code} ${fmtMoney(grossTotal)} has been recorded.\nView Online: ${billLink}\nDate: ${billDate}   Due: ${dueDate}\nThank you for your business.\n- OneAccounts by Siqbal`
-                    return getWhatsAppLink(selectedSupplier.phone, msg)
+                    const msg = composeMessage(selectedSupplier.name, `Your bill ${savedBillNo} of ${docCurrency(dc.code)} ${fmtMoney(grossTotal)} has been recorded.`,
+                      [`View online: ${billLink}`, `Date: ${billDate}`, dueDate && `Due: ${dueDate}`])
+                    return getWhatsAppLink(selectedSupplier.phone, msg, (selectedSupplier as any).country_code)
                   },
                 })}
               >

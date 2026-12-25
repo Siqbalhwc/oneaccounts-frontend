@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -9,7 +10,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import SalesReturnModal from "@/components/SalesReturnModal"
@@ -226,6 +227,8 @@ export default function InvoicesPage() {
     return sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
   }
 
+  const dialCodes = usePartyDialCodes("customers", invoices.map((r: any) => r.party_id))
+
   const sendWhatsApp = (inv: any) => {
     const cust = customerMap[inv.party_id]
     if (!cust?.phone) { alert("No phone number."); return }
@@ -234,19 +237,9 @@ export default function InvoicesPage() {
       docType: "invoice",
       docId: inv.id,
       build: (invoiceLink) => {
-        const message = [
-          `Dear ${cust.name},`,
-          ``,
-          `Your invoice ${inv.invoice_no} of ${docAmountText(inv)} has been generated.`,
-          ``,
-          `📄 View Online: ${invoiceLink}`,
-          `📅 Date: ${inv.date}`,
-          `📆 Due: ${inv.due_date}`,
-          ``,
-          `Thank you for your business.`,
-          `— OneAccounts by Siqbal`,
-        ].join("\n")
-        return getWhatsAppLink(cust.phone, message)
+        const message = composeMessage(cust.name, `Your invoice ${inv.invoice_no} of ${docAmountText(inv)} has been generated.`,
+          [`View online: ${invoiceLink}`, `Date: ${inv.date}`, inv.due_date && `Due: ${inv.due_date}`])
+        return getWhatsAppLink(cust.phone, message, dialCodes[inv.party_id])
       },
     })
   }
@@ -259,17 +252,9 @@ export default function InvoicesPage() {
       docType: "invoice",
       docId: inv.id,
       build: (invoiceLink) => {
-        const message = [
-          `Dear ${cust.name},`,
-          ``,
-          `Friendly reminder: Your invoice ${inv.invoice_no} for ${docAmountText(inv)} is overdue.`,
-          ``,
-          `📄 View & Pay: ${invoiceLink}`,
-          ``,
-          `Thank you.`,
-          `— OneAccounts by Siqbal`,
-        ].join("\n")
-        return getWhatsAppLink(cust.phone, message)
+        const message = composeMessage(cust.name, `Friendly reminder: Your invoice ${inv.invoice_no} for ${docAmountText(inv)} is overdue.`,
+          [`View and pay: ${invoiceLink}`], "Thank you.")
+        return getWhatsAppLink(cust.phone, message, dialCodes[inv.party_id])
       },
     })
   }

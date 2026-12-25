@@ -3,6 +3,7 @@
 // fcDocView() swaps the foreign figures into the normal fields, so every existing screen, PDF and
 // message that reads total / paid / unit_price shows the foreign amounts without further changes.
 // For PKR documents it returns the document untouched.
+import { docCurrency } from "@/lib/baseCurrency"
 import { round2, fmtMoney } from "@/lib/money"
 
 export function isForeignDoc(doc: any): boolean {
@@ -30,5 +31,5 @@ export function fcDocView<T extends Record<string, any>>(doc: T): T {
 
 // "USD 395.33" or "PKR 1,000.00" - for WhatsApp texts. Works on a document after fcDocView().
 export function docAmountText(doc: any): string {
-  return (doc?.currency_code || "PKR") + " " + fmtMoney(Number(doc?.total || 0))
+  return docCurrency(doc?.currency_code) + " " + fmtMoney(Number(doc?.total || 0))
 }

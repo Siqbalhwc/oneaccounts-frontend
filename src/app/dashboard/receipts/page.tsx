@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2, CheckCircle, AlertCircle, X } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import { fmtMoney } from "@/lib/money"
@@ -223,16 +223,15 @@ export default function ReceiptsPage() {
   const sendWhatsApp = (rec: any) => {
     const cust = customerMap[rec.party_id]
     if (!cust?.phone) { setBanner({ type: "error", text: "This customer has no phone number on file, so the WhatsApp message could not be sent." }); return }
-    const code = (cust.country_code || "+92").replace(/\D/g, "")
-    const phone = cust.phone.replace(/\D/g, "")
     sendWhatsAppWithLink({
       secureOn: hasFeature(SHARE_FEATURE),
       docType: "receipt",
       docId: rec.id,
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (receiptLink) => {
-        const msg = `Dear ${cust.name}, Your receipt ${rec.receipt_no} of ${cashAmountText(rec)} has been recorded.\nView Online: ${receiptLink}\nDate: ${rec.date}\nThank you for your business.\n- OneAccounts by Siqbal`
-        return getWhatsAppLink(phone, msg)
+        const msg = composeMessage(cust.name, `Your receipt ${rec.receipt_no} of ${cashAmountText(rec)} has been recorded.`,
+          [`View online: ${receiptLink}`, `Date: ${rec.date}`])
+        return getWhatsAppLink(cust.phone, msg, cust.country_code)
       },
     })
   }

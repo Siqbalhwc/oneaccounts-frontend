@@ -12,7 +12,7 @@ import { generateBillPDF } from "@/lib/pdf/billPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
 import { useCompany } from "@/contexts/CompanyContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { useRole } from "@/contexts/RoleContext"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
@@ -125,7 +125,7 @@ export default function BillDetailPage() {
       if (b.party_id) {
         const { data: supp } = await supabase
           .from("suppliers")
-          .select("name, code, phone, address, email, payment_terms")
+          .select("name, code, phone, country_code, address, email, payment_terms")
           .eq("id", b.party_id)
           .single()
         b.supplier = supp || undefined
@@ -193,7 +193,9 @@ export default function BillDetailPage() {
   const buildWaLink = (docLink: string) => bill && bill.supplier
     ? getWhatsAppLink(
         bill.supplier.phone || "",
-        `Dear ${bill.supplier.name}, Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.\nView Online: ${docLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts`
+        composeMessage(bill.supplier.name, `Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.`,
+          [`View online: ${docLink}`, `Date: ${bill.date}`, bill.due_date && `Due: ${bill.due_date}`]),
+        (bill.supplier as any).country_code
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/bill/${bill?.id}`)

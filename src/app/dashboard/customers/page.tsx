@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -11,7 +12,7 @@ import { Plus, Eye, Edit, Trash2, RotateCcw, Search, ArrowUpDown, ArrowUp, Arrow
 import RoleGuard from "@/components/RoleGuard"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import CustomerVendorLink from "@/components/CustomerVendorLink"
 import type { RowAction } from "@/components/RowActionsMenu"
 import ActionSlots from "@/components/ActionSlots"
@@ -310,17 +311,12 @@ export default function CustomersPage() {
   }
 
   // WhatsApp for customer  send a friendly message with balance info
+  const dialCodes = usePartyDialCodes("customers", customers.map((c: any) => c.id))
+
   const sendWhatsApp = (cust: any) => {
     if (!cust.phone) { alert("No phone number for this customer."); return }
-    const message = [
-      `Dear ${cust.name},`,
-      ``,
-      `Your current balance with us is ${fcBal[cust.id] ? fcBal[cust.id].ccy + " " + fmtFc(fcBal[cust.id].bal) : baseCur + " " + (cust.balance || 0).toLocaleString()}.`,
-      `Thank you for your business!`,
-      ``,
-      ` OneAccounts`
-    ].join("\n")
-    const link = getWhatsAppLink(cust.phone, message)
+    const message = composeMessage(cust.name, `Your current balance with us is ${fcBal[cust.id] ? fcBal[cust.id].ccy + " " + fmtFc(fcBal[cust.id].bal) : baseCur + " " + (cust.balance || 0).toLocaleString()}.`)
+    const link = getWhatsAppLink(cust.phone, message, cust.country_code || dialCodes[cust.id])
     if (link) window.open(link, "_blank")
   }
 

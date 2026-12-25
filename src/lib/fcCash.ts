@@ -1,6 +1,7 @@
 // Multi-Currency (Stage 3C): show a foreign-currency RECEIPT / PAYMENT in its own currency.
 // The books keep PKR (amount = PKR cash); the foreign figures sit beside it (amount_fc, exchange_rate, fx_gain_loss).
 // Every helper returns the normal PKR behaviour for a PKR document.
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import { fmtMoney } from "@/lib/money"
 
 export function isForeignCash(doc: any): boolean {
@@ -18,7 +19,7 @@ export function fmtFxRate(n: any): string {
 export function cashAmountText(doc: any): string {
   return isForeignCash(doc)
     ? doc.currency_code + " " + fmtMoney(Number(doc.amount_fc ?? 0))
-    : "PKR " + fmtMoney(Number(doc?.amount ?? 0))
+    : getActiveCurrency() + " " + fmtMoney(Number(doc?.amount ?? 0))
 }
 
 // gain = +, loss = - (as stored for both receipts and payments)

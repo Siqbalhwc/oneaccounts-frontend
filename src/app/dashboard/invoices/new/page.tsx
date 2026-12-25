@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import { docCurrency } from "@/lib/baseCurrency"
+import { composeMessage, getWhatsAppLink } from "@/lib/whatsapp"
 import { Suspense } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -849,27 +851,16 @@ function NewInvoicePageContent() {
 
   const waLink = (secureLink?: string | null) => {
     if (!selectedCustomer) return ""
-    const code = (selectedCustomer.country_code || "+92").replace(/\D/g, "")
     const phone = (selectedCustomer.phone || "").replace(/\D/g, "")
     if (!phone) return ""
     const invoiceLink = secureLink || (invoiceIdForLink
       ? `https://app.oneaccountsbysiqbal.com/invoice/${invoiceIdForLink}`
       : null)
     const customerDisplayName = selectedCustomer.name?.trim() || selectedCustomer.phone || "Customer"
-    const actualCompanyName = company?.name || company?.company_name || "OneAccounts"
-    const msg = [
-      `Dear ${customerDisplayName},`,
-      ``,
-      `Your invoice of ${dc.code} ${fmtMoney(totalAmount)} has been generated.`,
-      invoiceLink ? `` : `(Save the invoice first to get a link.)`,
-      invoiceLink ? `📄 View Online: ${invoiceLink}` : "",
-      `📅 Date: ${invoiceDate}`,
-      `📆 Due: ${dueDate}`,
-      ``,
-      `Thank you for your business.`,
-      `— ${actualCompanyName}`,
-    ].filter(line => line !== "").join("\n")
-    return `https://wa.me/${code}${phone}?text=${encodeURIComponent(msg)}`
+    const msg = composeMessage(customerDisplayName, `Your invoice of ${docCurrency(dc.code)} ${fmtMoney(totalAmount)} has been generated.`, [
+      invoiceLink ? `View online: ${invoiceLink}` : "(Save the invoice first to get a link.)",
+      `Date: ${invoiceDate}`, dueDate && `Due: ${dueDate}`])
+    return getWhatsAppLink(selectedCustomer.phone || "", msg, selectedCustomer.country_code)
   }
 
   const handleWhatsAppWithPDF = async () => {
@@ -966,19 +957,10 @@ function NewInvoicePageContent() {
           .from("invoice-pdfs")
           .getPublicUrl(filePath)
         const pdfLink = publicUrlData.publicUrl
-        const msg = [
-          `Dear ${customerDisplayName},`,
-          ``,
-          `Your invoice of ${dc.code} ${fmtMoney(grandTotal)} has been generated.`,
-          invoiceLink ? `📄 View Online: ${invoiceLink}` : "",
-          `📎 Download PDF: ${pdfLink}`,
-          `📅 Date: ${invoiceDate}`,
-          `📆 Due: ${dueDate}`,
-          ``,
-          `Thank you for your business.`,
-          `— ${actualCompanyName}`,
-        ].filter(line => line !== "").join("\n")
-        const waURL = `https://wa.me/${(selectedCustomer.country_code || "+92").replace(/\D/g, "")}${phone}?text=${encodeURIComponent(msg)}`
+        const msg = composeMessage(customerDisplayName, `Your invoice of ${docCurrency(dc.code)} ${fmtMoney(grandTotal)} has been generated.`, [
+          invoiceLink && `View online: ${invoiceLink}`, `Download PDF: ${pdfLink}`,
+          `Date: ${invoiceDate}`, dueDate && `Due: ${dueDate}`])
+        const waURL = getWhatsAppLink(selectedCustomer.phone || "", msg, selectedCustomer.country_code)
         window.open(waURL, "_blank")
         return
       }

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -9,7 +10,7 @@ import { useRouter } from "next/navigation"
 import { Plus, Eye, Search, ArrowUpDown, ArrowUp, ArrowDown, Undo2 } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink } from "@/lib/shareLinkClient"
 import ActionSlots from "@/components/ActionSlots"
 import PurchaseReturnModal from "@/components/PurchaseReturnModal"
@@ -209,6 +210,8 @@ export default function BillsPage() {
     return sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
   }
 
+  const dialCodes = usePartyDialCodes("suppliers", bills.map((r: any) => r.party_id))
+
   const sendWhatsApp = (bill: any) => {
     const supp = supplierMap[bill.party_id]
     if (!supp?.phone) { alert("No phone number for this supplier."); return }
@@ -217,8 +220,9 @@ export default function BillsPage() {
       docType: "bill",
       docId: bill.id,
       build: (billLink) => {
-        const message = `Dear ${supp.name}, Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.\nView Online: ${billLink}\nDate: ${bill.date}   Due: ${bill.due_date}\nThank you for your business.\n- OneAccounts by Siqbal`
-        return getWhatsAppLink(supp.phone, message)
+        const message = composeMessage(supp.name, `Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.`,
+          [`View online: ${billLink}`, `Date: ${bill.date}`, bill.due_date && `Due: ${bill.due_date}`])
+        return getWhatsAppLink(supp.phone, message, dialCodes[bill.party_id])
       },
     })
   }
@@ -226,8 +230,8 @@ export default function BillsPage() {
   const sendReminder = (bill: any) => {
     const supp = supplierMap[bill.party_id]
     if (!supp?.phone) { alert("No phone number for this supplier."); return }
-    const message = `Reminder: Your bill ${bill.invoice_no} for ${docAmountText(bill)} is overdue. Please make payment at your earliest convenience.`
-    const link = getWhatsAppLink(supp.phone, message)
+    const message = composeMessage(supp.name, `Reminder: Your bill ${bill.invoice_no} for ${docAmountText(bill)} is overdue. Please make payment at your earliest convenience.`, [], "Thank you.")
+    const link = getWhatsAppLink(supp.phone, message, dialCodes[bill.party_id])
     if (link) window.open(link, "_blank")
   }
 

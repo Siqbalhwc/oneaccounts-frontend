@@ -13,7 +13,7 @@ import { usePlan } from "@/contexts/PlanContext"
 import { generateReceiptPDF } from "@/lib/pdf/receiptPDF"
 import { useCompany } from "@/contexts/CompanyContext"
 import RecordHistory from "@/components/RecordHistory"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { SHARE_FEATURE, sendWhatsAppWithLink, stopShareLinks } from "@/lib/shareLinkClient"
 import { fmtMoney } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -163,7 +163,9 @@ export default function ReceiptDetailPage() {
   const buildWaLink = (docLink: string) => customer?.phone
     ? getWhatsAppLink(
         customer.phone,
-        `Dear ${customer.name}, Your receipt ${receipt?.receipt_no} of ${cashAmountText(receipt)} has been recorded.\nView Online: ${docLink}\nDate: ${receipt?.date}\nThank you for your business.\n— OneAccounts`
+        composeMessage(customer.name, `Your receipt ${receipt?.receipt_no} of ${cashAmountText(receipt)} has been recorded.`,
+          [`View online: ${docLink}`, `Date: ${receipt?.date}`]),
+        customer.country_code
       )
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/receipt/${receipt?.id}`)

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -9,7 +10,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { Plus, Eye, Edit, Search, ArrowUpDown, ArrowUp, ArrowDown, FileText, Send, Undo2, Receipt } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
-import { getWhatsAppLink } from "@/lib/whatsapp"
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import { generateCashSaleSlipPDF, openCashSaleSlip, SlipWidth } from "@/lib/pdf/cashSaleSlipPDF"
@@ -235,22 +236,15 @@ export default function CashSalesListPage() {
     return sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />
   }
 
+  const dialCodes = usePartyDialCodes("customers", sales.map((s: any) => s.party_id))
+
   const sendWhatsApp = (sale: any) => {
     const cust = customerMap[sale.party_id]
     if (!cust?.phone) { alert("No phone number."); return }
     const link = `https://app.oneaccountsbysiqbal.com/dashboard/cash-sales/${sale.id}`
-    const message = [
-      `Dear ${cust.name},`,
-      ``,
-      `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
-      ``,
-      `📄 View Online: ${link}`,
-      `📅 Date: ${sale.date}`,
-      ``,
-      `Thank you for your business.`,
-      `— OneAccounts by Siqbal`,
-    ].join("\n")
-    const waLink = getWhatsAppLink(cust.phone, message)
+    const message = composeMessage(cust.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(sale.total)} has been recorded.`,
+      [`View online: ${link}`, `Date: ${sale.date}`])
+    const waLink = getWhatsAppLink(cust.phone, message, dialCodes[sale.party_id])
     if (waLink) window.open(waLink, "_blank")
   }
 

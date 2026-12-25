@@ -1,5 +1,6 @@
 "use client"
 
+import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
@@ -20,8 +21,8 @@ const SHORT = (n: number) => {
   if (a >= 1_000)     return (n / 1_000).toFixed(0) + "K"
   return String(n)
 }
-const waLink = (phone: string, no: string, bal: number, name: string, cur: string) =>
-  `https://wa.me/${phone}?text=${encodeURIComponent(`Dear ${name},\nPayment of ${cur} ${bal.toLocaleString()} for invoice ${no} is overdue.\nPlease clear at your earliest convenience. 🙏`)}`
+const waLink = (phone: string, no: string, bal: number, name: string, cur: string, code?: string) =>
+  getWhatsAppLink(phone, composeMessage(name, `Payment of ${cur} ${bal.toLocaleString()} for invoice ${no} is overdue.`, ["Please clear at your earliest convenience."], "Thank you."), code)
 
 // ── Bulletproof company ID resolver with 3‑second timeout ──
 async function getActiveCompanyId(supabase: any): Promise<string> {
@@ -285,14 +286,14 @@ export default function PremiumDashboardPage() {
       // Overdue
       const overdueData = Array.isArray(overdueRes?.data) ? overdueRes.data : []
       const partyIds = overdueData.map((i: any) => i.party_id).filter(Boolean)
-      let customerMap: Record<number, { name: string; phone: string }> = {}
+      let customerMap: Record<number, { name: string; phone: string; code?: string }> = {}
       if (partyIds.length > 0) {
         try {
           const custRes = await Promise.resolve(
-            supabase.from("customers").select("id,name,phone").in("id", partyIds).eq("company_id", cid)
+            supabase.from("customers").select("id,name,phone,country_code").in("id", partyIds).eq("company_id", cid)
           ).catch(() => null)
           if (custRes?.data && Array.isArray(custRes.data)) {
-            custRes.data.forEach((c: any) => { customerMap[c.id] = { name: c.name, phone: c.phone } })
+            custRes.data.forEach((c: any) => { customerMap[c.id] = { name: c.name, phone: c.phone, code: c.country_code } })
           }
         } catch {}
       }
@@ -300,6 +301,7 @@ export default function PremiumDashboardPage() {
         id: inv.id, invoice_no: inv.invoice_no,
         customer_name: customerMap[inv.party_id]?.name || "Unknown",
         customer_phone: customerMap[inv.party_id]?.phone || "",
+        customer_code: customerMap[inv.party_id]?.code || "",
         balance: (inv.total || 0) - (inv.paid || 0),
         due_date: inv.due_date,
       })))
@@ -503,7 +505,7 @@ export default function PremiumDashboardPage() {
                     <div style={{ textAlign: "right", fontWeight: 700, color: "#1E293B", fontSize: 12 }}>{PKR(inv.balance, baseCur)}</div>
                     <div style={{ textAlign: "right" }}>
                       {inv.customer_phone
-                        ? <a href={waLink(inv.customer_phone, inv.invoice_no, inv.balance, inv.customer_name, baseCur)} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#25D366", color: "white", padding: "4px 9px", borderRadius: 6, fontSize: 11, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}><MessageCircle size={11}/> Remind</a>
+                        ? <a href={waLink(inv.customer_phone, inv.invoice_no, inv.balance, inv.customer_name, baseCur, inv.customer_code)} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "#25D366", color: "white", padding: "4px 9px", borderRadius: 6, fontSize: 11, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}><MessageCircle size={11}/> Remind</a>
                         : <span style={{ fontSize: 10, color: "#CBD5E1" }}>No phone</span>
                       }
                     </div>
