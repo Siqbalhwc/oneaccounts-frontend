@@ -13,3 +13,14 @@ export async function companyTodayFor(companyId?: string | null): Promise<string
   const { data } = await db.from('companies').select('timezone').eq('id', companyId).maybeSingle()
   return todayInTimeZone((data as any)?.timezone)
 }
+
+export async function companyCurrencyFor(companyId?: string | null): Promise<string> {
+  if (!companyId) return 'PKR'
+  const db = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  )
+  const { data } = await db.from('companies').select('base_currency_code').eq('id', companyId).maybeSingle()
+  return (data as any)?.base_currency_code || 'PKR'
+}

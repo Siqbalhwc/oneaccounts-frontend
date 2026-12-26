@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
+import { currencySign } from "@/lib/baseCurrency"
 import { docCurrency } from "@/lib/baseCurrency"
 import { composeMessage, getWhatsAppLink } from "@/lib/whatsapp"
 import { Suspense } from "react"
@@ -53,6 +55,7 @@ function NewInvoicePageContent() {
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -568,7 +571,7 @@ function NewInvoicePageContent() {
 
   // Withholding tax estimate (customer deducts it when paying)
   const whtCodes = taxCodes.filter((tc: any) => tc.tax_category_code === "wht" && (whtCodeUsable(tc, invoiceDate) || String(tc.id) === whtCodeId))
-  const whtShown = taxEnabled && !dc.isForeign
+  const whtShown = taxEnabled && !dc.isForeign && (isPkCompany || !!whtCodeId)
   const selWhtBase = normBase(((taxCodes.find((tc: any) => String(tc.id) === whtCodeId) || {}) as any).wht_base)
   const whtEst = whtShown && whtCodeId ? Math.min(round2(whtAmount || 0), grandTotal) : 0
   useEffect(() => {
@@ -1447,7 +1450,7 @@ function NewInvoicePageContent() {
                           {discOn ? (
                             <div className="disc-wrapper" title={calcItems[idx] && calcItems[idx].discount_amount > 0 ? `Discount ${fmtMoney(calcItems[idx].discount_amount)} - line after discount ${fmtMoney(calcItems[idx].net_amount)}` : "Discount on this line"}>
                               <select className="inv-select" style={{ height: 32, fontSize: 11, width: 50, flex: "none", padding: "0 2px" }} value={item.discount_type || "amount"} onChange={e => setLineDiscount(idx, { discount_type: e.target.value })}>
-                                <option value="amount">Rs</option>
+                                <option value="amount">{currencySign()}</option>
                                 <option value="percent">%</option>
                               </select>
                               <input className="inv-input" inputMode="decimal" style={{ height: 32, fontSize: 12, textAlign: "right", minWidth: 50, flex: 1 }} value={item.discount_value === 0 || item.discount_value == null ? "" : String(item.discount_value)} placeholder="0" onChange={e => setLineDiscount(idx, { discount_type: item.discount_type || "amount", discount_value: e.target.value.replace(/[^0-9.]/g, "") })} />

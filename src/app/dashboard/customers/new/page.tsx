@@ -1,5 +1,6 @@
 "use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -40,6 +41,7 @@ export default function NewCustomerPage() {
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -406,7 +408,7 @@ export default function NewCustomerPage() {
               <input className="input" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
 
-            {hasFeature("show_ntn_strn") && (
+            {isPkCompany && hasFeature("show_ntn_strn") && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 16 }}>
                 <div>
                   <label className="label">NTN</label>

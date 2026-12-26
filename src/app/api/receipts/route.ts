@@ -1,4 +1,4 @@
-import { companyTodayFor } from '@/lib/companyTimeServer'
+import { companyTodayFor, companyCurrencyFor } from '@/lib/companyTimeServer'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
 
       if (allocAmt > remaining + 0.001) {
         return NextResponse.json({
-          error: `Allocation PKR ${allocAmt.toLocaleString()} exceeds remaining due PKR ${remaining.toLocaleString()} for invoice ${invId}`
+          error: `Allocation ${await companyCurrencyFor(companyId)} ${allocAmt.toLocaleString()} exceeds remaining due ${await companyCurrencyFor(companyId)} ${remaining.toLocaleString()} for invoice ${invId}`
         }, { status: 400 })
       }
 
@@ -450,7 +450,7 @@ export async function PUT(request: NextRequest) {
 
       if (allocAmt > remaining + 0.001) {
         return NextResponse.json({
-          error: `Allocation PKR ${allocAmt.toLocaleString()} exceeds remaining due PKR ${remaining.toLocaleString()} for invoice ${invId}`
+          error: `Allocation ${await companyCurrencyFor(companyId)} ${allocAmt.toLocaleString()} exceeds remaining due ${await companyCurrencyFor(companyId)} ${remaining.toLocaleString()} for invoice ${invId}`
         }, { status: 400 })
       }
 

@@ -24,3 +24,8 @@ export function currencyName(code: string): string {
 export function docCurrency(code?: string | null): string {
   return code && code !== "PKR" ? code : active
 }
+
+// Short sign beside amounts: "Rs" for Pakistan as before, the currency code elsewhere.
+export function currencySign(code: string = active): string {
+  return code === "PKR" ? "Rs" : code
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -39,6 +40,7 @@ export default function NewPaymentPage() {
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")   // null for new, string for edit
 
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -626,6 +628,8 @@ export default function NewPaymentPage() {
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
 
+  const showWht = isPkCompany || billRows.some((b: any) => !!b.wht_tax_code_id)
+
   return (
     <div className="page-wrap oa-form" style={{ padding: "16px", background: "var(--bg)", minHeight: "100%", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
@@ -875,9 +879,9 @@ export default function NewPaymentPage() {
                         <th style={{ width: 30 }}></th>
                         <th>Bill</th>
                         <th>Gross Due</th>
-                        <th>WHT Rate</th>
+                        {showWht && <th>WHT Rate</th>}
                         <th style={{ textAlign: "right" }}>Net to Pay</th>
-                        <th style={{ textAlign: "right" }}>Gross / WHT Applied</th>
+                        <th style={{ textAlign: "right" }}>{showWht ? "Gross / WHT Applied" : "Gross Applied"}</th>
                         <th style={{ textAlign: "right" }}>Balance After</th>
                         <th></th>
                       </tr>
@@ -891,10 +895,10 @@ export default function NewPaymentPage() {
                               onChange={toggleOpeningAllocation}
                             />
                           </td>
-                          <td colSpan={3}>
+                          <td colSpan={showWht ? 3 : 2}>
                             <span style={{ fontWeight: 600 }}>Opening Balance</span>
                             <span style={{ marginLeft: 8, fontSize: 12, color: "var(--text-muted)" }}>
-                              (no WHT applies) - Total {fmtMoney(supplierOpeningTotal)} / Paid {fmtMoney(supplierOpeningPaid)} / Due {fmtMoney(supplierOpeningBalance)}
+                              {showWht ? "(no WHT applies) - " : ""}Total {fmtMoney(supplierOpeningTotal)} / Paid {fmtMoney(supplierOpeningPaid)} / Due {fmtMoney(supplierOpeningBalance)}
                             </span>
                           </td>
                           <td style={{ textAlign: "right" }}>
@@ -912,11 +916,11 @@ export default function NewPaymentPage() {
                           <td><input className="chk-box" type="checkbox" checked={bill.gross > 0} onChange={() => toggleBill(bill)} /></td>
                           <td>{bill.invoice_no}</td>
                           <td style={{ fontWeight: 600 }}>{fmtMoney(bill.due)}</td>
-                          <td>
+                          {showWht && <td>
                             {bill.wht_tax_code_id
                               ? <span style={{ whiteSpace: "nowrap" }}><input type="number" step="0.01" min="0" max="100" value={bill.nominalRate} onChange={e => updateRate(bill, parseFloat(e.target.value) || 0)} style={{ width: 62, height: 28, border: "1px solid var(--border)", borderRadius: 4, padding: "2px 6px", textAlign: "right", background: "var(--bg)", color: "var(--text)" }} /> %{bill.wht_base === "net" ? <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}>on net</span> : null}</span>
                               : "—"}
-                          </td>
+                          </td>}
                           <td style={{ textAlign: "right" }}>
                             <input
                               className="alloc-input"
@@ -927,7 +931,7 @@ export default function NewPaymentPage() {
                             />
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
-                            {fmtMoney(bill.gross)} / {fmtMoney(bill.wht)}
+                            {fmtMoney(bill.gross)}{showWht ? ` / ${fmtMoney(bill.wht)}` : ""}
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
                             {fmtMoney(bill.remainingGross)}
@@ -943,22 +947,22 @@ export default function NewPaymentPage() {
                         </tr>
                       ))}
                       <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
-                        <td colSpan={5} style={{ textAlign: "right" }}>Allocated (Gross)</td>
+                        <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Allocated (Gross)</td>
                         <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalGrossAllocated)}</td>
                       </tr>
                       {totalWhtDeducted > 0 && (
                         <tr style={{ color: "var(--text-muted)" }}>
-                          <td colSpan={5} style={{ textAlign: "right" }}>WHT → Withholding Tax Payable</td>
+                          <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>WHT → Withholding Tax Payable</td>
                           <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalWhtDeducted)}</td>
                         </tr>
                       )}
                       <tr style={{ fontWeight: 600 }}>
-                        <td colSpan={5} style={{ textAlign: "right" }}>Net Payment from Bank</td>
+                        <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Net Payment from Bank</td>
                         <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalNetAllocated)}</td>
                       </tr>
                       {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
                         <tr style={{ fontSize: 12, color: "var(--danger)" }}>
-                          <td colSpan={5} style={{ textAlign: "right", paddingTop: 4 }}>
+                          <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} {fx.code} {fmtMoney(Math.abs(difference))}
                           </td>
                           <td colSpan={3} style={{ textAlign: "right", paddingTop: 4, fontWeight: 600 }}>
@@ -968,7 +972,7 @@ export default function NewPaymentPage() {
                       )}
                       {isOverAllocated && (
                         <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
-                          <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                          <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Allocation exceeds the payment amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
                           </td>
                         </tr>

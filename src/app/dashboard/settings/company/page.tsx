@@ -1,5 +1,6 @@
 "use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { Upload, Save } from "lucide-react"
@@ -16,6 +17,7 @@ interface CompanySettings {
 }
 
 export default function CompanySettingsPage() {
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -279,7 +281,7 @@ export default function CompanySettingsPage() {
               style={{ resize: "vertical" }}
             />
           </div>
-          {hasFeature("show_ntn_strn") && (
+          {isPkCompany && hasFeature("show_ntn_strn") && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 20 }}>
               <div>
                 <label className="inv-label">NTN</label>

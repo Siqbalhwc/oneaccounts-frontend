@@ -1,3 +1,4 @@
+import { ymdLocal } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 
@@ -43,15 +44,13 @@ export function useFiscalYear() {
     fiscalYearStart = new Date(currentYear - 1, startMonth - 1, 1)
   }
 
-  const fiscalYearEnd = new Date(fiscalYearStart)
-  fiscalYearEnd.setFullYear(fiscalYearEnd.getFullYear() + 1)
-  fiscalYearEnd.setMonth(fiscalYearEnd.getMonth() - 1)
-  fiscalYearEnd.setDate(0)   // last day of previous month
+  // Day 0 of the start month next year = last day of the month before it
+  const fiscalYearEnd = new Date(fiscalYearStart.getFullYear() + 1, startMonth - 1, 0)
 
   return {
     startMonth,
-    fiscalYearStart: fiscalYearStart.toISOString().split("T")[0],
-    fiscalYearEnd: fiscalYearEnd.toISOString().split("T")[0],
+    fiscalYearStart: ymdLocal(fiscalYearStart),
+    fiscalYearEnd: ymdLocal(fiscalYearEnd),
     loading,
   }
 }

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { currencySign } from "@/lib/baseCurrency"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, Fragment } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -395,7 +396,7 @@ export default function InvestorCapitalPage() {
           </select>
           {selectedProjectId && (
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>
-              Site Budget: <strong style={{ color: "var(--text)" }}>{siteBudgetLoading ? "Loading..." : `Rs ${siteBudget.toLocaleString()}`}</strong>
+              Site Budget: <strong style={{ color: "var(--text)" }}>{siteBudgetLoading ? "Loading..." : `${currencySign(baseCur)} ${siteBudget.toLocaleString()}`}</strong>
             </div>
           )}
         </div>
@@ -448,7 +449,7 @@ export default function InvestorCapitalPage() {
                   onChange={e => setEditPctValue(Number(e.target.value))}
                 />
                 <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>
-                  Target Contribution at this %: <strong style={{ color: "var(--text)" }}>Rs {targetContribution(editPctValue).toLocaleString()}</strong>
+                  Target Contribution at this %: <strong style={{ color: "var(--text)" }}>{currencySign(baseCur)} {targetContribution(editPctValue).toLocaleString()}</strong>
                   <span style={{ display: "block", marginTop: 2 }}>Note: editing % does not change any contribution already recorded - it only affects future profit-share calculations.</span>
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
@@ -492,8 +493,8 @@ export default function InvestorCapitalPage() {
                           </td>
                           <td>{pi.donors?.code ? `${pi.donors.code} - ` : ""}{pi.donors?.name}</td>
                           <td style={{ textAlign: "right" }}>{pi.profit_share_percentage}%</td>
-                          <td style={{ textAlign: "right", color: "var(--text-muted)" }}>Rs {targetContribution(pi.profit_share_percentage || 0).toLocaleString()}</td>
-                          <td style={{ textAlign: "right", fontWeight: 600 }}>Rs {(pi.capital_contributed || 0).toLocaleString()}</td>
+                          <td style={{ textAlign: "right", color: "var(--text-muted)" }}>{currencySign(baseCur)} {targetContribution(pi.profit_share_percentage || 0).toLocaleString()}</td>
+                          <td style={{ textAlign: "right", fontWeight: 600 }}>{currencySign(baseCur)} {(pi.capital_contributed || 0).toLocaleString()}</td>
                           <td style={{ textAlign: "center" }}>
                             <div className="action-group">
                               <button
@@ -511,7 +512,7 @@ export default function InvestorCapitalPage() {
                                 disabled={!isFullyAllocated}
                                 title={!isFullyAllocated ? "Site must be 100% allocated across investors before recording contributions" : ""}
                               >
-                                Rs Contribute
+                                {currencySign(baseCur)} Contribute
                               </button>
                             </div>
                           </td>
@@ -539,7 +540,7 @@ export default function InvestorCapitalPage() {
                                       {history.map((c: any) => (
                                         <tr key={c.id}>
                                           <td>{c.contribution_date}</td>
-                                          <td style={{ textAlign: "right", fontWeight: 600 }}>Rs {(c.amount || 0).toLocaleString()}</td>
+                                          <td style={{ textAlign: "right", fontWeight: 600 }}>{currencySign(baseCur)} {(c.amount || 0).toLocaleString()}</td>
                                           <td style={{ color: "var(--text-muted)" }}>{c.reference || "-"}</td>
                                           <td>
                                             <span className={`status-badge ${c.status === "edited" ? "status-edited" : "status-posted"}`}>
@@ -575,7 +576,7 @@ export default function InvestorCapitalPage() {
                       {totalPercentage}%{totalPercentage > 100 && " (!)"}
                     </td>
                     <td></td>
-                    <td style={{ textAlign: "right", fontWeight: 700 }}>Rs {totalCapital.toLocaleString()}</td>
+                    <td style={{ textAlign: "right", fontWeight: 700 }}>{currencySign(baseCur)} {totalCapital.toLocaleString()}</td>
                     <td></td>
                   </tr>
                 </tbody>
@@ -601,7 +602,7 @@ export default function InvestorCapitalPage() {
             <div className="modal-body">
               {contribError && <div style={{ color: "var(--danger)", fontSize: 12 }}>{contribError}</div>}
               <div>
-                <label className="inv-label">Amount (Rs) * - target based on {contributingFor.profit_share_percentage}% share, editable</label>
+                <label className="inv-label">Amount ({currencySign(baseCur)}) * - target based on {contributingFor.profit_share_percentage}% share, editable</label>
                 <input className="inv-input" type="number" value={contribAmount || ""} onChange={e => setContribAmount(Number(e.target.value))} placeholder="0" />
               </div>
               <div>
@@ -647,7 +648,7 @@ export default function InvestorCapitalPage() {
                 Saving this will reverse the original journal entry and post a new one for the corrected details. The original entry is never deleted - full history stays visible in the ledger.
               </div>
               <div>
-                <label className="inv-label">Amount (Rs) *</label>
+                <label className="inv-label">Amount ({currencySign(baseCur)}) *</label>
                 <input className="inv-input" type="number" value={editContribAmount || ""} onChange={e => setEditContribAmount(Number(e.target.value))} placeholder="0" />
               </div>
               <div>

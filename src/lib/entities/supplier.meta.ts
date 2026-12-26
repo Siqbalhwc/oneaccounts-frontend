@@ -1,3 +1,4 @@
+import { getActiveCurrency } from "@/lib/baseCurrency"
 import type { EntityConfig } from './types';
 
 const COUNTRY_CODES = [
@@ -66,7 +67,7 @@ export const supplierMeta: EntityConfig = {
   // Display balance in search results
   searchResultExtra: (record) => {
     if (record.balance !== undefined) {
-      return `Bal: PKR ${(record.balance || 0).toLocaleString()}`;
+      return `Bal: ${getActiveCurrency()} ${(record.balance || 0).toLocaleString()}`;
     }
     return null;
   },

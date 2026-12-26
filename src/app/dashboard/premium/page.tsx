@@ -1,6 +1,6 @@
 "use client"
 
-import { activeCompanyToday } from "@/lib/companyTime"
+import { activeCompanyToday, ymdLocal } from "@/lib/companyTime"
 import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -206,7 +206,7 @@ export default function PremiumDashboardPage() {
       return {
         label: d.toLocaleString("default", { month: "short" }),
         start: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`,
-        end:   new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split("T")[0],
+        end:   ymdLocal(new Date(d.getFullYear(), d.getMonth() + 1, 0)),
       }
     })
 

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { docCurrency } from "@/lib/baseCurrency"
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
 import Cur from "@/components/Cur"
@@ -41,6 +42,7 @@ export default function NewBillPage() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   ))
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = supabaseRef.current
 
   const { hasFeature } = usePlan()
@@ -1351,7 +1353,7 @@ export default function NewBillPage() {
                 )}
               </div>
 
-              {taxEnabled && !dc.isForeign && (
+              {taxEnabled && !dc.isForeign && (isPkCompany || whtAmount > 0) && (
                 <div className="inv-card">
                   <div className="wht-card-head">
                     <label className="inv-label" style={{ margin: 0 }}>Withholding Tax — Section 153 (WHT)</label>

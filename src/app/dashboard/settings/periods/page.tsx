@@ -1,5 +1,6 @@
 "use client"
 
+import { ymdLocal } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -65,7 +66,7 @@ export default function PeriodSettingsPage() {
   const handleBulkClose = async () => {
     if (!bulkCloseMonth) return
     const [year, month] = bulkCloseMonth.split("-")
-    const lastDay = new Date(Number(year), Number(month), 0).toISOString().split("T")[0]
+    const lastDay = ymdLocal(new Date(Number(year), Number(month), 0))
     const { data: { user } } = await supabase.auth.getUser()
     const { error } = await supabase.rpc('close_periods_upto', {
       p_company_id: companyId,

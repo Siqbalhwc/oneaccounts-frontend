@@ -26,7 +26,8 @@ function NewCashPurchasePageContent() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
-  const { companyId: ctxCompanyId } = useCompany()
+  const { companyId: ctxCompanyId, countryCode } = useCompany()
+  const isPkCompany = countryCode === "PK"
   const [companyId, setCompanyId] = useState("")
   const [loadingEdit, setLoadingEdit] = useState(isEditMode)
   const [editPurchaseNo, setEditPurchaseNo] = useState("")
@@ -581,7 +582,7 @@ function NewCashPurchasePageContent() {
             </div>
           )}
 
-          {!isEditMode && taxEnabled && (
+          {!isEditMode && taxEnabled && isPkCompany && (
             <div className="cp-card">
               <label className="cp-label">Withholding Tax (WHT) on the amount paid now</label>
               <div className="cp-wht-grid">

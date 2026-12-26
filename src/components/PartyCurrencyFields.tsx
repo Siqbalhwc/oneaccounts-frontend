@@ -1,6 +1,7 @@
 "use client"
 // Currency (and opening-balance rate) fields for the New Customer / New Vendor forms.
 // Shown only when Multi-Currency is on. The currency of a party is fixed once it has history.
+import { getActiveCurrency, currencyName } from "@/lib/baseCurrency"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { localToday } from "@/lib/useCurrencies"
@@ -51,7 +52,7 @@ export default function PartyCurrencyFields({ mc, isEdit, currencyCode, onCurren
           </div>
         ) : (
           <select className="select" value={currencyCode} onChange={e => onCurrency(e.target.value)}>
-            <option value="PKR">PKR – Pakistani Rupee (base)</option>
+            <option value="PKR">{getActiveCurrency()} – {currencyName(getActiveCurrency())} (base)</option>
             {mc.currencies.map(c => <option key={c.code} value={c.code}>{c.code} – {c.name}</option>)}
           </select>
         )}

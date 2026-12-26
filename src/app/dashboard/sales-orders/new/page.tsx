@@ -1,5 +1,6 @@
 "use client"
 
+import { currencySign } from "@/lib/baseCurrency"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { createBrowserClient } from "@supabase/ssr"
@@ -495,7 +496,7 @@ function SalesOrderFormContent() {
                     <label className="so-label">Discount</label>
                     <div style={{ display: "flex", gap: 4 }}>
                       <select className="so-select" style={{ width: 54, flex: "none", padding: "0 4px" }} value={l.discount_type} onChange={e => setLine(l.key, { discount_type: e.target.value })}>
-                        <option value="amount">Rs</option>
+                        <option value="amount">{currencySign()}</option>
                         <option value="percent">%</option>
                       </select>
                       <input className="so-input so-num" inputMode="decimal" placeholder="0" style={{ minWidth: 0 }} value={l.discount_value}

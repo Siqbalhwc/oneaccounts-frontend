@@ -61,3 +61,9 @@ export function formatDateTimeInTimeZone(value: string | Date | null | undefined
 let activeTimeZone: string | null = null
 export function setActiveTimeZone(tz?: string | null) { activeTimeZone = tz || null }
 export function activeCompanyToday(): string { return todayInTimeZone(activeTimeZone) }
+
+// A calendar date built from year / month / day, as YYYY-MM-DD. (toISOString() would move it
+// to the previous day in any time zone ahead of UTC.)
+export function ymdLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}

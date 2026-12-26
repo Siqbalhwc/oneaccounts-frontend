@@ -1,5 +1,6 @@
 "use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -46,6 +47,7 @@ export default function NewReceiptPage() {
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
+  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -686,6 +688,8 @@ export default function NewReceiptPage() {
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
 
+  const showWht = isPkCompany || Object.keys(whtInfo).length > 0
+
   return (
     <div className="page-wrap" style={{ padding: "16px", background: "var(--bg)", minHeight: "100%", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
@@ -971,9 +975,9 @@ export default function NewReceiptPage() {
                       <th style={{ width: 30 }}></th>
                       <th>Invoice</th>
                       <th>Gross Due</th>
-                      <th>WHT Rate</th>
+                      {showWht && <th>WHT Rate</th>}
                       <th style={{ textAlign: "right" }}>Net to Receive</th>
-                      <th style={{ textAlign: "right" }}>Gross / WHT Applied</th>
+                      <th style={{ textAlign: "right" }}>{showWht ? "Gross / WHT Applied" : "Gross Applied"}</th>
                       <th style={{ textAlign: "right" }}>Balance After</th>
                       <th></th>
                     </tr>
@@ -987,10 +991,10 @@ export default function NewReceiptPage() {
                             onChange={toggleOpeningAllocation}
                           />
                         </td>
-                        <td colSpan={3}>
+                        <td colSpan={showWht ? 3 : 2}>
                           <span style={{ fontWeight: 600 }}>Opening Balance</span>
                           <span style={{ marginLeft: 8, fontSize: 12, color: "var(--text-muted)" }}>
-                            (no WHT applies) - Total {fmtMoney(customerOpeningTotal)} / Paid {fmtMoney(customerOpeningPaid)} / Due {fmtMoney(customerOpeningBalance)}
+                            {showWht ? "(no WHT applies) - " : ""}Total {fmtMoney(customerOpeningTotal)} / Paid {fmtMoney(customerOpeningPaid)} / Due {fmtMoney(customerOpeningBalance)}
                           </span>
                         </td>
                         <td style={{ textAlign: "right" }}>
@@ -1022,16 +1026,16 @@ export default function NewReceiptPage() {
                             <div className="hint-text">Total {fmtMoney(inv.total)} / Paid {fmtMoney(inv.paid || 0)}</div>
                           </td>
                           <td style={{ fontWeight: 600 }}>{fmtMoney(due)}</td>
-                          <td>
+                          {showWht && <td>
                             {hasWht
                               ? <span style={{ whiteSpace: "nowrap" }}><input className="rate-input" type="number" step="0.01" min="0" max="100" value={rate} onChange={e => updateRate(inv.id, parseFloat(e.target.value) || 0, due)} /> %</span>
                               : "—"}
-                          </td>
+                          </td>}
                           <td style={{ textAlign: "right" }}>
                             <input className="alloc-input" type="number" min="0" value={net} onChange={e => updateNetAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
-                            {fmtMoney(gross)} / {fmtMoney(wAmt)}
+                            {fmtMoney(gross)}{showWht ? ` / ${fmtMoney(wAmt)}` : ""}
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
                             {fmtMoney(remainingGross)}
@@ -1046,24 +1050,24 @@ export default function NewReceiptPage() {
                       )
                     })}
                     <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
-                      <td colSpan={5} style={{ textAlign: "right" }}>Allocated (Gross)</td>
+                      <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Allocated (Gross)</td>
                       <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalAllocated)}</td>
                     </tr>
                     {totalWht > 0 && (
                       <tr style={{ color: "var(--text-muted)" }}>
-                        <td colSpan={5} style={{ textAlign: "right" }}>Tax withheld by customers → WHT Receivable</td>
+                        <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Tax withheld by customers → WHT Receivable</td>
                         <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>- {fmtMoney(totalWht)}</td>
                       </tr>
                     )}
                     <tr style={{ fontWeight: 600 }}>
-                      <td colSpan={5} style={{ textAlign: "right" }}>Net Receipt in Bank</td>
+                      <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Net Receipt in Bank</td>
                       <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(cashAllocated)}</td>
                     </tr>
                     {(() => {
                       const bad = Object.keys(allocations).filter(k => k !== "opening" && whtFor(k) > 0 && whtInfo[k] && !whtInfo[k].accountOk)
                       return bad.length > 0 ? (
                         <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
-                          <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                          <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
                             ⚠️ Set the "WHT Receivable Account" for tax code {whtInfo[bad[0]].code} in Settings → Tax before saving.
                           </td>
                         </tr>
@@ -1071,21 +1075,21 @@ export default function NewReceiptPage() {
                     })()}
                     {isOverAllocated && (
                       <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
-                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                        <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
                           ⚠️ Net receipt exceeds the amount received by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
                         </td>
                       </tr>
                     )}
                     {unallocated > 0 && (
                       <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                        <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
                           Unallocated (advance): {fx.code} {fmtMoney(unallocated)}
                         </td>
                       </tr>
                     )}
                     {totalAmount > 0 && unallocated === 0 && (
                       <tr style={{ fontSize: 12, color: "var(--success)" }}>
-                        <td colSpan={8} style={{ textAlign: "right", paddingTop: 4 }}>
+                        <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
                           ✅ Fully allocated
                         </td>
                       </tr>

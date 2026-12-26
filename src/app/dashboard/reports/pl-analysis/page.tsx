@@ -1,5 +1,6 @@
 "use client"
 
+import { currencySign } from "@/lib/baseCurrency"
 import { useEffect, useState } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -11,7 +12,7 @@ import { downloadExcel, outlineSheet, type OutlineLine } from "@/lib/excelExport
 function fmt(n: number | null | undefined) {
   if (n === null || n === undefined) return "—"
   const val = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(Math.abs(n))
-  return n < 0 ? `(Rs ${val})` : `Rs ${val}`
+  return n < 0 ? `(${currencySign()} ${val})` : `${currencySign()} ${val}`
 }
 function fmtDate(d: string) {
   return new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })

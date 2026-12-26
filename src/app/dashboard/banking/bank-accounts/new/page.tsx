@@ -206,7 +206,7 @@ export default function NewBankAccountPage() {
                 <div style={{ marginBottom: 16 }}>
                   <label className="label">Currency</label>
                   <select className="select" value={bankCcy} onChange={e => setBankCcy(e.target.value)}>
-                    <option value="PKR">PKR (default)</option>
+                    <option value="PKR">{baseCur} (default)</option>
                     {mcc.currencies.map(c => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}
                   </select>
                   {bankCcy !== "PKR" && (
