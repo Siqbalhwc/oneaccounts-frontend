@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -165,8 +167,8 @@ export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankA
             <label style={{ display: "block", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 4 }}>
               Amount
             </label>
-            <input
-              type="number"
+            <NumberInput
+             
               min={0}
               max={sale.due}
               value={amount}
@@ -179,8 +181,8 @@ export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankA
             <label style={{ display: "block", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 4 }}>
               Date
             </label>
-            <input
-              type="date"
+            <DateField
+             
               value={paymentDate}
               onChange={(e) => setPaymentDate(e.target.value)}
               disabled={busy}

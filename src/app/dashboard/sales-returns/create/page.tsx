@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { showDate } from "@/lib/dates"
 import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -313,7 +314,7 @@ function CreateReturnContent() {
                   <button className="so-link" onClick={() => router.push(`/dashboard/invoices/${inv.id}`)}>{inv.invoice_no}</button>
                   <div className="so-muted" style={{ fontSize: 12 }}>{fmtDate(inv.date)} · {inv.status} · total {fmtMoney(inv.total)}</div></div>
                 <div><label className="so-label">Return date</label>
-                  <input className="so-input" type="date" min={inv.date} value={retDate} onChange={e => setRetDate(e.target.value)} />
+                  <DateField className="so-input" min={inv.date} value={retDate} onChange={e => setRetDate(e.target.value)} />
                   {dateBad && <div style={{ fontSize: 11, marginTop: 4, color: "var(--text)" }}>The return date cannot be before the invoice date.</div>}</div>
                 <div><label className="so-label">Reason</label>
                   <input className="so-input" value={reason} onChange={e => setReason(e.target.value)} placeholder="For example: damaged in transit" /></div>

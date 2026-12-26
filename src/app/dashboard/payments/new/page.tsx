@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import Cur from "@/components/Cur"
@@ -772,14 +774,14 @@ export default function NewPaymentPage() {
               <div className="pay-row" style={{ marginTop: 10 }}>
                 <div>
                   <label className="pay-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} *</label>
-                  <input className="pay-input" type="number" min="0" step={fx.isForeign ? "0.01" : "100"} value={paymentAmount} onChange={e => setPaymentAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
+                  <NumberInput className="pay-input" min="0" step={fx.isForeign ? "0.01" : "100"} value={paymentAmount} onChange={e => setPaymentAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                   {!isDonation && totalNetAllocated > 0 && (
                     <div className="hint-text">
                       {fx.isForeign ? "Total being settled" : "Net payable after WHT"}: <strong>{fx.code} {fmtMoney(totalNetAllocated)}</strong>
                     </div>
                   )}
                 </div>
-                <div><label className="pay-label">Date</label><input className="pay-input" type="date" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} /></div>
+                <div><label className="pay-label">Date</label><DateField className="pay-input" value={paymentDate} onChange={e => setPaymentDate(e.target.value)} /></div>
               </div>
               <FxCashBox fx={fx} kind="payment" amount={totalAmount} lines={fxLines} rowClass="pay-row" labelClass="pay-label" inputClass="pay-input" />
               <div className="pay-row" style={{ marginTop: 10 }}>
@@ -902,7 +904,7 @@ export default function NewPaymentPage() {
                             </span>
                           </td>
                           <td style={{ textAlign: "right" }}>
-                            <input className="alloc-input" type="number" min="0" max={supplierOpeningBalance} value={openingNet} onChange={e => updateOpeningAllocation(parseFloat(e.target.value) || 0)} />
+                            <NumberInput className="alloc-input" min="0" max={supplierOpeningBalance} value={openingNet} onChange={e => updateOpeningAllocation(parseFloat(e.target.value) || 0)} />
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">—</td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
@@ -918,13 +920,13 @@ export default function NewPaymentPage() {
                           <td style={{ fontWeight: 600 }}>{fmtMoney(bill.due)}</td>
                           {showWht && <td>
                             {bill.wht_tax_code_id
-                              ? <span style={{ whiteSpace: "nowrap" }}><input type="number" step="0.01" min="0" max="100" value={bill.nominalRate} onChange={e => updateRate(bill, parseFloat(e.target.value) || 0)} style={{ width: 62, height: 28, border: "1px solid var(--border)", borderRadius: 4, padding: "2px 6px", textAlign: "right", background: "var(--bg)", color: "var(--text)" }} /> %{bill.wht_base === "net" ? <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}>on net</span> : null}</span>
+                              ? <span style={{ whiteSpace: "nowrap" }}><NumberInput step="0.01" min="0" max="100" value={bill.nominalRate} onChange={e => updateRate(bill, parseFloat(e.target.value) || 0)} style={{ width: 62, height: 28, border: "1px solid var(--border)", borderRadius: 4, padding: "2px 6px", textAlign: "right", background: "var(--bg)", color: "var(--text)" }} /> %{bill.wht_base === "net" ? <span style={{ fontSize: 10, color: "var(--text-muted)", marginLeft: 4 }}>on net</span> : null}</span>
                               : "—"}
                           </td>}
                           <td style={{ textAlign: "right" }}>
-                            <input
+                            <NumberInput
                               className="alloc-input"
-                              type="number"
+                             
                               min="0"
                               value={bill.net}
                               onChange={e => updateNetAllocation(bill, parseFloat(e.target.value) || 0)}

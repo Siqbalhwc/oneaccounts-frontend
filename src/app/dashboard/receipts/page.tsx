@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
@@ -507,7 +508,7 @@ export default function ReceiptsPage() {
               A reversing journal entry will be posted, and the customer balance and any invoices paid by this receipt will be restored. The original entry is kept for audit.
             </p>
             <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--text-muted)", margin: "0 0 6px 0" }}>Reversal date</label>
-            <input type="date" value={reverseDate} min={String(reverseTarget.date || "").slice(0, 10)} max={reverseMax(String(reverseTarget.date || "").slice(0, 10))} onChange={(e) => setReverseDate(e.target.value)} disabled={reversing}
+            <DateField value={reverseDate} min={String(reverseTarget.date || "").slice(0, 10)} max={reverseMax(String(reverseTarget.date || "").slice(0, 10))} onChange={(e) => setReverseDate(e.target.value)} disabled={reversing}
               style={{ width: "100%", boxSizing: "border-box", padding: "8px 10px", fontSize: 16, border: "1px solid var(--border)", borderRadius: 8, background: "var(--card)", color: "var(--text)", marginBottom: 6 }} />
             <p style={{ fontSize: 11.5, color: "var(--text-muted)", margin: "0 0 18px 0", lineHeight: 1.4 }}>The reversal is posted on this date. It starts at the receipt date; change it only if the reversal belongs to a later date.</p>
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

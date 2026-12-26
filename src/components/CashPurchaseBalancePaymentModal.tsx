@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -167,8 +169,8 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
         <div style={{ display: "grid", gap: 12 }}>
           <div>
             <label style={lbl}>Amount (settles the payable)</label>
-            <input
-              type="number" inputMode="decimal" min={0} step="0.01" max={purchase.due}
+            <NumberInput
+              inputMode="decimal" min={0} step="0.01" max={purchase.due}
               value={amount}
               onChange={(e) => { setAmount(e.target.value === "" ? "" : Number(e.target.value)); setWhtManual(null) }}
               disabled={busy}
@@ -181,11 +183,11 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 8 }}>
                 <div>
                   <label style={lbl}>WHT rate % (0 = exempt)</label>
-                  <input type="number" inputMode="decimal" min={0} max={100} step="0.01" value={rate} onChange={(e) => { setRate(Math.min(Math.max(Number(e.target.value) || 0, 0), 100)); setWhtManual(null) }} disabled={busy} style={{ ...inp, textAlign: "right" }} />
+                  <NumberInput inputMode="decimal" min={0} max={100} step="0.01" value={rate} onChange={(e) => { setRate(Math.min(Math.max(Number(e.target.value) || 0, 0), 100)); setWhtManual(null) }} disabled={busy} style={{ ...inp, textAlign: "right" }} />
                 </div>
                 <div>
                   <label style={lbl}>Tax deducted (<Cur />)</label>
-                  <input type="number" inputMode="decimal" min={0} step="0.01" value={wht} onChange={(e) => setWhtManual(e.target.value === "" ? 0 : Number(e.target.value))} disabled={busy} style={{ ...inp, textAlign: "right" }} />
+                  <NumberInput inputMode="decimal" min={0} step="0.01" value={wht} onChange={(e) => setWhtManual(e.target.value === "" ? 0 : Number(e.target.value))} disabled={busy} style={{ ...inp, textAlign: "right" }} />
                 </div>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}><span>Cash / bank paid out</span><b style={{ fontVariantNumeric: "tabular-nums" }}><Cur /> {fmtMoney(cashOut)}</b></div>
@@ -194,7 +196,7 @@ export default function CashPurchaseBalancePaymentModal({ mode, purchase, paymen
 
           <div>
             <label style={lbl}>Date</label>
-            <input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} disabled={busy} style={inp} />
+            <DateField value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} disabled={busy} style={inp} />
           </div>
           <div>
             <label style={lbl}>Paid From</label>

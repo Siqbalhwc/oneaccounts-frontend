@@ -1,4 +1,6 @@
 "use client"
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { Suspense, useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -415,7 +417,7 @@ function NewCashPurchasePageContent() {
             <div className="cp-two-col" style={{ marginBottom: 14 }}>
               <div>
                 <label className="cp-label">Purchase Date</label>
-                <input className="cp-input" type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} />
+                <DateField className="cp-input" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} />
               </div>
               <div>
                 <label className="cp-label">Pay From</label>
@@ -532,9 +534,9 @@ function NewCashPurchasePageContent() {
               <div className="cp-two-col" style={{ marginBottom: Number(discountAmount) ? 10 : 0 }}>
                 <div>
                   <label className="cp-label" style={{ fontWeight: 400 }}>Discount Received</label>
-                  <input
+                  <NumberInput
                     className="cp-input"
-                    type="number" inputMode="decimal" min={0} step="0.01"
+                    inputMode="decimal" min={0} step="0.01"
                     value={discountAmount}
                     onChange={e => setDiscountAmount(e.target.value === "" ? "" : Number(e.target.value))}
                     placeholder="0"
@@ -561,9 +563,9 @@ function NewCashPurchasePageContent() {
               <div style={{ marginTop: 14 }}>
                 <label className="cp-label" style={{ fontWeight: 400 }}>Amount Paid Now (defaults to full net amount)</label>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input
+                  <NumberInput
                     className="cp-input"
-                    type="number" inputMode="decimal" min={0} step="0.01" max={netTotal}
+                    inputMode="decimal" min={0} step="0.01" max={netTotal}
                     value={paidOverride === null ? netTotal : paidOverride}
                     onChange={e => setPaidOverride(e.target.value === "" ? 0 : Number(e.target.value))}
                   />
@@ -607,8 +609,8 @@ function NewCashPurchasePageContent() {
                 </div>
                 <div>
                   <label className="cp-label" style={{ fontWeight: 400 }}>Rate %</label>
-                  <input
-                    className="cp-input" type="number" inputMode="decimal" step="0.01" min={0} max={100}
+                  <NumberInput
+                    className="cp-input" inputMode="decimal" step="0.01" min={0} max={100}
                     value={whtRate}
                     disabled={!whtTaxCodeId}
                     onChange={e => { setWhtRate(Number(e.target.value)); setWhtManual(null) }}
@@ -617,8 +619,8 @@ function NewCashPurchasePageContent() {
                 </div>
                 <div>
                   <label className="cp-label" style={{ fontWeight: 400 }}>Amount Deducted</label>
-                  <input
-                    className="cp-input" type="number" inputMode="decimal" step="0.01" min={0}
+                  <NumberInput
+                    className="cp-input" inputMode="decimal" step="0.01" min={0}
                     value={whtAmount}
                     disabled={!whtTaxCodeId}
                     onChange={e => setWhtManual(e.target.value === "" ? 0 : Number(e.target.value))}

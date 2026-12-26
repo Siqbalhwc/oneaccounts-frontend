@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import DateField from "@/components/DateField"
 import { showDate } from "@/lib/dates"
 import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
@@ -419,8 +420,8 @@ export default function BillsPage() {
         </select>
         {datePreset === "custom" && (
           <>
-            <input type="date" className="bill-date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
-            <input type="date" className="bill-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+            <DateField compact className="bill-date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
+            <DateField compact className="bill-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
           </>
         )}
         <select className="bill-select" value={statusSel} onChange={(e) => setStatusSel(e.target.value)} aria-label="Status">

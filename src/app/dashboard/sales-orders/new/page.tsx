@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { currencySign } from "@/lib/baseCurrency"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -411,11 +413,11 @@ function SalesOrderFormContent() {
                 </div>
                 <div>
                   <label className="so-label">Order date</label>
-                  <input className="so-input" type="date" value={orderDate} onChange={e => setOrderDate(e.target.value)} />
+                  <DateField className="so-input" value={orderDate} onChange={e => setOrderDate(e.target.value)} />
                 </div>
                 <div>
                   <label className="so-label">Expected delivery</label>
-                  <input className="so-input" type="date" value={deliveryDate} min={orderDate} onChange={e => setDeliveryDate(e.target.value)} />
+                  <DateField className="so-input" value={deliveryDate} min={orderDate} onChange={e => setDeliveryDate(e.target.value)} />
                 </div>
                 {officerOn && (
                   <div>
@@ -552,12 +554,12 @@ function SalesOrderFormContent() {
                 <div className="so-grid2" style={{ marginTop: 10 }}>
                   <div>
                     <label className="so-label">Rate %</label>
-                    <input className="so-input so-num" type="number" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
+                    <NumberInput className="so-input so-num" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
                       onChange={e => { setWhtRate(Number(e.target.value) || 0); setWhtManual(false) }} />
                   </div>
                   <div>
                     <label className="so-label">Expected WHT</label>
-                    <input className="so-input so-num" type="number" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
+                    <NumberInput className="so-input so-num" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
                       onChange={e => { setWhtAmount(Number(e.target.value) || 0); setWhtManual(true) }} />
                   </div>
                 </div>

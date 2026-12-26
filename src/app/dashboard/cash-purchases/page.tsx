@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -459,8 +460,8 @@ export default function CashPurchasesListPage() {
         </select>
         {datePreset === "custom" && (
           <>
-            <input type="date" className="cp-date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
-            <input type="date" className="cp-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+            <DateField compact className="cp-date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
+            <DateField compact className="cp-date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
           </>
         )}
         <select className="cp-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)} aria-label="Status">

@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
@@ -451,7 +452,7 @@ export default function SalesReturnDetailPage() {
               <span>This undoes the whole return: the stock (good units leave stock again), the accounts (a counter journal entry is posted), the invoice, and the customer balance. The quantity becomes returnable again. It cannot be edited, only reversed and posted again.</span>
             </div>
             <label className="label" style={{ width: "auto", display: "block", marginBottom: 4 }} htmlFor="rev-date">Reversal date</label>
-            <input id="rev-date" type="date" value={revDate} min={ret.date} onChange={e => setRevDate(e.target.value)}
+            <DateField id="rev-date" value={revDate} min={ret.date} onChange={e => setRevDate(e.target.value)}
               style={{ width: "100%", height: 38, borderRadius: 8, border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)", padding: "0 10px", marginBottom: 12, fontFamily: "inherit" }} />
             <label className="label" style={{ width: "auto", display: "block", marginBottom: 4 }} htmlFor="rev-reason">Reason (required)</label>
             <textarea id="rev-reason" value={revReason} onChange={e => setRevReason(e.target.value)} rows={3} placeholder="Why is this return being reversed?"

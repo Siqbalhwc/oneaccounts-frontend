@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -864,11 +866,11 @@ export default function NewReceiptPage() {
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
                   <label className="inv-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} <span style={{ color: "var(--danger)" }}>*</span></label>
-                  <input className="inv-input" type="number" min="0" step={fx.isForeign ? "0.01" : "100"} value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
+                  <NumberInput className="inv-input" min="0" step={fx.isForeign ? "0.01" : "100"} value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                 </div>
                 <div>
                   <label className="inv-label">Date</label>
-                  <input className="inv-input" type="date" value={receiptDate} onChange={e => setReceiptDate(e.target.value)} />
+                  <DateField className="inv-input" value={receiptDate} onChange={e => setReceiptDate(e.target.value)} />
                 </div>
               </div>
               <FxCashBox fx={fx} kind="receipt" amount={totalAmount} lines={fxLines} rowClass="inv-row" labelClass="inv-label" inputClass="inv-input" />
@@ -998,7 +1000,7 @@ export default function NewReceiptPage() {
                           </span>
                         </td>
                         <td style={{ textAlign: "right" }}>
-                          <input className="alloc-input" type="number" min="0" max={customerOpeningBalance} value={allocations["opening"] || 0} onChange={e => updateOpeningAllocation(parseFloat(e.target.value) || 0)} />
+                          <NumberInput className="alloc-input" min="0" max={customerOpeningBalance} value={allocations["opening"] || 0} onChange={e => updateOpeningAllocation(parseFloat(e.target.value) || 0)} />
                         </td>
                         <td style={{ textAlign: "right" }} className="derived-cell">—</td>
                         <td style={{ textAlign: "right" }} className="derived-cell">
@@ -1028,11 +1030,11 @@ export default function NewReceiptPage() {
                           <td style={{ fontWeight: 600 }}>{fmtMoney(due)}</td>
                           {showWht && <td>
                             {hasWht
-                              ? <span style={{ whiteSpace: "nowrap" }}><input className="rate-input" type="number" step="0.01" min="0" max="100" value={rate} onChange={e => updateRate(inv.id, parseFloat(e.target.value) || 0, due)} /> %</span>
+                              ? <span style={{ whiteSpace: "nowrap" }}><NumberInput className="rate-input" step="0.01" min="0" max="100" value={rate} onChange={e => updateRate(inv.id, parseFloat(e.target.value) || 0, due)} /> %</span>
                               : "—"}
                           </td>}
                           <td style={{ textAlign: "right" }}>
-                            <input className="alloc-input" type="number" min="0" value={net} onChange={e => updateNetAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
+                            <NumberInput className="alloc-input" min="0" value={net} onChange={e => updateNetAllocation(inv.id, parseFloat(e.target.value) || 0, due)} />
                           </td>
                           <td style={{ textAlign: "right" }} className="derived-cell">
                             {fmtMoney(gross)}{showWht ? ` / ${fmtMoney(wAmt)}` : ""}

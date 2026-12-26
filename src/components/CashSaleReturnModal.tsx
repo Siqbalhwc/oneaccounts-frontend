@@ -1,5 +1,7 @@
 "use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { showDate } from "@/lib/dates"
 import { useEffect, useMemo, useState } from "react"
@@ -316,8 +318,8 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
                             <td style={{ padding: "8px 10px", textAlign: "right", fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{fmtQty(it.qty_returned)}</td>
                             <td style={{ padding: "8px 10px", textAlign: "right", fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{fmtQty(remaining)}</td>
                             <td style={{ padding: "6px 10px", textAlign: "right" }}>
-                              <input
-                                type="number" inputMode="decimal" min={0} step="any"
+                              <NumberInput
+                                inputMode="decimal" min={0} step="any"
                                 value={qty[it.cash_sale_item_id] ?? ""}
                                 disabled={done || busy}
                                 onChange={(e) => { setQty({ ...qty, [it.cash_sale_item_id]: e.target.value }); setError("") }}
@@ -336,7 +338,7 @@ export default function CashSaleReturnModal({ sale, itemLabels: itemLabelsProp, 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 14 }}>
                   <div>
                     <label style={lbl}>Return date</label>
-                    <input type="date" value={returnDate} min={sale.date} onChange={(e) => setReturnDate(e.target.value)} disabled={busy} style={inp} />
+                    <DateField value={returnDate} min={sale.date} onChange={(e) => setReturnDate(e.target.value)} disabled={busy} style={inp} />
                   </div>
                   {calc && calc.cash > 0 && (
                     <div>

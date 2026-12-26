@@ -2,6 +2,7 @@
 import { useState } from "react"
 import { Lock, Unlock } from "lucide-react"
 import type { CSSProperties } from "react"
+import { useZeroAsBlank } from "@/components/NumberInput"
 
 type Props = {
   value: string | number
@@ -17,6 +18,7 @@ type Props = {
 // Click the lock on an unlocked box to make that box the automatic one.
 export default function LineCalcInput({ value, onChange, locked, onLock, className, style }: Props) {
   const [focused, setFocused] = useState(false)
+  const z = useZeroAsBlank(value)
   return (
     <div
       className={className}
@@ -35,12 +37,13 @@ export default function LineCalcInput({ value, onChange, locked, onLock, classNa
       <input
         type="number"
         step="any"
-        value={value}
+        value={locked ? value : z.shown}
+        placeholder="0"
         readOnly={locked}
         tabIndex={locked ? -1 : 0}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => { z.type(e.target.value); onChange(e.target.value) }}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); z.done() }}
         style={{
           flex: 1,
           minWidth: 0,

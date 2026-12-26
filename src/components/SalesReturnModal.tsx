@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { showDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
@@ -139,8 +140,8 @@ export default function SalesReturnModal({ invoice, onClose, onDone }: Props) {
             <label style={{ display: "block", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 4 }}>
               Return date
             </label>
-            <input
-              type="date"
+            <DateField
+             
               value={returnDate}
               min={invoice.date}
               onChange={(e) => setReturnDate(e.target.value)}

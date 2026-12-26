@@ -1,5 +1,6 @@
 "use client"
 
+import DateField from "@/components/DateField"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -190,7 +191,7 @@ export default function HistoricalReturnPage() {
                 </div>
               )}
               <div className="so-grid2">
-                {field("Return date", <input type="date" className="so-input" value={date} onChange={e => setDate(e.target.value)} />)}
+                {field("Return date", <DateField className="so-input" value={date} onChange={e => setDate(e.target.value)} />)}
                 {field("Reason", <input className="so-input" value={reason} onChange={e => setReason(e.target.value)} placeholder="For example: damaged in transit" />)}
                 {field("Sales account", <select className="so-select" value={account} onChange={e => setAccount(e.target.value)}>
                   <option value="">Default sales (4000)</option>

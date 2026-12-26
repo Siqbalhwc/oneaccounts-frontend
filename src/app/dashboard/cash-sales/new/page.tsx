@@ -1,4 +1,6 @@
 "use client"
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { Suspense, useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -409,7 +411,7 @@ function NewCashSalePageContent() {
             <div className="cs-two-col" style={{ marginBottom: 14 }}>
               <div>
                 <label className="cs-label">Sale Date</label>
-                <input className="cs-input" type="date" value={saleDate} onChange={e => setSaleDate(e.target.value)} />
+                <DateField className="cs-input" value={saleDate} onChange={e => setSaleDate(e.target.value)} />
               </div>
               <div>
                 <label className="cs-label">Receive Into</label>
@@ -507,9 +509,9 @@ function NewCashSalePageContent() {
               <div className="cs-two-col" style={{ marginBottom: discountAmount ? 10 : 0 }}>
                 <div>
                   <label className="cs-label" style={{ fontWeight: 400 }}>Discount Amount</label>
-                  <input
+                  <NumberInput
                     className="cs-input"
-                    type="number"
+                   
                     min={0}
                     step="0.01"
                     value={discountAmount}
@@ -538,9 +540,9 @@ function NewCashSalePageContent() {
               <div style={{ marginTop: 14 }}>
                 <label className="cs-label" style={{ fontWeight: 400 }}>Amount Received (defaults to full net amount)</label>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <input
+                  <NumberInput
                     className="cs-input"
-                    type="number"
+                   
                     min={0}
                     step="0.01"
                     max={netTotal}

@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { showDate } from "@/lib/dates"
 import { useCompany } from "@/contexts/CompanyContext"
 import { currencySign } from "@/lib/baseCurrency"
@@ -1207,8 +1209,8 @@ function NewInvoicePageContent() {
                 <DocCurrencyBox dc={dc} total={grandTotal} />
                 <div className="group-label">Dates &amp; reference</div>
                 <div className="inv-row">
-                  <div><label className="inv-label">Invoice Date *</label><input className="inv-input" type="date" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
-                  <div><label className="inv-label">Due Date</label><input className="inv-input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
+                  <div><label className="inv-label">Invoice Date *</label><DateField className="inv-input" value={invoiceDate} onChange={e => setInvoiceDate(e.target.value)} /></div>
+                  <div><label className="inv-label">Due Date</label><DateField className="inv-input" value={dueDate} onChange={e => setDueDate(e.target.value)} /></div>
                 </div>
                 <div className="inv-row" style={{ marginTop: 10 }}>
                   <div><label className="inv-label">Reference</label><input className="inv-input" value={reference} onChange={e => setReference(e.target.value)} placeholder="Customer PO #" /></div>
@@ -1282,13 +1284,13 @@ function NewInvoicePageContent() {
                     </div>
                     <div>
                       <label className="inv-label">Rate %</label>
-                      <input className="inv-input" type="number" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
+                      <NumberInput className="inv-input" step="0.01" min="0" value={whtRate} disabled={!whtCodeId}
                         onChange={e => { setWhtRate(Number(e.target.value) || 0); setWhtManual(false) }}
                         style={{ textAlign: "right" }} />
                     </div>
                     <div>
                       <label className="inv-label">Expected WHT{whtCodeId ? (selWhtBase === "net" ? " (on net, before GST)" : " (on gross)") : ""}</label>
-                      <input className="inv-input" type="number" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
+                      <NumberInput className="inv-input" step="0.01" min="0" value={whtAmount} disabled={!whtCodeId}
                         onChange={e => { setWhtAmount(Number(e.target.value) || 0); setWhtManual(true) }}
                         style={{ textAlign: "right", fontWeight: 600 }} />
                     </div>

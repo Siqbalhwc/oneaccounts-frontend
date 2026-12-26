@@ -1,5 +1,7 @@
 ﻿"use client"
 
+import NumberInput from "@/components/NumberInput"
+import DateField from "@/components/DateField"
 import { useCompany } from "@/contexts/CompanyContext"
 import { docCurrency } from "@/lib/baseCurrency"
 import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from "react"
@@ -1304,11 +1306,11 @@ export default function NewBillPage() {
                 <div className="inv-row">
                   <div>
                     <label className="inv-label">Bill Date *</label>
-                    <input className="inv-input" type="date" value={billDate} onChange={e => setBillDate(e.target.value)} />
+                    <DateField className="inv-input" value={billDate} onChange={e => setBillDate(e.target.value)} />
                   </div>
                   <div>
                     <label className="inv-label">Due Date</label>
-                    <input className="inv-input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+                    <DateField className="inv-input" value={dueDate} onChange={e => setDueDate(e.target.value)} />
                   </div>
                 </div>
                 <div className="inv-row" style={{ marginTop: 10 }}>
@@ -1391,9 +1393,9 @@ export default function NewBillPage() {
                     </div>
                     <div>
                       <label className="inv-label">Rate %</label>
-                      <input
+                      <NumberInput
                         className="inv-input"
-                        type="number"
+                       
                         placeholder="Rate %"
                         value={whtRate}
                         onChange={e => {
@@ -1406,9 +1408,9 @@ export default function NewBillPage() {
                     </div>
                     <div>
                       <label className="inv-label">Amount Deducted</label>
-                      <input
+                      <NumberInput
                         className="inv-input"
-                        type="number"
+                       
                         step="0.01"
                         value={whtAmount}
                         onChange={e => setWhtAmount(Number(e.target.value))}
