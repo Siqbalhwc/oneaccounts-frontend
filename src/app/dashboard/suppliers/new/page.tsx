@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Plus, CheckCircle } from "lucide-react"
 import { usePlan } from "@/contexts/PlanContext"
+import { useTagsOff } from "@/hooks/useTagsOff"
 import RecordHistory from "@/components/RecordHistory"
 import { useCurrencies, localToday } from "@/lib/useCurrencies"
 import PartyCurrencyFields from "@/components/PartyCurrencyFields"
@@ -86,6 +87,7 @@ export default function NewSupplierPage() {
   const [totalPayables, setTotalPayables] = useState(0)
 
   const [projects, setProjects] = useState<any[]>([])
+  const tagsOff = useTagsOff()
   const [locations, setLocations] = useState<any[]>([])
   // Optional tags (Trading / Service companies with the "analytic_tags" feature): no Project, own names
   const { hasFeature } = usePlan()
@@ -420,7 +422,7 @@ export default function NewSupplierPage() {
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>}
-              <div>
+              <div style={tagsOff ? { display: "none" } : undefined}>
                 <label className="label">Default {locName}</label>
                 <select className="select" value={defaultLocationId ?? ""} onChange={e => setDefaultLocationId(e.target.value ? Number(e.target.value) : null)}>
                   <option value="">— None —</option>
@@ -428,7 +430,7 @@ export default function NewSupplierPage() {
                 </select>
               </div>
             </div>
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 16, display: tagsOff ? "none" : undefined }}>
               <label className="label">Default {actName}</label>
               <select className="select" value={defaultActivityId ?? ""} onChange={e => setDefaultActivityId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">— None —</option>

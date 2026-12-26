@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowUpDown, ArrowUp, ArrowDown, Printer, ChevronLeft, ChevronRight, Download } from "lucide-react"
 import { useRole } from "@/contexts/RoleContext"
 import { useCompany } from "@/contexts/CompanyContext"
+import { useTagsOff } from "@/hooks/useTagsOff"
 import { getCompanyContact } from "@/lib/pdf/reportCommon"
 import { generateGeneralLedgerPDF } from "@/lib/pdf/generalLedgerPDF"
 import ExcelButton from "@/components/ExcelButton"
@@ -58,8 +59,11 @@ export default function GeneralLedgerPage() {
   // Selected tag filter values
   const [projectId,  setProjectId]  = usePersistedState("projectId", "")
   const [donorId,    setDonorId]    = usePersistedState("donorId", "")
-  const [activityId, setActivityId] = usePersistedState("activityId", "")
-  const [locationId, setLocationId] = usePersistedState("locationId", "")
+  const tagsOff = useTagsOff()
+  const [savedActivityId, setActivityId] = usePersistedState("activityId", "")
+  const activityId = tagsOff ? "" : savedActivityId
+  const [savedLocationId, setLocationId] = usePersistedState("locationId", "")
+  const locationId = tagsOff ? "" : savedLocationId
 
   const [ledgerLines, setLedgerLines] = useState<any[]>([])
   const [tagLabels,   setTagLabels]   = useState<Record<string, string>>({})
@@ -302,11 +306,11 @@ export default function GeneralLedgerPage() {
           <option value="">All Donors</option>
           {donors.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
-        <select className="select-input" value={activityId} onChange={e => setActivityId(e.target.value)}>
+        <select className="select-input" style={tagsOff ? { display: "none" } : undefined} value={activityId} onChange={e => setActivityId(e.target.value)}>
           <option value="">All Activities</option>
           {activities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <select className="select-input" value={locationId} onChange={e => setLocationId(e.target.value)}>
+        <select className="select-input" style={tagsOff ? { display: "none" } : undefined} value={locationId} onChange={e => setLocationId(e.target.value)}>
           <option value="">All Locations</option>
           {locations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
         </select>

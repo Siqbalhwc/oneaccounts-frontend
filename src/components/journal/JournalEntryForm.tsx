@@ -14,6 +14,7 @@ import BackButton from "@/components/BackButton"
 import AccountPicker from "@/components/AccountPicker"
 import JournalAttachments from "@/components/journal/JournalAttachments"
 import { useCompany } from "@/contexts/CompanyContext"
+import { useTagsOff, NO_TAGS } from "@/hooks/useTagsOff"
 import { focusFirstField } from "@/lib/saveAndStay"
 import { fmtMoney, round2 } from "@/lib/money"
 
@@ -52,8 +53,11 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
   const companyId = ctxCompanyId || fallbackCompanyId
 
   const [accounts, setAccounts] = useState<any[]>([])
-  const [locations, setLocations] = useState<any[]>([])
-  const [activities, setActivities] = useState<any[]>([])
+  const tagsOff = useTagsOff()
+  const [savedLocations, setLocations] = useState<any[]>([])
+  const locations: any[] = tagsOff ? NO_TAGS : savedLocations
+  const [savedActivities, setActivities] = useState<any[]>([])
+  const activities: any[] = tagsOff ? NO_TAGS : savedActivities
   // ledger account id -> currency, for foreign (USD...) bank accounts. Such a line needs its foreign amount.
   const [fcBanks, setFcBanks] = useState<Record<number, string>>({})
 
@@ -188,9 +192,9 @@ export default function JournalEntryForm({ mode, entryId }: { mode: "new" | "edi
     const id = value ? Number(value) : null
     const acc = accounts.find((a) => a.id == id)
     const p: Partial<Line> = { account_id: id }
-    if (acc) { p.location_id = acc.default_location_id || null; p.activity_id = acc.default_activity_id || null }
+    if (acc && !tagsOff) { p.location_id = acc.default_location_id || null; p.activity_id = acc.default_activity_id || null }
     patch(k, p)
-    if (acc?.default_activity_id) {
+    if (!tagsOff && acc?.default_activity_id) {
       fetchActivityDetails(Number(acc.default_activity_id)).then((d) => patch(k, d))
     }
   }

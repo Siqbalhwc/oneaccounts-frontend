@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useCompany } from "@/contexts/CompanyContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useTagsOff } from "@/hooks/useTagsOff"
 import { usePersistedState } from "@/hooks/useReportFilters"
 
 type Option = { id: number; name: string }
@@ -19,6 +20,7 @@ export function useAgingTagFilter(table: "customers" | "suppliers") {
   const { hasFeature, businessType } = usePlan()
   const [supabase] = useState(() => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!))
 
+  const tagsOff = useTagsOff()
   const [locations, setLocations] = useState<Option[]>([])
   const [activities, setActivities] = useState<Option[]>([])
   const [names, setNames] = useState({ location: "Location", activity: "Activity" })
@@ -69,8 +71,8 @@ export function useAgingTagFilter(table: "customers" | "suppliers") {
   // Shown when optional tags are switched on, or when at least one record already has a default saved
   const tagsOn = hasFeature("analytic_tags") && !!businessType && businessType !== "ngo" && businessType !== "construction"
   const rows = partyTags ? Array.from(partyTags.values()) : []
-  const showLocation = locations.length > 0 && (tagsOn || rows.some((t) => t.location != null))
-  const showActivity = activities.length > 0 && (tagsOn || rows.some((t) => t.activity != null))
+  const showLocation = !tagsOff && locations.length > 0 && (tagsOn || rows.some((t) => t.location != null))
+  const showActivity = !tagsOff && activities.length > 0 && (tagsOn || rows.some((t) => t.activity != null))
 
   // A remembered choice is kept while the lists load, and ignored if it no longer exists
   const clean = (value: string, list: Option[]) =>

@@ -17,6 +17,7 @@ import { generateInvoicePDF } from "@/lib/pdf/invoicePDF"
 import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
 import RecordHistory from "@/components/RecordHistory"
 import { usePlan } from "@/contexts/PlanContext"
+import { useTagsOff, NO_TAGS } from "@/hooks/useTagsOff"
 import EntityPicker from "@/components/entity-picker/EntityPicker"
 import { applyLineEdit, setLineLock, lineDisplay, getLock, type CalcLock } from "@/lib/line-calc"
 import LineCalcInput from "@/components/LineCalcInput"
@@ -108,8 +109,11 @@ export default function NewBillPage() {
   const dc = useDocCurrency(companyId, selectedSupplier, billDate, editId)
   const [savedBillNo, setSavedBillNo] = useState<string>("")
 
-  const [locations, setLocations] = useState<any[]>([])
-  const [activities, setActivities] = useState<any[]>([])
+  const tagsOff = useTagsOff()
+  const [savedLocations, setLocations] = useState<any[]>([])
+  const locations: any[] = tagsOff ? NO_TAGS : savedLocations
+  const [savedActivities, setActivities] = useState<any[]>([])
+  const activities: any[] = tagsOff ? NO_TAGS : savedActivities
   const [allAccounts, setAllAccounts] = useState<any[]>([])
 
   const [allProjects, setAllProjects] = useState<any[]>([])

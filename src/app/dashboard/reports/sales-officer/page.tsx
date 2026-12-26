@@ -9,6 +9,7 @@ import { usePersistedState } from "@/hooks/useReportFilters"
 import { createClient } from "@/lib/supabase/client"
 import { useCompany } from "@/contexts/CompanyContext"
 import { usePlan } from "@/contexts/PlanContext"
+import { useTagsOff, NO_TAGS } from "@/hooks/useTagsOff"
 import ExcelButton from "@/components/ExcelButton"
 import { downloadExcel } from "@/lib/excelExport"
 import { fmtMoney } from "@/lib/money"
@@ -72,11 +73,14 @@ export default function SalesOfficerReportPage() {
   const [mode, setMode] = usePersistedState<GroupMode>("soGroupMode", "officer")
   const [customer, setCustomer] = usePersistedState<string>("soCustomer", "all")
   const [officer, setOfficer] = usePersistedState<string>("soOfficer", "all")
-  const [location, setLocation] = usePersistedState<string>("soLocation", "all")
+  const tagsOff = useTagsOff()
+  const [savedLocation, setLocation] = usePersistedState<string>("soLocation", "all")
+  const location = tagsOff ? "all" : savedLocation
 
   const [customers, setCustomers] = useState<Opt[]>([])
   const [officers, setOfficers] = useState<Opt[]>([])
-  const [locations, setLocations] = useState<Opt[]>([])
+  const [savedLocations, setLocations] = useState<Opt[]>([])
+  const locations: Opt[] = tagsOff ? NO_TAGS : savedLocations
   const [locLabel, setLocLabel] = useState("Location")
 
   const [sales, setSales] = useState<SRow[]>([])
