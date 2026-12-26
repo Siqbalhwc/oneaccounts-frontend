@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -233,7 +234,7 @@ export default function InvoiceDetailPage() {
 
   const buildWaLink = (docLink: string) => invoice && invoice.customer
     ? getWhatsAppLink(invoice.customer.phone || "", composeMessage(invoice.customer.name, `Your invoice ${invoice.invoice_no} of ${docAmountText(invoice)} has been generated.`,
-        [`View online: ${docLink}`, `Date: ${invoice.date}`, invoice.due_date && `Due: ${invoice.due_date}`]), invoice.customer.country_code)
+        [`View online: ${docLink}`, `Date: ${showDate(invoice.date)}`, invoice.due_date && `Due: ${showDate(invoice.due_date)}`]), invoice.customer.country_code)
     : ""
   const waLink = buildWaLink(`https://app.oneaccountsbysiqbal.com/invoice/${invoice?.id}`)
 
@@ -364,11 +365,11 @@ export default function InvoiceDetailPage() {
         <div className="grid-2col">
           <div>
             <div className="label">Date</div>
-            <div className="value">{invoice.date}</div>
+            <div className="value">{showDate(invoice.date)}</div>
           </div>
           <div>
             <div className="label">Due Date</div>
-            <div className="value">{invoice.due_date}</div>
+            <div className="value">{showDate(invoice.due_date)}</div>
           </div>
           <div>
             <div className="label">Customer</div>

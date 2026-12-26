@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import React, { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -402,7 +403,7 @@ function BalanceSheetContent() {
     downloadExcel({
       fileBase: `Balance_Sheet_${asOfDate}`,
       title: `${companyName || "OneAccounts"} - Balance Sheet`,
-      subtitle: `As at ${asOfDate}   |   Amounts in ${baseCur}`,
+      subtitle: `As at ${showDate(asOfDate)}   |   Amounts in ${baseCur}`,
       sheets: [outlineSheet({ name: "Balance Sheet", heads: ["Account", `Amount (${baseCur})`], lines, totalAbove: true })],
     })
   }

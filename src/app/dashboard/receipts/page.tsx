@@ -1,5 +1,7 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -87,7 +89,7 @@ export default function ReceiptsPage() {
   const [reversing, setReversing] = useState(false)
   // REVERSAL-DATE: the user chooses the date the reversal is posted on (default = date of the document)
   const [reverseDate, setReverseDate] = useState("")
-  const reverseToday = () => new Date().toLocaleDateString("en-CA")
+  const reverseToday = () => activeCompanyToday()
   const reverseMax = (docDate: string) => (docDate > reverseToday() ? docDate : reverseToday())
   const reverseDateBad = (docDate: string) => !/^\d{4}-\d{2}-\d{2}$/.test(reverseDate) || reverseDate < docDate || reverseDate > reverseMax(docDate)
 
@@ -230,7 +232,7 @@ export default function ReceiptsPage() {
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (receiptLink) => {
         const msg = composeMessage(cust.name, `Your receipt ${rec.receipt_no} of ${cashAmountText(rec)} has been recorded.`,
-          [`View online: ${receiptLink}`, `Date: ${rec.date}`])
+          [`View online: ${receiptLink}`, `Date: ${showDate(rec.date)}`])
         return getWhatsAppLink(cust.phone, msg, cust.country_code)
       },
     })
@@ -382,7 +384,7 @@ export default function ReceiptsPage() {
                         </td>
                       )}
                       {isOn("date") && (
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{rec.date}</td>
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(rec.date)}</td>
                       )}
                       {isOn("customer") && (
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
@@ -453,7 +455,7 @@ export default function ReceiptsPage() {
                       {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
                       {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
                     </div>
-                    <div className="rec-card-date">{rec.date}</div>
+                    <div className="rec-card-date">{showDate(rec.date)}</div>
                   </div>
                   <div className="rec-card-amt" style={{ color: isReversed ? "var(--text-muted)" : "#10B981" }}>
                     <CashAmount doc={rec} card />

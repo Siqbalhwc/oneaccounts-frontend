@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import BackButton from "@/components/BackButton"
@@ -119,7 +120,7 @@ export default function PayslipPage() {
       title: "Payslip",
       subtitleLines: [
         `Employee: ${emp?.full_name} (${emp?.employee_code})`,
-        `Month: ${new Date(runData.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}`,
+        `Month: ${showMonth(runData.month)}`,
       ],
       head: ["Component", "Type", `Amount (${baseCur})`],
       body: components.map((c: any) => [c.name, c.type, fmtMoney(c.amount)]),
@@ -182,7 +183,7 @@ export default function PayslipPage() {
             <h2>{company?.name || "Company"}</h2>
             <h3>Payslip</h3>
             <div>Employee: {payslip.employees?.full_name} ({payslip.employees?.employee_code})</div>
-            <div>Month: {new Date(runData.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}</div>
+            <div>Month: {showMonth(runData.month)}</div>
           </div>
           <div>
             {payslip.salary_structure_snapshot?.components?.map((c: any, i: number) => (

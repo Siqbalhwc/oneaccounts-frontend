@@ -2,6 +2,7 @@
 
 // GROUP PORTAL - one screen used by Stock, Customer balances and Vendor balances.
 // Per-company summary on top, then the full list (search, sort, "show more"). Rows are never merged across companies.
+import { showDate } from "@/lib/dates"
 import { useEffect, useState, useCallback, useMemo } from "react"
 import { Download, FileSpreadsheet, Printer, Package, Users, Truck, Scale, AlertTriangle, Search } from "lucide-react"
 import { fmtMoney } from "@/lib/money"
@@ -15,7 +16,7 @@ import { CompanyFilter, AsOfFilter, type Avail } from "./Filters"
 
 interface Payload { group_name: string; asOf: string; available: Avail[]; failed: string[]; pastDate?: boolean; companies: ListCompany[] }
 
-const niceDate = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+const niceDate = (s: string) => showDate(s)
 const PAGE = 100
 
 const TEXT = {

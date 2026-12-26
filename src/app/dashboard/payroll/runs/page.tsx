@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { createBrowserClient } from "@supabase/ssr"
@@ -135,7 +136,7 @@ export default function PayrollRunsPage() {
       const s = search.toLowerCase()
       list = list.filter(run => {
         const monthStr = run.month?.toString() || ""
-        const monthLabel = new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" }).toLowerCase()
+        const monthLabel = showMonth(run.month).toLowerCase()
         return monthStr.includes(s) || monthLabel.includes(s) || run.status?.toLowerCase().includes(s)
       })
     }
@@ -410,7 +411,7 @@ export default function PayrollRunsPage() {
                     style={{ cursor: "pointer" }}
                   >
                     <td style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", fontSize: 13, fontWeight: 600 }}>
-                      {new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })}
+                      {showMonth(run.month)}
                     </td>
                     <td style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", textAlign: "center" }}>
                       <StatusBadge status={run.status} />

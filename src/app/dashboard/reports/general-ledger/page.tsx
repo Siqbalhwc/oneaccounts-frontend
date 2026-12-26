@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -377,7 +378,7 @@ export default function GeneralLedgerPage() {
                 </div>
                 {paginatedLines.map((line, idx) => (
                   <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
-                    <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
+                    <span style={{ fontSize: 12 }}>{line.isOpening ? "" : showDate(line.date)}</span>
                     <span style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(line.entry_id)} title="Open journal entry">{line.entry_no}</DrillLink></span>
                     <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{line.isOpening
                       ? <OpeningDrillLink href={openingDrillHref("/dashboard/reports/general-ledger", { accountId: String(selectedAccountId) }, line.drill)}>{line.description}</OpeningDrillLink>

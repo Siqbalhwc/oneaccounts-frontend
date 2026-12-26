@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -312,7 +313,7 @@ export default function CustomerVendorLink({ partyType, party, companyId, counte
                 history.map(h => (
                   <div key={h.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
                     <div>
-                      <div><Cur /> {Number(h.amount).toLocaleString()} on {h.date}</div>
+                      <div><Cur /> {Number(h.amount).toLocaleString()} on {showDate(h.date)}</div>
                       <div style={{ color: "var(--text-muted)" }}>{h.status === "reversed" ? "Reversed" : "Posted"}</div>
                     </div>
                     {h.status === "posted" && (

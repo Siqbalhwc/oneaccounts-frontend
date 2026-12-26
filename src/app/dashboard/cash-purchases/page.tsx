@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -511,7 +512,7 @@ export default function CashPurchasesListPage() {
                         <span style={{ fontWeight: 600, color: "var(--primary)", marginRight: 8 }}>{p.purchase_no}</span>
                         <StatusBadge k={f.key} />
                       </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{p.date}</td>
+                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(p.date)}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {sup?.name || WALK_IN}
                       </td>
@@ -555,7 +556,7 @@ export default function CashPurchasesListPage() {
                   <div style={{ minWidth: 0 }}>
                     <div className="cp-card-no">{p.purchase_no} <StatusBadge k={f.key} /></div>
                     <div className="cp-card-sup">{sup?.name || WALK_IN}</div>
-                    <div className="cp-card-date">{p.date}</div>
+                    <div className="cp-card-date">{showDate(p.date)}</div>
                   </div>
                   <div>
                     <div className="cp-card-amount" style={{ fontVariantNumeric: "tabular-nums" }}><CurrencyTag />{fmtMoney(f.net)}</div>

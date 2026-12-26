@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -425,7 +426,7 @@ export default function ProjectsPage() {
                         </span>
                       </td>
                       <td style={{ ...tdStyle, textAlign: "center", fontSize: 12, color: "var(--text-muted)" }}>
-                        {p.start_date ? new Date(p.start_date).toLocaleDateString("en-PK") : "-"} - {p.end_date ? new Date(p.end_date).toLocaleDateString("en-PK") : "-"}
+                        {p.start_date ? showDate(p.start_date) : "-"} - {p.end_date ? showDate(p.end_date) : "-"}
                       </td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <span

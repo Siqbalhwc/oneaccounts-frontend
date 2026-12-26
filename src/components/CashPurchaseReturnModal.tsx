@@ -1,5 +1,7 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
+import { showDate } from "@/lib/dates"
 import { useEffect, useMemo, useState } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -39,7 +41,7 @@ interface Props {
 }
 
 function todayLocal(): string {
-  return new Date().toLocaleDateString("en-CA")
+  return activeCompanyToday()
 }
 
 const lbl: React.CSSProperties = {
@@ -176,7 +178,7 @@ export default function CashPurchaseReturnModal({ purchase, itemLabels: itemLabe
     if (busy || !summary) return
     setError("")
     if (!returnDate) { setError("Please choose a return date."); return }
-    if (returnDate < purchase.date) { setError(`Return date cannot be before the purchase date (${purchase.date}).`); return }
+    if (returnDate < purchase.date) { setError(`Return date cannot be before the purchase date (${showDate(purchase.date)}).`); return }
 
     const payload: { cash_purchase_item_id: number; qty: number }[] = []
     for (const it of items) {
@@ -269,7 +271,7 @@ export default function CashPurchaseReturnModal({ purchase, itemLabels: itemLabe
                 </div>
                 {priorReturns.map((r: any) => (
                   <div key={r.id} style={{ color: "var(--text-muted)" }}>
-                    {r.return_no} &middot; {r.return_date} &middot; {r.item_count} item{Number(r.item_count) === 1 ? "" : "s"} &middot; <Cur /> {fmtMoney(r.net_amount)}
+                    {r.return_no} &middot; {showDate(r.return_date)} &middot; {r.item_count} item{Number(r.item_count) === 1 ? "" : "s"} &middot; <Cur /> {fmtMoney(r.net_amount)}
                   </div>
                 ))}
               </div>
@@ -308,7 +310,7 @@ export default function CashPurchaseReturnModal({ purchase, itemLabels: itemLabe
                         const remaining = Number(it.qty_remaining)
                         const done = remaining <= 0
                         const q = Math.min(num(it.cash_purchase_item_id), remaining)
-                        const note = (it.returns || []).map((r: any) => `${fmtQty(r.qty)} on ${r.return_date} (${r.return_no})`).join(", ")
+                        const note = (it.returns || []).map((r: any) => `${fmtQty(r.qty)} on ${showDate(r.return_date)} (${r.return_no})`).join(", ")
                         return (
                           <tr key={it.cash_purchase_item_id} style={{ borderTop: "1px solid var(--border)", opacity: done ? 0.5 : 1 }}>
                             <td style={{ padding: "8px 10px", fontSize: 13 }}>

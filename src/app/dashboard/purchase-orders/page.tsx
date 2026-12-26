@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -316,7 +317,7 @@ export default function PurchaseOrdersPage() {
                       <td style={tdStyle}>
                         <span style={{ fontWeight: 600, color: "var(--primary)" }}>{po.po_no}</span>
                       </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{po.date}</td>
+                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(po.date)}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {suppName}
                       </td>

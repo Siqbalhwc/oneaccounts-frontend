@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
 import { fmtMoney } from "@/lib/money"
 import { fmtFxRate } from "@/lib/fcCash"
@@ -72,7 +73,7 @@ export default function ReceiptViewerClient({ id }: { id: string }) {
         </div>
 
         <div style={{ background: "white", borderRadius: 16, padding: "20px 22px", marginBottom: 14, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
-          <DetailRow label="Date" value={receipt.date} />
+          <DetailRow label="Date" value={showDate(receipt.date)} />
           {receipt.bank_name && <DetailRow label="Bank" value={receipt.bank_name} />}
           {receipt.reference && <DetailRow label="Reference" value={receipt.reference} />}
           {foreign && <DetailRow label="Exchange rate" value={`1 ${receipt.currency_code} = ${base} ${fmtFxRate(receipt.exchange_rate)}`} />}

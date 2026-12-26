@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { CSSProperties, useEffect, useState } from "react"
 import { fmtQty } from "@/lib/format-number"
 import { fmtMoney, fmtRate } from "@/lib/money"
@@ -63,7 +64,7 @@ export default function CashSaleViewerClient({ id }: { id: string }) {
           </div>
           <div style={card}>
             <div style={heading}>Details</div>
-            {row("Date", sale.date)}
+            {row("Date", showDate(sale.date))}
             {sale.reference && row("Reference", sale.reference)}
           </div>
         </div>

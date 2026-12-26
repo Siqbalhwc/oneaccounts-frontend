@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -231,7 +232,7 @@ export default function CashSaleDetailPage() {
     ? getWhatsAppLink(
         sale.customer.phone || "",
         composeMessage(sale.customer.name, `Your cash sale ${sale.sale_no} of ${baseCur} ${fmtMoney(netTotal)} has been recorded.`,
-          [`View online: ${docLink}`, `Date: ${sale.date}`]),
+          [`View online: ${docLink}`, `Date: ${showDate(sale.date)}`]),
         sale.customer.country_code
       )
     : ""
@@ -402,7 +403,7 @@ export default function CashSaleDetailPage() {
           </div>
           <div>
             <div className="label">Date</div>
-            <div className="value">{sale.date}</div>
+            <div className="value">{showDate(sale.date)}</div>
           </div>
           <div>
             <div className="label">Customer</div>
@@ -538,7 +539,7 @@ export default function CashSaleDetailPage() {
                 {returnList.map((r: any) => (
                   <tr key={r.id}>
                     <td style={{ fontWeight: 600 }}>{r.return_no}</td>
-                    <td>{r.return_date}</td>
+                    <td>{showDate(r.return_date)}</td>
                     <td style={{ textAlign: "center" }}>{r.item_count}</td>
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.net_amount)}</td>
                     <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.ar_credit)}</td>
@@ -568,7 +569,7 @@ export default function CashSaleDetailPage() {
               <tbody>
                 {payments.map((p: any) => (
                   <tr key={p.id}>
-                    <td>{p.payment_date}</td>
+                    <td>{showDate(p.payment_date)}</td>
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.amount)}</td>
                     <td style={{ color: "var(--text-muted)" }}>{p.reference || "—"}</td>
                     <td>

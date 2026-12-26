@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useCompany } from "@/contexts/CompanyContext"
 import { currencySign } from "@/lib/baseCurrency"
 import { docCurrency } from "@/lib/baseCurrency"
@@ -1251,7 +1252,7 @@ function NewInvoicePageContent() {
                       <button style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", color: "var(--text-muted)" }} onClick={() => setShowHistory(false)}><X size={14} /></button>
                     </div>
                     {priceHistory.length > 0 ? priceHistory.map((h: any, i: number) => (
-                      <div key={i} className="price-history-item"><span>{h.invoice_no} - {h.date}</span><span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtRate(h.unit_price)}</span></div>
+                      <div key={i} className="price-history-item"><span>{h.invoice_no} - {showDate(h.date)}</span><span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtRate(h.unit_price)}</span></div>
                     )) : <div style={{ color: "var(--text-muted)", fontSize: 12 }}>No previous sales to this customer</div>}
                   </div>
                 )}

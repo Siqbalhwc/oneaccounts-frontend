@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -329,7 +330,7 @@ export default function AttendanceImportPage() {
                   <tr key={idx} className={row.errors.length > 0 ? "error-row" : ""}>
                     <td>{row.rowIndex}</td>
                     <td>{row.employee_code}</td>
-                    <td>{row.date}</td>
+                    <td>{showDate(row.date)}</td>
                     <td>{row.month}</td>
                     <td>{row.status}</td>
                     <td>{row.check_in || "—"}</td>

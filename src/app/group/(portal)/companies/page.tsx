@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState, useCallback } from "react"
 import { createClient } from "@/lib/supabase/client"
 
@@ -102,7 +103,7 @@ export default function GroupCompaniesPage() {
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>{c.company_name}</div>
                 <div className="gp-muted" style={{ fontSize: 12 }}>
-                  Connected {new Date(c.connected_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                  Connected {showDate(c.connected_at)}
                 </div>
               </div>
               {confirmId === c.company_id ? (

@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import Cur from "@/components/Cur"
@@ -481,7 +482,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
                   ) : (
                     data.recentTransactions.map((t: any, idx: number) => (
                       <tr key={idx}>
-                        <td>{t.date}</td>
+                        <td>{showDate(t.date)}</td>
                         <td>{t.description}</td>
                         <td>
                           {t.accountCode} – {t.accountName}
@@ -625,7 +626,7 @@ export default function AccountantDashboard({ role }: { role: string }) {
                       >
                         <td>{bill.suppliers?.name || "—"}</td>
                         <td>{bill.invoice_no}</td>
-                        <td>{bill.due_date}</td>
+                        <td>{showDate(bill.due_date)}</td>
                         <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(bill.total)}</td>
                         <td>
                           <span

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -349,7 +350,7 @@ export default function LedgerPage() {
                   onClick={() => { if (!line.isOpening && line.entry_id) router.push(`/dashboard/journal/${line.entry_id}`) }}
                   title={line.isOpening ? "" : "Click to view journal entry"}
                 >
-                  <span style={{ fontSize: 12 }}>{line.isOpening ? "" : line.date}</span>
+                  <span style={{ fontSize: 12 }}>{line.isOpening ? "" : showDate(line.date)}</span>
                   <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                     <span style={{ color: "var(--primary)", fontSize: 12 }}>{line.entry_no}</span>
                     {!line.isOpening && sourceHref(line.source_type, line.source_id) && (

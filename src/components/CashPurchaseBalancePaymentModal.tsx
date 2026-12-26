@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -46,7 +47,7 @@ interface Props {
 }
 
 function todayLocal(): string {
-  return new Date().toLocaleDateString("en-CA")
+  return activeCompanyToday()
 }
 
 const lbl: React.CSSProperties = { display: "block", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 4 }

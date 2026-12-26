@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -694,7 +695,7 @@ export default function AdminUsersPage() {
                   <div key={u.id} className="data-row">
                     <span style={{ fontWeight: 500 }}>{u.email}</span>
                     <span style={{ color: "var(--text-muted)" }}>
-                      {u.created_at ? new Date(u.created_at).toLocaleDateString() : "-"}
+                      {u.created_at ? showDate(u.created_at) : "-"}
                     </span>
                     <span>
                       <span className={`badge ${

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -88,7 +89,7 @@ export default function TransferHistoryPage() {
               {transfers.map(t => (
                 <tr key={t.id}>
                   <td>{t.assets?.name} ({t.assets?.asset_no})</td>
-                  <td>{t.transfer_date}</td>
+                  <td>{showDate(t.transfer_date)}</td>
                   <td>{t.from_location?.name || "—"}</td>
                   <td>{t.to_location?.name || "—"}</td>
                 </tr>

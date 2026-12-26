@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { Suspense, useEffect, useMemo, useState } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -381,7 +382,7 @@ function ApplyAdvanceInner() {
                       return (
                         <tr key={r.key}>
                           <td>{r.label}{r.hasWht && <div className="aa-note">Tax withheld applies</div>}</td>
-                          <td>{r.date || "-"}</td>
+                          <td>{showDate(r.date) || "-"}</td>
                           <td className="num">{fmtMoney(r.total)}</td>
                           <td className="num">{fmtMoney(r.due)}</td>
                           <td className="num">
@@ -402,7 +403,7 @@ function ApplyAdvanceInner() {
                   const w = whtOn(g, r)
                   return (
                     <div className="aa-doc" key={r.key}>
-                      <div className="aa-doc-top"><span>{r.label}</span><span className="aa-note">{r.date || ""}</span></div>
+                      <div className="aa-doc-top"><span>{r.label}</span><span className="aa-note">{showDate(r.date) || ""}</span></div>
                       <div className="aa-doc-row"><span className="aa-note">Total</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.total)}</span></div>
                       <div className="aa-doc-row"><span className="aa-note">Balance due</span><span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>{fmtMoney(r.due)}</span></div>
                       <div className="aa-doc-row">

@@ -3,6 +3,7 @@
 // Portal Access: staff choose the company portal code and give customers a login to the customer portal.
 // Admin only. The temporary password is shown once; only a scrambled copy is stored.
 
+import { showDateTime } from "@/lib/dates"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRole } from "@/contexts/RoleContext"
 import { usePlan } from "@/contexts/PlanContext"
@@ -13,7 +14,7 @@ type Cust = { id: number; code: string; name: string; phone: string; hasAccount:
 type Issued = { name: string; phone: string; tempPassword: string; portalCode: string; customerCode: string }
 
 const fmtWhen = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never"
+  iso ? showDateTime(iso) : "Never"
 
 export default function PortalAccessPage() {
   const { role } = useRole()

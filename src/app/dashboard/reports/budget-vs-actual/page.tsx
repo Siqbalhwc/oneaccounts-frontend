@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
@@ -241,7 +242,7 @@ export default function BudgetVsActualReportPage() {
     textAlign: "center",
   }
 
-  const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString("en-PK") : "-"
+  const fmtDate = (d?: string) => d ? showDate(d) : "-"
 
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>

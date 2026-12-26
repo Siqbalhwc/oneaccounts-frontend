@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -186,7 +187,7 @@ export default function JournalDetailPage() {
 
         <div className="card">
           <div className="row"><span className="label">Entry No</span><span className="value">{entry.entry_no}</span></div>
-          <div className="row"><span className="label">Date</span><span className="value">{new Date(entry.date).toLocaleDateString()}</span></div>
+          <div className="row"><span className="label">Date</span><span className="value">{showDate(entry.date)}</span></div>
           <div className="row"><span className="label">Description</span><span className="value">{entry.description || "—"}</span></div>
         </div>
 

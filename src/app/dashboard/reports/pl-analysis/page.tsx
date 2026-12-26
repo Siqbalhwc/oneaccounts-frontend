@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { currencySign } from "@/lib/baseCurrency"
 import { useEffect, useState } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -15,7 +16,7 @@ function fmt(n: number | null | undefined) {
   return n < 0 ? `(${currencySign()} ${val})` : `${currencySign()} ${val}`
 }
 function fmtDate(d: string) {
-  return new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+  return showDate(d)
 }
 
 type Option = { id: number; name: string }
@@ -101,7 +102,7 @@ export default function PLAnalysisPage() {
     downloadExcel({
       fileBase: `PL_Analysis_by_${data.groupBy}_${startDate}_to_${endDate}`,
       title: `${companyName || "OneAccounts"} - Profit & Loss by ${data.groupBy}`,
-      subtitle: `From ${startDate} to ${endDate}` + (filterNote ? "   |   Filtered: " + filterNote : ""),
+      subtitle: `From ${showDate(startDate)} to ${showDate(endDate)}` + (filterNote ? "   |   Filtered: " + filterNote : ""),
       sheets: [outlineSheet({ name: "PL Analysis", heads, lines })],
     })
   }

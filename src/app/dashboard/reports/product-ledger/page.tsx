@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
@@ -189,7 +190,7 @@ export default function ProductLedgerPage() {
     const unit = product?.unit || "PCS"
     downloadExcel({
       fileBase: `Product_Ledger_${product.code}`, title: "Product Ledger",
-      subtitle: `${product.code} - ${product.name} (${unit})   |   Period: ${startDate} to ${endDate}`,
+      subtitle: `${product.code} - ${product.name} (${unit})   |   Period: ${showDate(startDate)} to ${showDate(endDate)}`,
       sheets: [{ name: "Ledger", rows: sortedLines, totalsLabel: "Total (period)", countInTotal: (l: any) => !l.isOpening,
         cols: [
           { key: "date", label: "Date", kind: "date" }, { key: "type", label: "Type" }, { key: "invoice_no", label: "Document #" },
@@ -320,7 +321,7 @@ export default function ProductLedgerPage() {
           {sortedLines.map((line, idx) => (
             <div key={line.id || idx} className={`ledger-row ${line.isOpening ? "opening-row" : ""}`}>
               <span style={{ fontSize: 12 }}>
-                {line.isOpening ? "" : new Date(line.date).toLocaleDateString()}
+                {line.isOpening ? "" : showDate(line.date)}
               </span>
               <span>{line.type}</span>
               <span style={{ color: line.ref ? "var(--primary)" : "var(--text-muted)" }}>

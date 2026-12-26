@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useMemo, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useParams, useRouter } from "next/navigation"
@@ -111,7 +112,7 @@ export default function SalesOrderDetailPage() {
     setAttachments(prev => prev.filter(x => x.id !== a.id))
   }
 
-  const fmtPdfDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
+  const fmtPdfDate = (d: string | null) => (d ? showDate(d) : "")
 
   const handlePrintPDF = async () => {
     if (!data) return
@@ -145,7 +146,7 @@ export default function SalesOrderDetailPage() {
     }
   }
 
-  const fmtDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-")
+  const fmtDate = (d: string | null) => (d ? showDate(d) : "-")
 
   if (planLoading || loading) {
     return <div className="so-page"><style>{SO_CSS}</style><div className="so-muted" style={{ padding: 24, textAlign: "center" }}>Loading...</div></div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Cur from "@/components/Cur"
 import { Coins, Info, Plus, Trash2, ShieldCheck, TrendingUp, Lock, CheckCircle2 } from "lucide-react"
@@ -170,7 +171,7 @@ export default function CurrenciesPage() {
                       <div className="mc-code">{c.code}</div>
                       <div>
                         <div className="nm">{c.name}</div>
-                        <div className="sb">{l ? <><b>1 {c.code} = {fmtRate(l.rate)} <Cur /></b><br />from {l.rate_date}</> : "No rate yet"}</div>
+                        <div className="sb">{l ? <><b>1 {c.code} = {fmtRate(l.rate)} <Cur /></b><br />from {showDate(l.rate_date)}</> : "No rate yet"}</div>
                       </div>
                       <div className="mc-spacer" />
                       {used > 0 && <span className="gp-badge" title="Used by customers, vendors, bank accounts or documents">in use</span>}
@@ -254,7 +255,7 @@ export default function CurrenciesPage() {
                       {shownRates.map(r => (
                         <tr key={r.id}>
                           <td><b>{r.currency_code}</b></td>
-                          <td>{r.rate_date}</td>
+                          <td>{showDate(r.rate_date)}</td>
                           <td className="num">{fmtRate(r.rate)}</td>
                           {canEdit && (
                             <td style={{ textAlign: "right" }}>

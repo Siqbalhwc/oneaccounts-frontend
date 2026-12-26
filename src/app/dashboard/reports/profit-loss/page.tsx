@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -491,7 +492,7 @@ export default function ProfitLossPage() {
     downloadExcel({
       fileBase: `Profit_Loss_${compareMode ? "Compare_" : ""}${startDate}_to_${endDate}`,
       title: `${companyName || "OneAccounts"} - Profit & Loss Statement`,
-      subtitle: `From ${startDate} to ${endDate}` + (tagFilterLabel ? "   |   " + tagFilterLabel : ""),
+      subtitle: `From ${showDate(startDate)} to ${showDate(endDate)}` + (tagFilterLabel ? "   |   " + tagFilterLabel : ""),
       sheets: [outlineSheet({ name: "Profit & Loss", heads, lines })],
     })
   }

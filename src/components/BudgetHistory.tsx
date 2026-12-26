@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDateTime } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useCompany } from "@/contexts/CompanyContext"
 
@@ -80,7 +81,7 @@ export default function BudgetHistory({ recordId, activities, locations, account
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
               <div>
                 <div style={{ color: "var(--text-muted)", fontSize: 12 }}>
-                  {new Date(log.changed_at).toLocaleString()}
+                  {showDateTime(log.changed_at)}
                 </div>
                 <div style={{ fontSize: 11, color: "var(--text-muted)" }}>by {who}</div>
               </div>

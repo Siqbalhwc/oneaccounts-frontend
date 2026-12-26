@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { diffLines, diffUpdatedLine, type LineChange } from "@/lib/lineDiff"
 
@@ -46,7 +47,7 @@ function labelFor(key: string) {
 const KEEP_AS_TEXT = /(code|no|number|phone|mobile|cnic|ntn|strn|reference|ref)$/i
 
 function fmtDate(d: Date) {
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+  return showDate(d)
 }
 function fmtDateTime(iso: string) {
   const d = new Date(iso)

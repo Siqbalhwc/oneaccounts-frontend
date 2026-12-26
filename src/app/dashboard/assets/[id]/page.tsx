@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -145,7 +146,7 @@ export default function AssetDetailPage() {
   const formatDate = (d: string | null) => {
     if (!d) return "—"
     const date = new Date(d)
-    return isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })
+    return isNaN(date.getTime()) ? "—" : showDate(date)
   }
 
   return (
@@ -287,7 +288,7 @@ export default function AssetDetailPage() {
                 className="btn"
                 onClick={async () => {
                   const entries = journalLines.map(line => ({
-                    date: new Date(line.journal_entries?.date).toLocaleDateString("en-PK", { year:"numeric", month:"short", day:"numeric" }),
+                    date: showDate(line.journal_entries?.date),
                     entryNo: line.journal_entries?.entry_no || "—",
                     description: line.journal_entries?.description || "—",
                     account: `${line.accounts?.code || ""} – ${line.accounts?.name || ""}`,

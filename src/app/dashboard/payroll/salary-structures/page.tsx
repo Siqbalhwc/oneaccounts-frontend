@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter } from "next/navigation"
@@ -442,7 +443,7 @@ export default function SalaryStructuresPage() {
                   <td>{s.grossType}</td>
                   <td>
                     {s.updated_at
-                      ? new Date(s.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                      ? showDate(s.updated_at)
                       : "—"}
                   </td>
                   <td>

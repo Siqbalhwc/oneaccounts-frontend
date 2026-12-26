@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import { useEffect, useState } from "react"
@@ -95,8 +96,8 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
           </div>
           <div style={{ background: "white", borderRadius: 16, padding: "20px 22px", boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
             <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 10 }}>Invoice Details</div>
-            <DetailRow label="Invoice Date" value={invoice.date} />
-            <DetailRow label="Due Date" value={invoice.due_date} />
+            <DetailRow label="Invoice Date" value={showDate(invoice.date)} />
+            <DetailRow label="Due Date" value={showDate(invoice.due_date)} />
             {invoice.reference && <DetailRow label="Reference" value={invoice.reference} />}
           </div>
         </div>

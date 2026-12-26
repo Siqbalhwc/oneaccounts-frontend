@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { Suspense, useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { createBrowserClient } from "@supabase/ssr"
@@ -28,7 +29,7 @@ type LineState = { qty: string; disp: "good" | "scrap"; cost: string }
 import ScrapAccountField from "@/components/salesReturns/ScrapAccountField"
 import { SR_CSS } from "@/components/salesReturns/srCss"
 
-const fmtDate = (d: string | null) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "-")
+const fmtDate = (d: string | null) => (d ? showDate(d) : "-")
 
 function CreateReturnContent() {
   const { today } = useCompanyTime()

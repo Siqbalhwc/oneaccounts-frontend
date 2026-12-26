@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -336,7 +337,7 @@ export default function SpendingDetailClient() {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i}>
-                  <td>{r.date}</td>
+                  <td>{showDate(r.date)}</td>
                   <td style={{ color: "var(--primary)", fontSize: 12 }}><DrillLink href={journalHref(r.entry_id)} title="Open journal entry">{r.entry_no || "—"}</DrillLink></td>
                   <td style={{ fontWeight: 600, color: "var(--primary)" }}>{r.project}</td>
                   <td>{r.donor || "—"}</td>

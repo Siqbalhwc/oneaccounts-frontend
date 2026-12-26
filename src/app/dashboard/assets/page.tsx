@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -222,7 +223,7 @@ function AssetsContent() {
   const formatDate = (dateStr: string | null): string => {
     if (!dateStr) return "—"
     const d = new Date(dateStr)
-    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-PK", { year:"numeric", month:"short", day:"numeric" })
+    return isNaN(d.getTime()) ? "—" : showDate(d)
   }
 
   const thStyle: React.CSSProperties = {
@@ -313,7 +314,7 @@ function AssetsContent() {
               ...contact,
               companyTagline: companyTagline || "",
               logoUrl: logoUrl || null,
-              asOfDate: new Date().toLocaleDateString("en-PK", { year:"numeric", month:"long", day:"numeric" }),
+              asOfDate: showDate(new Date()),
               assets: sorted.map(a => ({
                 assetNo: a.asset_no,
                 name: a.name,

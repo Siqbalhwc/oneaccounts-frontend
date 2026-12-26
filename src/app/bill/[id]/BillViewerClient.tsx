@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useEffect, useState } from "react"
 import { fmtMoney, fmtRate } from "@/lib/money"
@@ -93,8 +94,8 @@ export default function BillViewerClient({ id }: { id: string }) {
           </div>
           <div style={{ background: "white", borderRadius: 16, padding: "20px 22px", boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}>
             <div style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.06em", marginBottom: 10 }}>Bill Details</div>
-            <DetailRow label="Bill Date" value={bill.date} />
-            <DetailRow label="Due Date" value={bill.due_date} />
+            <DetailRow label="Bill Date" value={showDate(bill.date)} />
+            <DetailRow label="Due Date" value={showDate(bill.due_date)} />
             {bill.reference && <DetailRow label="Reference" value={bill.reference} />}
           </div>
         </div>

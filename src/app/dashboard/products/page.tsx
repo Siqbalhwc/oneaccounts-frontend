@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -400,7 +401,7 @@ export default function StockRegisterPage() {
             {(costBreakdown[prod.id] || []).map((row: any, idx: number) => (
               <tr key={idx}>
                 <td style={{ padding: "4px 8px" }}>{row.step_label}</td>
-                <td style={{ padding: "4px 8px" }}>{row.step_date ? new Date(row.step_date).toLocaleDateString() : "-"}</td>
+                <td style={{ padding: "4px 8px" }}>{row.step_date ? showDate(row.step_date) : "-"}</td>
                 <td style={{ padding: "4px 8px", textAlign: "right" }}>{fmtQty(row.qty)}</td>
                 <td style={{ padding: "4px 8px", textAlign: "right" }}>{fmtQty(row.unit_price)}</td>
                 <td style={{ padding: "4px 8px", textAlign: "right" }}>{fmtQty(row.running_qty)}</td>

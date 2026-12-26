@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -221,7 +222,7 @@ export default function BillsPage() {
       docId: bill.id,
       build: (billLink) => {
         const message = composeMessage(supp.name, `Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.`,
-          [`View online: ${billLink}`, `Date: ${bill.date}`, bill.due_date && `Due: ${bill.due_date}`])
+          [`View online: ${billLink}`, `Date: ${showDate(bill.date)}`, bill.due_date && `Due: ${showDate(bill.due_date)}`])
         return getWhatsAppLink(supp.phone, message, dialCodes[bill.party_id])
       },
     })
@@ -482,7 +483,7 @@ export default function BillsPage() {
                         </td>
                       )}
                       {isOn("date") && (
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{bill.date}</td>
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(bill.date)}</td>
                       )}
                       {isOn("party") && (
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -532,7 +533,7 @@ export default function BillsPage() {
                 <div className="list-card-top">
                   <div>
                     <div className="list-card-no">{bill.invoice_no}</div>
-                    <div className="list-card-date">{bill.date}</div>
+                    <div className="list-card-date">{showDate(bill.date)}</div>
                   </div>
                   <div className="list-card-amt"><DocAmount doc={bill} card /></div>
                 </div>

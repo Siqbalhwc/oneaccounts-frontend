@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { usePlan } from "@/contexts/PlanContext"
@@ -184,7 +185,7 @@ export default function NotificationBell() {
                       {n.title}
                     </span>
                     <span style={{ fontSize: 10, color: "#94A3B8" }}>
-                      {new Date(n.created_at).toLocaleDateString()}
+                      {showDate(n.created_at)}
                     </span>
                   </div>
                   <div style={{ fontSize: 12, color: "#64748B", lineHeight: 1.4 }}>

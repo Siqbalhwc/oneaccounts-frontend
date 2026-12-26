@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { round2, fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -268,7 +269,7 @@ export default function CashPurchaseDetailPage() {
         <h3 style={h3}>Cash Purchase Details</h3>
         <div className="grid-2col">
           <div><div className="label">Purchase No</div><div className="value">{purchase.purchase_no}</div></div>
-          <div><div className="label">Date</div><div className="value">{purchase.date}</div></div>
+          <div><div className="label">Date</div><div className="value">{showDate(purchase.date)}</div></div>
           <div><div className="label">Supplier</div><div className="value">{purchase.supplier?.code ? `${purchase.supplier.code} – ` : ""}{purchase.supplier?.name || "Walk‑in Supplier"}</div></div>
           <div>
             <div className="label">Total</div>
@@ -372,7 +373,7 @@ export default function CashPurchaseDetailPage() {
                 {returnList.map((r: any) => (
                   <tr key={r.id}>
                     <td style={{ fontWeight: 600 }}>{r.return_no}</td>
-                    <td>{r.return_date}</td>
+                    <td>{showDate(r.return_date)}</td>
                     <td style={{ textAlign: "center" }}>{r.item_count}</td>
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.net_amount)}</td>
                     <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(r.ap_debit)}</td>
@@ -404,7 +405,7 @@ export default function CashPurchaseDetailPage() {
               <tbody>
                 {payments.map((p: any) => (
                   <tr key={p.id}>
-                    <td>{p.payment_date}</td>
+                    <td>{showDate(p.payment_date)}</td>
                     <td style={{ textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.amount)}</td>
                     {whtRate > 0 && <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(p.wht_amount || 0)}</td>}
                     {whtRate > 0 && <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(round2(Number(p.amount) - Number(p.wht_amount || 0)))}</td>}

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -234,7 +235,7 @@ export default function PurchaseOrderDetailPage() {
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Order Details</h3>
         <div className="row"><span className="label">PO Number</span><span className="value">{po.po_no}</span></div>
-        <div className="row"><span className="label">Date</span><span className="value">{po.date}</span></div>
+        <div className="row"><span className="label">Date</span><span className="value">{showDate(po.date)}</span></div>
         <div className="row"><span className="label">Expected Delivery</span><span className="value">{po.expected_delivery || "—"}</span></div>
         <div className="row"><span className="label">Supplier</span><span className="value">{supplierName || "—"}</span></div>
         <div className="row"><span className="label">Total</span><span className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B" }}><Cur /> {totalAmount.toLocaleString()}</span></div>

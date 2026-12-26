@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -113,7 +114,7 @@ export default function SalarySummaryPage() {
 
   const downloadPDF = async () => {
     if (summaryData.length === 0) return
-    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const monthLabel = showMonth(month)
     const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const rows: any[][] = summaryData.map((r) => [r.dept, String(r.count), fmtMoney(r.gross), fmtMoney(r.deductions), fmtMoney(r.net)])
     rows.push(["TOTAL", String(summaryData.reduce((n, r) => n + (Number(r.count) || 0), 0)), fmtMoney(totalGross), fmtMoney(totalDeductions), fmtMoney(totalNet)])

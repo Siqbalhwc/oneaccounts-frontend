@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import BackButton from "@/components/BackButton"
@@ -121,7 +122,7 @@ export default function EmployeeOvertimePage() {
       logoUrl: logoUrl || null,
       ...contact,
       title: "Employee-wise Overtime",
-      subtitleLines: [`From ${from} to ${to}`],
+      subtitleLines: [`From ${showDate(from)} to ${showDate(to)}`],
       head: ["Code", "Employee / Month", "Overtime"],
       body,
       rightAlignCols: [2],

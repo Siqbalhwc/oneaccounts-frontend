@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -189,7 +190,7 @@ export default function PaymentDetailPage() {
     ? getWhatsAppLink(
         payment.supplier.phone || "",
         composeMessage(payment.supplier.name, `Your payment ${payment.payment_no} of ${cashAmountText(payment)} has been recorded.`,
-          [`View online: ${docLink}`, `Date: ${payment.payment_date}`]),
+          [`View online: ${docLink}`, `Date: ${showDate(payment.payment_date)}`]),
         (payment.supplier as any).country_code
       )
     : ""
@@ -373,7 +374,7 @@ export default function PaymentDetailPage() {
           </div>
           <div>
             <div className="label">Date</div>
-            <div className="value">{payment.payment_date}</div>
+            <div className="value">{showDate(payment.payment_date)}</div>
           </div>
           <div>
             <div className="label">Type</div>

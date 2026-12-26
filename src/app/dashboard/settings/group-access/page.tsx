@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate, showDateTime } from "@/lib/dates"
 import { useEffect, useState, useCallback } from "react"
 import { useRole } from "@/contexts/RoleContext"
 import { PORTAL_CSS } from "@/lib/portalStyles"
@@ -108,7 +109,7 @@ export default function GroupAccessPage() {
           <div style={{ fontSize: 14, marginBottom: 4 }}>Connected to group <b>{groupName}</b></div>
           {connectedAt && (
             <div className="gp-muted" style={{ fontSize: 12, marginBottom: 14 }}>
-              Since {new Date(connectedAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+              Since {showDate(connectedAt)}
             </div>
           )}
           {confirm ? (
@@ -165,7 +166,7 @@ export default function GroupAccessPage() {
             }}>
               <span>{ACTION_TEXT[r.action] || r.action}{r.detail ? ` (${r.detail})` : ""}</span>
               <span className="gp-muted" style={{ whiteSpace: "nowrap" }}>
-                {new Date(r.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                {showDateTime(r.created_at)}
               </span>
             </div>
           ))

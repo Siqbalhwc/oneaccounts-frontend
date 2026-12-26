@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -225,7 +226,7 @@ export default function NewPayrollRunPage() {
   if (!role) return <div style={{ padding: 24, textAlign: "center", color: "var(--text-muted)" }}>Loading…</div>
   if (!canView) return <div style={{ padding: 24, textAlign: "center", color: "var(--text)" }}><h2>Access Denied</h2></div>
 
-  const todayStr = new Date().toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })
+  const todayStr = showDate(new Date())
 
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>

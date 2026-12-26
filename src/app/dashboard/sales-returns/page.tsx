@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -298,7 +299,7 @@ export default function SalesReturnsPage() {
                       <td style={tdStyle}>
                         <span style={{ fontWeight: 600, color: "var(--primary)" }}>{ret.invoice_no}</span>
                       </td>
-                      <td style={tdStyle}>{ret.date}</td>
+                      <td style={tdStyle}>{showDate(ret.date)}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{custName}</td>
                       <td style={{ ...tdStyle, textAlign: "right", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{fmtMoney(ret.total)}</td>
                       <td style={{ ...tdStyle, textAlign: "center", fontWeight: 600, color: ret.reversed_at ? "var(--danger)" : "#3B82F6" }} title={ret.reversed_at ? `Reversed: ${ret.reversal_reason || ""}` : undefined}>{ret.reversed_at ? "Reversed" : "Returned"}</td>

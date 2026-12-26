@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -379,7 +380,7 @@ export default function AttendanceApprovalPage() {
                       <div style={{ fontSize: 10, color: "var(--text-muted)" }}>{emp?.employee_code}</div>
                     </td>
                     <td style={{ padding: "10px 12px", fontSize: 13 }}>{rec.departments?.name || "—"}</td>
-                    <td style={{ padding: "10px 12px", whiteSpace: "nowrap", fontSize: 13 }}>{rec.date}</td>
+                    <td style={{ padding: "10px 12px", whiteSpace: "nowrap", fontSize: 13 }}>{showDate(rec.date)}</td>
                     <td style={{ padding: "10px 12px", fontSize: 13 }}>{rec.check_in || "—"}</td>
                     <td style={{ padding: "10px 12px", fontSize: 13 }}>{rec.check_out || "—"}</td>
                     <td style={{ padding: "10px 12px", fontSize: 13 }}>{workedHours(rec.check_in, rec.check_out)}</td>
@@ -441,7 +442,7 @@ export default function AttendanceApprovalPage() {
               <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{drawerRecord.employees?.employee_code}</div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
-              <div><div className="kpi-label">Date</div><div>{drawerRecord.date}</div></div>
+              <div><div className="kpi-label">Date</div><div>{showDate(drawerRecord.date)}</div></div>
               <div><div className="kpi-label">Department</div><div>{drawerRecord.departments?.name || "—"}</div></div>
               <div><div className="kpi-label">Check In</div><div>{drawerRecord.check_in || "—"}</div></div>
               <div><div className="kpi-label">Check Out</div><div>{drawerRecord.check_out || "—"}</div></div>

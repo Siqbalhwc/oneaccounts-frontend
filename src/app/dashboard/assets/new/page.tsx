@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useMemo } from "react"
 import Cur from "@/components/Cur"
@@ -231,7 +232,7 @@ export default function NewAssetPage() {
   const fmtDate = (iso: string) => {
     if (!iso) return "—"
     const d = new Date(iso)
-    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-PK", { year:"numeric", month:"short", day:"numeric" })
+    return isNaN(d.getTime()) ? "—" : showDate(d)
   }
 
   // ── Loading state for masters ──────────────────────

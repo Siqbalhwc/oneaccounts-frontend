@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -374,7 +375,7 @@ export default function InwardGatePassPage() {
                     <td style={{ fontWeight: 600 }}>{gp.igp_number}</td>
                     <td>{supplierName(gp.supplier_id)}</td>
                     <td>{gp.vehicle_number}</td>
-                    <td>{new Date(gp.received_date).toLocaleDateString()}</td>
+                    <td>{showDate(gp.received_date)}</td>
                     <td>
                       <span className="gp-badge">{gp.status}</span>
                       {gp.linked_po_id && <span className="gp-badge-po">PO: {poNumber(gp.linked_po_id) || `#${gp.linked_po_id}`}</span>}

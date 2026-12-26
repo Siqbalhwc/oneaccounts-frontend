@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo, Fragment } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -221,7 +222,7 @@ export default function TrialBalancePage() {
     downloadExcel({
       fileBase: `Trial_Balance_${startDate}_to_${endDate}`,
       title: `${companyName || "OneAccounts"} - Trial Balance`,
-      subtitle: `From ${startDate} to ${endDate}` + (filterType ? `   |   ${filterType}${filterCategory ? " / " + filterCategory : ""}` : ""),
+      subtitle: `From ${showDate(startDate)} to ${showDate(endDate)}` + (filterType ? `   |   ${filterType}${filterCategory ? " / " + filterCategory : ""}` : ""),
       sheets: [outlineSheet({ name: "Trial Balance", heads: ["Code", "Name", "Type", "Category", `Debit (${baseCur})`, `Credit (${baseCur})`], lines, totalAbove: true, textCols: 4 })],
     })
   }
@@ -348,7 +349,7 @@ export default function TrialBalancePage() {
           <BackButton fallbackHref="/dashboard/reports" />
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>Trial Balance</h1>
-            <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>From {startDate} to {endDate}</p>
+            <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>From {showDate(startDate)} to {showDate(endDate)}</p>
           </div>
         </div>
         <div className="oa-export-group">

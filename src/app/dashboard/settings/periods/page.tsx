@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { ymdLocal } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -58,7 +59,7 @@ export default function PeriodSettingsPage() {
       p_user_id: user?.id || null,
     })
     if (error) setMessage("Error: " + error.message)
-    else setMessage(`Period ${startDate} set to ${newStatus}`)
+    else setMessage(`Period ${showDate(startDate)} set to ${newStatus}`)
     setTimeout(() => setMessage(""), 3000)
     fetchPeriods()
   }
@@ -132,14 +133,14 @@ export default function PeriodSettingsPage() {
             <tbody>
               {periods.map(p => (
                 <tr key={p.id}>
-                  <td>{p.start_date} – {p.end_date}</td>
+                  <td>{showDate(p.start_date)} – {showDate(p.end_date)}</td>
                   <td>
                     <span className={`status-badge ${p.status === 'Open' ? 'badge-open' : p.status === 'Soft Closed' ? 'badge-soft' : 'badge-closed'}`}>
                       {p.status}
                     </span>
                   </td>
                   <td>{txCounts[p.start_date] ?? "—"}</td>
-                  <td style={{ fontSize: 12, color: "var(--text-muted)" }}>{p.closed_at ? new Date(p.closed_at).toLocaleDateString() : "—"}</td>
+                  <td style={{ fontSize: 12, color: "var(--text-muted)" }}>{p.closed_at ? showDate(p.closed_at) : "—"}</td>
                   <td style={{ fontSize: 12, color: "var(--text-muted)" }}>{p.closed_by_user_id || "—"}</td>
                   <td style={{ fontSize: 12 }}>{p.notes || "—"}</td>
                   <td>

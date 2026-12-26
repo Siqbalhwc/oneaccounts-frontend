@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -253,7 +254,7 @@ export default function AssetLedgerPage() {
               <tbody>
                 {ledger.map((line, idx) => (
                   <tr key={idx}>
-                    <td>{line.date}</td>
+                    <td>{showDate(line.date)}</td>
                     <td><DrillLink href={line.href} title="Open">{line.description}</DrillLink></td>
                     <td className="text-right">{line.debit > 0 ? fmtMoney(line.debit) : ""}</td>
                     <td className="text-right">{line.credit > 0 ? fmtMoney(line.credit) : ""}</td>

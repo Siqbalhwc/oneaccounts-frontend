@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate, showMonth } from "@/lib/dates"
 import { useState, useEffect, useMemo } from "react"
 import Cur from "@/components/Cur"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
@@ -60,7 +61,7 @@ export default function PayrollRunDetailPage() {
   const [companyId, setCompanyId] = useState("")
   const [run, setRun] = useState<any>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
-  useEffect(() => { if (run?.month) setCurrentLabel(new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" })) }, [run?.month, setCurrentLabel])
+  useEffect(() => { if (run?.month) setCurrentLabel(showMonth(run.month)) }, [run?.month, setCurrentLabel])
   const [lines, setLines] = useState<RunLine[]>([])
   const [employees, setEmployees] = useState<EmployeeInfo[]>([])
   const [approvalLevels, setApprovalLevels] = useState<string>("1")
@@ -409,7 +410,7 @@ export default function PayrollRunDetailPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>
-            📋 Payroll Run — {run ? new Date(run.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" }) : "…"}
+            📋 Payroll Run — {run ? showMonth(run.month) : "…"}
           </h1>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -613,7 +614,7 @@ export default function PayrollRunDetailPage() {
             {auditTimeline.map((event, i) => (
               <div key={i} style={{ display: "flex", gap: 12, fontSize: 13 }}>
                 <div style={{ width: 80, color: "var(--text-muted)" }}>
-                  {event.timestamp ? new Date(event.timestamp).toLocaleDateString("en-PK", { month: "short", day: "numeric" }) : "—"}
+                  {event.timestamp ? showDate(event.timestamp) : "—"}
                 </div>
                 <div style={{ fontWeight: 600 }}>{event.action}</div>
                 {event.performed_by && <div style={{ color: "var(--text-muted)" }}>{event.performed_by}</div>}

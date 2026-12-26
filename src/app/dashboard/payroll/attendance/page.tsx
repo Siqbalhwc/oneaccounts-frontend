@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -37,7 +38,7 @@ export default function UnifiedAttendancePage() {
   const [year, setYear] = useState(now.getFullYear())
   const firstDay = new Date(year, month, 1)
   const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const monthLabel = firstDay.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+  const monthLabel = showMonth(firstDay)
 
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar")
   const [employees, setEmployees] = useState<any[]>([])

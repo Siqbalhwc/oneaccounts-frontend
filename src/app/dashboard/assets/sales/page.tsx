@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -90,7 +91,7 @@ export default function SaleHistoryPage() {
               {sales.map(s => (
                 <tr key={s.id}>
                   <td>{s.assets?.name} ({s.assets?.asset_no})</td>
-                  <td>{s.sale_date}</td>
+                  <td>{showDate(s.sale_date)}</td>
                   <td><Cur /> {s.sale_amount?.toLocaleString()}</td>
                 </tr>
               ))}

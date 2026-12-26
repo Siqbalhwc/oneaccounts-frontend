@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -430,7 +431,7 @@ export default function LeaveTypesPage() {
                         {empCount}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
-                        {lt.created_at ? new Date(lt.created_at).toLocaleDateString("en-PK", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                        {lt.created_at ? showDate(lt.created_at) : "—"}
                       </td>
                       <td style={{ padding: "12px 16px", textAlign: "center", position: "relative" }}>
                         <button className="btn btn-outline" style={{ padding: "4px 8px" }} onClick={() => setMenuOpenId(menuOpenId === lt.id ? null : lt.id)}>

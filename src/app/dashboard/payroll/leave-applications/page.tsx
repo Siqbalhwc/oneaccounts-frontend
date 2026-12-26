@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -525,7 +526,7 @@ export default function LeaveApplicationsPage() {
                     <td style={{ padding: "12px 16px" }}>{leaveTypeName}</td>
                     <td style={{ padding: "12px 16px", textAlign: "center", fontSize: 13 }}>
                       <div style={{ fontWeight: 600 }}>{days} Day{days !== 1 ? "s" : ""}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{app.from_date} – {app.to_date}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{showDate(app.from_date)} – {showDate(app.to_date)}</div>
                     </td>
                     <td style={{ padding: "12px 16px", textAlign: "center" }}>
                       <span className="badge" style={{ background: statusBadge.bg, color: statusBadge.text }}>{statusBadge.label}</span>
@@ -592,11 +593,11 @@ export default function LeaveApplicationsPage() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
               <div><div className="kpi-label">Leave Type</div><div>{drawerRecord.leave_types?.name}</div></div>
               <div><div className="kpi-label">Status</div><span className="badge" style={{ background: getStatusBadge(drawerRecord.status).bg, color: getStatusBadge(drawerRecord.status).text }}>{getStatusBadge(drawerRecord.status).label}</span></div>
-              <div><div className="kpi-label">From</div><div>{drawerRecord.from_date}</div></div>
-              <div><div className="kpi-label">To</div><div>{drawerRecord.to_date}</div></div>
+              <div><div className="kpi-label">From</div><div>{showDate(drawerRecord.from_date)}</div></div>
+              <div><div className="kpi-label">To</div><div>{showDate(drawerRecord.to_date)}</div></div>
               <div><div className="kpi-label">Duration</div><div>{getDurationDays(drawerRecord.from_date, drawerRecord.to_date)} days</div></div>
-              <div><div className="kpi-label">Applied On</div><div>{new Date(drawerRecord.created_at).toLocaleDateString("en-PK")}</div></div>
-              {drawerRecord.approved_at && <div><div className="kpi-label">Approved On</div><div>{new Date(drawerRecord.approved_at).toLocaleDateString("en-PK")}</div></div>}
+              <div><div className="kpi-label">Applied On</div><div>{showDate(drawerRecord.created_at)}</div></div>
+              {drawerRecord.approved_at && <div><div className="kpi-label">Approved On</div><div>{showDate(drawerRecord.approved_at)}</div></div>}
             </div>
 
             <div style={{ marginBottom: 16 }}>

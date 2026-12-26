@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -135,7 +136,7 @@ export default function JournalEntryDrawer({ entryId, onClose }: JournalEntryDra
             <div style={{ background: "#F8FAFC", borderRadius: 10, padding: 14, marginBottom: 16 }}>
               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                 <span style={{ fontWeight: 700, color: "#1E3A8A" }}>{entry.entry_no}</span>
-                <span style={{ color: "#64748B", fontSize: 13 }}>{entry.date}</span>
+                <span style={{ color: "#64748B", fontSize: 13 }}>{showDate(entry.date)}</span>
               </div>
               <div style={{ fontSize: 13, color: "#334155", marginBottom: 4 }}>{entry.description || "—"}</div>
               <div style={{ fontSize: 11, color: "#94A3B8" }}>Reference: {entry.reference || "—"}</div>

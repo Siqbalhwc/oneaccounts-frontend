@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { netOffsets } from "@/lib/agingNet"
@@ -472,7 +473,7 @@ export default function APAgingPage() {
         <BackButton fallbackHref="/dashboard/reports" className="ap-btn" />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--text)", margin: 0 }}>📅 AP Aging Report</h1>
-          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Payable aging analysis as of {asOfDate} &middot; age from {ageBasis === "invoice" ? "invoice date" : "due date"}</p>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>Accounts Payable aging analysis as of {showDate(asOfDate)} &middot; age from {ageBasis === "invoice" ? "invoice date" : "due date"}</p>
         </div>
         <button className="oa-btn oa-btn-outline" onClick={exportPDF}><Download size={14} /> PDF</button>
         <ExcelButton onExport={exportExcel} disabled={groups.length === 0} />

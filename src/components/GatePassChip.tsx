@@ -1,6 +1,7 @@
 "use client"
 // Gate pass verification chip: "Gate pass: Verified" / "Not verified", details on hover (or tap), verify / edit form.
 // Outward = invoice made from a Sales Order.  Inward = sales return.
+import { showDateTime } from "@/lib/dates"
 import { useEffect, useRef, useState } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import { ShieldCheck, ShieldAlert, X, Truck } from "lucide-react"
@@ -26,7 +27,7 @@ type Props = {
 }
 
 const fmt = (d?: string | null) =>
-  d ? new Date(d).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
+  d ? showDateTime(d) : ""
 
 export default function GatePassChip({ kind, companyId, docId, data, onSaved, compact }: Props) {
   const supabase = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)

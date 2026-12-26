@@ -4,6 +4,7 @@
 // Edit mode (?id=) can change the name, end date, due days, notes and lines - for FUTURE invoices only.
 // Customer, how often, invoice day and start date are fixed once a plan exists.
 
+import { showDate } from "@/lib/dates"
 import { Suspense, useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -17,7 +18,7 @@ import LinesEditor, { blankLine, linesFromPlan, linesToPayload, type LineState, 
 import { FREQUENCIES, FREQUENCY_LABELS, RECURRING_FEATURE, creditDaysFromTerms, isMonthBased, pktToday, type Frequency } from "@/lib/recurringShared"
 
 const fmtDate = (iso: string) =>
-  new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+  showDate(iso)
 
 function NewPlanContent() {
   const router = useRouter()

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -278,7 +279,7 @@ export default function PurchaseReturnsPage() {
                     <td style={tdStyle}>
                       <span style={{ fontWeight: 600, color: "var(--primary)" }}>{ret.invoice_no}</span>
                     </td>
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{ret.date}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(ret.date)}</td>
                     <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {supplierMap[ret.party_id]?.name || "—"}
                     </td>

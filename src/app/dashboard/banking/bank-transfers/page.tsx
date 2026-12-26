@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -345,7 +346,7 @@ export default function BankTransfersPage() {
               ) : (
                 sortedFiltered.map((t) => (
                   <tr key={t.id}>
-                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{new Date(t.transfer_date).toLocaleDateString()}</td>
+                    <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(t.transfer_date)}</td>
                     <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {t.from_code} - {t.from_name}
                     </td>
@@ -384,7 +385,7 @@ export default function BankTransfersPage() {
             <div key={t.id} className="list-card">
               <div className="list-card-top">
                 <div>
-                  <div className="list-card-no">{new Date(t.transfer_date).toLocaleDateString()}</div>
+                  <div className="list-card-no">{showDate(t.transfer_date)}</div>
                   {t.reference && <div className="list-card-date">Ref: {t.reference}</div>}
                 </div>
                 <div className="list-card-amt">{t.currency_code ? <>{t.currency_code} {fmtFcN(t.amount_fc)}<div style={{ fontSize: 11, fontWeight: 500, color: "var(--text-muted)" }}><Cur /> {t.amount.toLocaleString()}</div></> : <><Cur /> {t.amount.toLocaleString()}</>}{t.reversed_at && <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)" }}>REVERSED</div>}</div>

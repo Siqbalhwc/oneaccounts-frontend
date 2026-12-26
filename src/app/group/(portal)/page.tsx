@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState, useCallback, useMemo } from "react"
 import Link from "next/link"
 import { TrendingUp, TrendingDown, Wallet, Landmark, ArrowDownLeft, ArrowUpRight, AlertTriangle, Receipt, Building2 } from "lucide-react"
@@ -20,7 +21,7 @@ interface Metrics {
 interface CompanyResult { company_id: string; company_name: string; ok: boolean; metrics: Metrics | null }
 interface Payload { from: string; to: string; available: Avail[]; companies: CompanyResult[]; combined: Metrics | null }
 
-const niceDate = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+const niceDate = (s: string) => showDate(s)
 
 function Money({ v }: { v: number }) {
   return <span className={v < 0 ? "gp-neg" : ""}>{fmtMoney(v)}</span>

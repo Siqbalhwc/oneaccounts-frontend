@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import Cur from "@/components/Cur"
@@ -404,7 +405,7 @@ export default function AdvanceRefundsPage() {
                       <td style={tdStyle}>
                         <span style={{ fontWeight: 600, color: "var(--primary)" }}>{r.refund_no}</span>
                       </td>
-                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{r.date}</td>
+                      <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(r.date)}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {partyName(r)} <span className="badge badge-type" style={{ marginLeft: 6 }}>{r.party_type === "customer" ? "Customer" : "Supplier"}</span>
                       </td>
@@ -448,7 +449,7 @@ export default function AdvanceRefundsPage() {
                       {r.refund_no}
                       <span className={`badge ${isReversed ? "badge-reversed" : "badge-posted"}`} style={{ marginLeft: 6 }}>{isReversed ? "Reversed" : "Posted"}</span>
                     </div>
-                    <div className="rec-card-date">{r.date}</div>
+                    <div className="rec-card-date">{showDate(r.date)}</div>
                   </div>
                   <div className="rec-card-amt" style={{ color: isReversed ? "var(--text-muted)" : "#F59E0B" }}><CurrencyTag />{fmtMoney(r.amount)}</div>
                 </div>

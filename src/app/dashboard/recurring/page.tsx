@@ -3,6 +3,7 @@
 // Recurring billing: invoices waiting to be posted, the plans that prepare them, and history.
 // Nothing is booked until an admin / accountant presses Post.
 
+import { showDate } from "@/lib/dates"
 import { Suspense, useCallback, useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -34,7 +35,7 @@ type Plan = {
 type Tab = "pending" | "plans" | "history"
 
 const fmtDate = (iso?: string | null) =>
-  iso ? new Date(String(iso).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—"
+  iso ? showDate(iso) : "—"
 
 function freqText(p: Plan) {
   const base = FREQUENCY_LABELS[p.frequency] || p.frequency
@@ -238,7 +239,7 @@ function RecurringContent() {
       docId: invoiceId,
       build: (invoiceLink) => {
         const message = composeMessage(d.customer_name, `Your invoice ${invoiceNo} of ${baseCur} ${fmtMoney(total)} has been generated.`,
-          [`View online: ${invoiceLink}`, `Date: ${String(d.period_date).slice(0, 10)}`, `Due: ${String(d.due_date).slice(0, 10)}`])
+          [`View online: ${invoiceLink}`, `Date: ${showDate(d.period_date)}`, `Due: ${showDate(d.due_date)}`])
         return getWhatsAppLink(d.customer_phone, message, d.customer_country_code)
       },
       onError: (m) => setBanner({ kind: "err", text: m }),

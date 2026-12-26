@@ -4,6 +4,7 @@
 // Look and feel: mobile-first. Phones get a top bar + bottom tab bar; laptops/desktops get a full-height
 // side menu with a full-width content area. Colours follow the OneAccounts brand (navy + gold).
 
+import { showDate } from "@/lib/dates"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, FileText, Home, Lock, LogOut, ShieldCheck, Wallet } from "lucide-react"
@@ -24,7 +25,7 @@ export type PortalHome = PortalBase & {
 }
 
 export const fmtDate = (iso?: string | null) =>
-  iso ? new Date(String(iso).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—"
+  iso ? showDate(iso) : "—"
 
 // Loads who is signed in (and, unless lite, the balance + open items). Sends the customer to the
 // right page when the session ended or a new password is required.

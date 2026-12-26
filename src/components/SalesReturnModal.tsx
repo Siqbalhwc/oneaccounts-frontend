@@ -1,5 +1,7 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
+import { showDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
 import Cur from "@/components/Cur"
 import { createBrowserClient } from "@supabase/ssr"
@@ -31,7 +33,7 @@ interface Props {
 
 function todayLocal(): string {
   // YYYY-MM-DD in the user's local time zone
-  return new Date().toLocaleDateString("en-CA")
+  return activeCompanyToday()
 }
 
 export default function SalesReturnModal({ invoice, onClose, onDone }: Props) {
@@ -57,7 +59,7 @@ export default function SalesReturnModal({ invoice, onClose, onDone }: Props) {
   const submit = async () => {
     if (busy) return
     if (!returnDate) { setError("Please choose a return date."); return }
-    if (returnDate < invoice.date) { setError(`Return date cannot be before the invoice date (${invoice.date}).`); return }
+    if (returnDate < invoice.date) { setError(`Return date cannot be before the invoice date (${showDate(invoice.date)}).`); return }
 
     setBusy(true)
     setError("")

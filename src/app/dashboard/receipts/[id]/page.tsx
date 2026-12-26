@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState } from "react"
 import Cur from "@/components/Cur"
 import BackButton from "@/components/BackButton"
@@ -164,7 +165,7 @@ export default function ReceiptDetailPage() {
     ? getWhatsAppLink(
         customer.phone,
         composeMessage(customer.name, `Your receipt ${receipt?.receipt_no} of ${cashAmountText(receipt)} has been recorded.`,
-          [`View online: ${docLink}`, `Date: ${receipt?.date}`]),
+          [`View online: ${docLink}`, `Date: ${showDate(receipt?.date)}`]),
         customer.country_code
       )
     : ""
@@ -285,7 +286,7 @@ export default function ReceiptDetailPage() {
         <div className="grid-2col">
           <div>
             <div className="label">Date</div>
-            <div className="value">{new Date(receipt.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
+            <div className="value">{showDate(receipt.date)}</div>
           </div>
           <div>
             <div className="label">Customer</div>

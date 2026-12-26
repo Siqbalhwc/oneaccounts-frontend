@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import {
@@ -460,7 +461,7 @@ export default function SuperAdminPage() {
           <td className="sa-td">{company.plan}</td>
           <td className="sa-td" style={{ fontSize: 12 }}>
             {company.subscription ? (
-              <>PKR {company.subscription.amount?.toLocaleString()} · {new Date(company.subscription.start_date).toLocaleDateString()}</>
+              <>PKR {company.subscription.amount?.toLocaleString()} · {showDate(company.subscription.start_date)}</>
             ) : company.is_trial ? (
               '—'
             ) : (
@@ -487,7 +488,7 @@ export default function SuperAdminPage() {
                       <div>
                         <div>{company.subscription.plan_type}</div>
                         <div className="sa-expanded-subtext">
-                          Start: {new Date(company.subscription.start_date).toLocaleDateString()} · Expires: {new Date(company.subscription.end_date).toLocaleDateString()}
+                          Start: {showDate(company.subscription.start_date)} · Expires: {showDate(company.subscription.end_date)}
                         </div>
                         {company.subscription.topups?.length > 0 && (
                           <div className="sa-expanded-subtext">
@@ -735,7 +736,7 @@ export default function SuperAdminPage() {
                         </a>
                       ) : '—'}
                     </td>
-                    <td>{new Date(p.created_at).toLocaleDateString('en-PK')}</td>
+                    <td>{showDate(p.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

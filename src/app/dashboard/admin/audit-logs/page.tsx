@@ -1,5 +1,6 @@
 "use client"
 
+import { showDateTime } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 
@@ -150,7 +151,7 @@ export default function AuditLogsPage() {
                 <span style={{ fontWeight: 600, color: "#93C5FD" }}>{log.user_id?.slice(0, 8) ?? "System"}</span>
                 <span>{log.action}</span>
                 <span style={{ color: "var(--text-soft)", fontSize: 11 }}>{JSON.stringify(log.details)}</span>
-                <span style={{ color: "var(--text-soft)" }}>{new Date(log.created_at).toLocaleString()}</span>
+                <span style={{ color: "var(--text-soft)" }}>{showDateTime(log.created_at)}</span>
               </div>
             ))
           )}
@@ -166,7 +167,7 @@ export default function AuditLogsPage() {
             loginLogs.map(log => (
               <div key={log.id} className="log-row login-row">
                 <span>{log.email}</span>
-                <span style={{ color: "var(--text-soft)" }}>{new Date(log.logged_in_at).toLocaleString()}</span>
+                <span style={{ color: "var(--text-soft)" }}>{showDateTime(log.logged_in_at)}</span>
                 <span style={{ color: "var(--text-soft)", fontSize: 10 }}>{log.ip_address ?? "—"} / {log.user_agent ?? "—"}</span>
               </div>
             ))
@@ -193,7 +194,7 @@ export default function AuditLogsPage() {
                   <span className={`badge-action badge-${log.action?.toLowerCase() || "update"}`}>{log.action}</span>
                   <span style={{ fontSize: 11, color: "#E2E8F0" }}>{who}</span>
                   <span style={{ fontSize: 11, color: "#E2E8F0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={summary}>{summary}</span>
-                  <span style={{ color: "var(--text-soft)" }}>{new Date(log.changed_at).toLocaleString()}</span>
+                  <span style={{ color: "var(--text-soft)" }}>{showDateTime(log.changed_at)}</span>
                 </div>
               )
             })

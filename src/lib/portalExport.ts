@@ -1,4 +1,5 @@
 // GROUP PORTAL - PDF and Excel export of the combined reports (runs in the browser, uses the data already on screen).
+import { showDateTime } from "@/lib/dates"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./pdf/unicodeText"
 import autoTable from "jspdf-autotable"
@@ -136,7 +137,7 @@ export function exportReportPdf(report: Report, meta: ExportMeta) {
   for (const n of report.notes) { doc.text(n, ML, y, { maxWidth: PW - ML - MR }); y += 5 }
 
   const pages = doc.getNumberOfPages()
-  const when = new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+  const when = showDateTime(new Date())
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i)
     doc.setDrawColor(...BORDER); doc.line(ML, 197, PW - MR, 197)

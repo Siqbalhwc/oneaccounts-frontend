@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -368,7 +369,7 @@ export default function WipProductionPage() {
                     <td style={{ fontWeight: 600 }}>{r.run_number}</td>
                     <td>{productMap[r.raw_material_product_id]?.name || `#${r.raw_material_product_id}`}</td>
                     <td>{productMap[r.finished_good_product_id]?.name || `#${r.finished_good_product_id}`}</td>
-                    <td>{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td>{showDate(r.created_at)}</td>
                     <td><span className="wp-badge">{r.status}</span></td>
                   </tr>
                   {expandedRows.has(r.id) && (

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { Suspense } from "react"
 import Cur from "@/components/Cur"
@@ -334,7 +335,7 @@ function RecordPaymentPageContent() {
                           return (
                             <tr key={inst.id}>
                               <td>{inst.installment_no}</td>
-                              <td>{inst.due_date}</td>
+                              <td>{showDate(inst.due_date)}</td>
                               <td style={{ textAlign: "right" }}>
                                 <Cur /> {inst.amount.toLocaleString()}
                                 {inst.amount_paid > 0 && <div style={{ fontSize: 10, color: "var(--text-muted)" }}>paid {inst.amount_paid.toLocaleString()}</div>}

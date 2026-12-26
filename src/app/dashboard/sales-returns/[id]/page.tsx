@@ -1,5 +1,7 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -91,7 +93,7 @@ export default function SalesReturnDetailPage() {
   const canReverse = role === "admin" || role === "accountant"
   const [showRev, setShowRev] = useState(false)
   const [revReason, setRevReason] = useState("")
-  const [revDate, setRevDate] = useState(new Date().toLocaleDateString("en-CA"))
+  const [revDate, setRevDate] = useState(activeCompanyToday())
   const [revBusy, setRevBusy] = useState(false)
   const [revErr, setRevErr] = useState("")
 
@@ -244,7 +246,7 @@ export default function SalesReturnDetailPage() {
           hist = { appliedToInvoice: opening, movedToAdvance: Number(ret.total) - opening, appliedLabel: "Adjusted against opening balance" }
         }
       }
-      const fmt = (d?: string) => (d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "")
+      const fmt = (d?: string) => (d ? showDate(d) : "")
       const lines = (ret.items || []).map((i: any) => ({
         description: i.description || i.product_name || "",
         qty: Number(i.qty || 0), unit_price: Number(i.unit_price || 0),
@@ -314,7 +316,7 @@ export default function SalesReturnDetailPage() {
         <div className="card" role="status" style={{ borderColor: "var(--danger)", background: "var(--danger-bg)", display: "flex", gap: 10, alignItems: "flex-start" }}>
           <Undo2 size={18} style={{ color: "var(--danger)", flexShrink: 0, marginTop: 2 }} />
           <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5 }}>
-            <b>This return was reversed</b> on {new Date(ret.reversed_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+            <b>This return was reversed</b> on {showDate(ret.reversed_at)}
             {ret.reversed_by ? <> by {ret.reversed_by}</> : null}. Stock, accounts, the invoice and the customer balance were restored, and the quantity can be returned again.
             {ret.reversal_reason && <div style={{ marginTop: 4 }}><b>Reason:</b> {ret.reversal_reason}</div>}
           </div>
@@ -327,8 +329,8 @@ export default function SalesReturnDetailPage() {
           {!ret.reversed_at && hasFeature("sales_orders") && <GatePassChip kind="inward" companyId={companyId} docId={ret.id} onSaved={() => window.location.reload()}
             data={ret.gp_ref ? { ref: ret.gp_ref, vehicle: ret.gp_vehicle || "", driver: ret.gp_driver || "", receiver: ret.gp_received_by, by: ret.gp_verified_by, at: ret.gp_verified_at } : null} />}
         </div>
-        <div className="row"><span className="label">Date</span><span className="value">{ret.date}</span></div>
-        <div className="row"><span className="label">Due Date</span><span className="value">{ret.due_date}</span></div>
+        <div className="row"><span className="label">Date</span><span className="value">{showDate(ret.date)}</span></div>
+        <div className="row"><span className="label">Due Date</span><span className="value">{showDate(ret.due_date)}</span></div>
         <div className="row"><span className="label">Customer</span><span className="value">{ret.customer?.code} – {ret.customer?.name}</span></div>
         <div className="row"><span className="label">Total</span><span className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(ret.total)}</span></div>
         <div className="row"><span className="label">Paid</span><span className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(ret.paid)}</span></div>

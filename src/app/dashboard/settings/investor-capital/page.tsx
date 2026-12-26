@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { currencySign } from "@/lib/baseCurrency"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, Fragment } from "react"
@@ -539,7 +540,7 @@ export default function InvestorCapitalPage() {
                                     <tbody>
                                       {history.map((c: any) => (
                                         <tr key={c.id}>
-                                          <td>{c.contribution_date}</td>
+                                          <td>{showDate(c.contribution_date)}</td>
                                           <td style={{ textAlign: "right", fontWeight: 600 }}>{currencySign(baseCur)} {(c.amount || 0).toLocaleString()}</td>
                                           <td style={{ color: "var(--text-muted)" }}>{c.reference || "-"}</td>
                                           <td>

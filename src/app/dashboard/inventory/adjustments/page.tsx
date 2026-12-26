@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -312,7 +313,7 @@ export default function InventoryAdjustmentsPage() {
                       <td style={{ ...tdStyle, whiteSpace: "nowrap" }}><span style={{ fontWeight: 600, color: "var(--primary)" }}>{adj.product?.code || "—"}</span></td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{adj.product?.name || "—"}</td>
                       <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap", color: adj.qty >= 0 ? "#10B981" : "#EF4444", fontWeight: 600 }}>{adj.qty > 0 ? "+" : ""}{fmtQty(adj.qty)}</td>
-                      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{new Date(adj.date).toLocaleDateString()}</td>
+                      <td style={{ ...tdStyle, textAlign: "center", whiteSpace: "nowrap" }}>{showDate(adj.date)}</td>
                       <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{adj.reason || "—"}</td>
                       <td style={{ ...tdStyle, textAlign: "center" }}>
                         <div style={{ display: "flex", gap: 4, justifyContent: "center", alignItems: "center" }}>
@@ -364,7 +365,7 @@ export default function InventoryAdjustmentsPage() {
                 <div className="list-card-top">
                   <div>
                     <div className="list-card-no">{adj.product?.code || "—"}</div>
-                    <div className="list-card-date">{new Date(adj.date).toLocaleDateString()}</div>
+                    <div className="list-card-date">{showDate(adj.date)}</div>
                   </div>
                   <div className="list-card-amt" style={{ color: adj.qty >= 0 ? "#10B981" : "#EF4444" }}>
                     {adj.qty > 0 ? "+" : ""}{fmtQty(adj.qty)}

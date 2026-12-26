@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday, ymdLocal } from "@/lib/companyTime"
 import { getWhatsAppLink, composeMessage } from "@/lib/whatsapp"
 import { useEffect, useState } from "react"
@@ -501,7 +502,7 @@ export default function PremiumDashboardPage() {
                       <span style={{ color: "#64748B", marginLeft: 6, fontSize: 11 }}>{inv.customer_name}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 4, color: "#EF4444", fontWeight: 600, fontSize: 11 }}>
-                      <AlertTriangle size={11}/> {inv.due_date}
+                      <AlertTriangle size={11}/> {showDate(inv.due_date)}
                     </div>
                     <div style={{ textAlign: "right", fontWeight: 700, color: "#1E293B", fontSize: 12 }}>{PKR(inv.balance, baseCur)}</div>
                     <div style={{ textAlign: "right" }}>

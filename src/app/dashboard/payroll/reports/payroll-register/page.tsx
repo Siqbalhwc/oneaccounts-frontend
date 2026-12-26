@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -102,7 +103,7 @@ export default function PayrollRegisterPage() {
 
   const downloadPDF = async () => {
     if (runLines.length === 0) return
-    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const monthLabel = showMonth(month)
     const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const rows = runLines.map((line) => [
       line.employees?.employee_code || "N/A",

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -498,7 +499,7 @@ export default function JournalPage() {
                         <td style={tdStyle}>
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </td>
-                        {isOn("date") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{je.date}</td>}
+                        {isOn("date") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(je.date)}</td>}
                         {isOn("entry_no") && <td title={je.entry_no} style={{ ...tdStyle, fontWeight: 600, color: "var(--primary)", maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{je.entry_no}</td>}
                         {isOn("description") && <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{je.description || "—"}</td>}
                         {isOn("source") && <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{sourceLabel(je.source) || "—"}</td>}
@@ -587,7 +588,7 @@ export default function JournalPage() {
               <div key={je.id} className="je-card" onClick={() => toggleExpand(je.id)}>
                 <div className="je-card-top">
                   <div className="je-card-no" title={je.entry_no}>{je.entry_no}</div>
-                  <div className="je-card-date">{je.date}</div>
+                  <div className="je-card-date">{showDate(je.date)}</div>
                 </div>
                 <div className="je-card-desc">{je.description || "--"}</div>
                 <div className="je-card-meta">

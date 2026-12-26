@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate, showMonth } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useMemo, useRef } from "react"
 import Cur from "@/components/Cur"
@@ -481,7 +482,7 @@ export default function EmployeeLoansPage() {
               <div><div className="kpi-label">Recovered</div><div style={{ color: "var(--success)" }}><Cur /> {getRecovered(drawerRecord).toLocaleString()}</div></div>
               <div><div className="kpi-label">Balance</div><div style={{ fontWeight: 600 }}><Cur /> {Number(drawerRecord.balance).toLocaleString()}</div></div>
               <div><div className="kpi-label">Monthly Deduction</div><div><Cur /> {Number(drawerRecord.monthly_installment).toLocaleString()}</div></div>
-              <div><div className="kpi-label">Start Date</div><div>{drawerRecord.start_date}</div></div>
+              <div><div className="kpi-label">Start Date</div><div>{showDate(drawerRecord.start_date)}</div></div>
               <div><div className="kpi-label">Remaining</div><div>{getRemainingMonths(drawerRecord)}</div></div>
             </div>
 
@@ -501,7 +502,7 @@ export default function EmployeeLoansPage() {
                   <tbody>
                     {deductionHistory.map((entry, idx) => (
                       <tr key={idx}>
-                        <td style={{ padding: "6px 8px", fontSize: 13 }}>{new Date(entry.month + "T00:00:00").toLocaleDateString("en-PK", { month: "short", year: "numeric" })}</td>
+                        <td style={{ padding: "6px 8px", fontSize: 13 }}>{showMonth(entry.month)}</td>
                         <td style={{ padding: "6px 8px", textAlign: "right", fontSize: 13 }}><Cur /> {Number(entry.amount).toLocaleString()}</td>
                       </tr>
                     ))}

@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -206,7 +207,7 @@ export default function PurchaseReturnDetailPage() {
 
       <div className="card">
         <h3 style={{ marginTop: 0, fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>Return Details</h3>
-        <div className="row"><span className="label">Date</span><span className="value">{ret.date}</span></div>
+        <div className="row"><span className="label">Date</span><span className="value">{showDate(ret.date)}</span></div>
         <div className="row"><span className="label">Supplier</span><span className="value">{ret.supplier?.code} – {ret.supplier?.name}</span></div>
         <div className="row"><span className="label">Total</span><span className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} />{fmtMoney(ret.total)}</span></div>
         <div className="row">

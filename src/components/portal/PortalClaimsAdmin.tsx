@@ -3,6 +3,7 @@
 // Portal Access - payments the customers say they made. Staff choose the bank/cash account and approve;
 // approving posts a normal receipt (same routine as Receive Payment). Rejecting needs a reason.
 
+import { showDate } from "@/lib/dates"
 import { useCallback, useEffect, useState } from "react"
 import { fmtMoney, round2 } from "@/lib/money"
 
@@ -15,7 +16,7 @@ type Claim = {
 type Bank = { id: number; name: string; number: string }
 
 const fmtD = (iso?: string | null) =>
-  iso ? new Date(String(iso).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—"
+  iso ? showDate(iso) : "—"
 
 export default function PortalClaimsAdmin() {
   const [waiting, setWaiting] = useState<Claim[]>([])

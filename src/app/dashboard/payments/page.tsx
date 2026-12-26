@@ -1,5 +1,7 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
+import { showDate } from "@/lib/dates"
 import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useMemo } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -163,7 +165,7 @@ export default function PaymentsPage() {
   const [reversing, setReversing] = useState(false)
   // REVERSAL-DATE: the user chooses the date the reversal is posted on (default = date of the document)
   const [reverseDate, setReverseDate] = useState("")
-  const reverseToday = () => new Date().toLocaleDateString("en-CA")
+  const reverseToday = () => activeCompanyToday()
   const reverseMax = (docDate: string) => (docDate > reverseToday() ? docDate : reverseToday())
   const reverseDateBad = (docDate: string) => !/^\d{4}-\d{2}-\d{2}$/.test(reverseDate) || reverseDate < docDate || reverseDate > reverseMax(docDate)
   const [reloadKey, setReloadKey] = useState(0)
@@ -237,7 +239,7 @@ export default function PaymentsPage() {
       onError: (message) => setBanner({ type: "error", text: message }),
       build: (paymentLink) => {
         const msg = composeMessage(supp.name, `Your payment ${pay.payment_no} of ${cashAmountText(pay)} has been recorded.`,
-          [`View online: ${paymentLink}`, `Date: ${pay.payment_date}`])
+          [`View online: ${paymentLink}`, `Date: ${showDate(pay.payment_date)}`])
         return getWhatsAppLink(supp.phone, msg, dialCodes[pay.party_id])
       },
     })
@@ -389,7 +391,7 @@ export default function PaymentsPage() {
                         </td>
                       )}
                       {isOn("payment_date") && (
-                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{pay.payment_date}</td>
+                        <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>{showDate(pay.payment_date)}</td>
                       )}
                       {isOn("supplier") && (
                         <td style={{ ...tdStyle, maxWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{suppName}</td>
@@ -460,7 +462,7 @@ export default function PaymentsPage() {
                       {isReversed && <span className="badge badge-reversed" style={{ marginLeft: 6 }}>Reversed</span>}
                       {isEdited && <span className="badge badge-edited" style={{ marginLeft: 6 }}>Edited</span>}
                     </div>
-                    <div className="pay-card-date">{pay.payment_date}</div>
+                    <div className="pay-card-date">{showDate(pay.payment_date)}</div>
                   </div>
                   <div className="pay-card-amt" style={{ color: isReversed ? "var(--text-muted)" : "#10B981" }}>
                     <CashAmount doc={pay} card />

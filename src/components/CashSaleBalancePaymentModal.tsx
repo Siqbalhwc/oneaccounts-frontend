@@ -1,5 +1,6 @@
 "use client"
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -47,7 +48,7 @@ interface Props {
 }
 
 function todayLocal(): string {
-  return new Date().toLocaleDateString("en-CA")
+  return activeCompanyToday()
 }
 
 export default function CashSaleBalancePaymentModal({ mode, sale, payment, bankAccounts, onClose, onDone }: Props) {

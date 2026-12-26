@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import Cur from "@/components/Cur"
@@ -120,7 +121,7 @@ export default function TaxDeductionPage() {
 
   const downloadPDF = async () => {
     if (taxRecords.length === 0) return
-    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const monthLabel = showMonth(month)
     const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const rows: any[][] = taxRecords.map((r) => [r.code, r.name, r.cnic || "", fmtMoney(r.income), fmtMoney(r.total)])
     rows.push(["TOTAL", "", "", fmtMoney(totalIncome), fmtMoney(totalTax)])

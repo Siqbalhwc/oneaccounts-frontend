@@ -1,6 +1,7 @@
 // EXCEL-EXPORT: one shared way to turn any list or report into an .xlsx file.
 // Runs in the browser. Numbers stay real numbers (so the user can add / filter / pivot in Excel),
 // dates become real Excel dates, money gets 2 decimals with thousands separators.
+import { activeCompanyToday } from "@/lib/companyTime"
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import * as XLSX from "xlsx"
 
@@ -130,7 +131,7 @@ export function downloadExcel(book: ExcelBook) {
 }
 
 // Today as YYYY-MM-DD (local) for file names
-export const xToday = () => new Date().toLocaleDateString("en-CA")
+export const xToday = () => activeCompanyToday()
 
 // Columns ticked in the "Columns" button, in screen order, with their Excel kind
 export function pickedCols(defs: { key: string; label: string }[], isOn: (k: string) => boolean,

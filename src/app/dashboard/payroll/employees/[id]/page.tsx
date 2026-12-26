@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useCompany } from "@/contexts/CompanyContext"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useCallback } from "react"
@@ -230,7 +231,7 @@ export default function EmployeeProfilePage() {
       {exited && (
         <div style={{ background: "var(--card-hover)", border: `1px solid ${statusColor[employee.status]}`, borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 13 }}>
           <strong>{statusLabel[employee.status]}</strong>
-          {employee.exit_date ? ` - last working day ${employee.exit_date}` : ""}
+          {employee.exit_date ? ` - last working day ${showDate(employee.exit_date)}` : ""}
           {employee.exit_reason ? ` - ${employee.exit_reason}` : ""}.
           {" "}Payroll pays this employee up to the last working day, and not after.
         </div>
@@ -244,7 +245,7 @@ export default function EmployeeProfilePage() {
             <div><span className="label">Code</span><div className="value">{employee.employee_code}</div></div>
             <div><span className="label">Type</span><div className="value" style={{ textTransform: "capitalize" }}>{String(employee.employment_type || "").replace("_", " ")}</div></div>
             <div><span className="label">Status</span><div className="value">{statusLabel[employee.status] || employee.status}</div></div>
-            <div><span className="label">Joining Date</span><div className="value">{employee.joining_date}</div></div>
+            <div><span className="label">Joining Date</span><div className="value">{showDate(employee.joining_date)}</div></div>
             <div><span className="label">Department</span><div className="value">{deptName || "-"}</div></div>
             <div><span className="label">Designation</span><div className="value">{desigName || "-"}</div></div>
             <div><span className="label">{isPkCompany ? "CNIC" : "National ID"}</span><div className="value">{employee.cnic || "-"}</div></div>
@@ -332,7 +333,7 @@ export default function EmployeeProfilePage() {
               <tbody>
                 {revisions.map((r: any, idx: number) => (
                   <tr key={r.id}>
-                    <td>{r.effective_date}</td>
+                    <td>{showDate(r.effective_date)}</td>
                     <td style={{ fontWeight: 600 }}>{Number(r.basic_salary).toLocaleString()}</td>
                     <td>{r.salary_structures?.name || "-"}</td>
                     <td>{idx === revisions.length - 1 ? "Opening salary" + (r.reason && r.reason !== "Initial salary" ? " - " + r.reason : "") : (r.reason || "-")}</td>

@@ -1,5 +1,6 @@
 "use client"
 
+import { showMonth } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import BackButton from "@/components/BackButton"
 import { useRouter } from "next/navigation"
@@ -107,7 +108,7 @@ export default function AttendanceRegisterPage() {
 
   const downloadPDF = async () => {
     if (register.length === 0) return
-    const monthLabel = new Date(month + "T00:00:00").toLocaleDateString("en-PK", { month: "long", year: "numeric" })
+    const monthLabel = showMonth(month)
     const contact = await fetchCompanyContact(supabase, ctxCompanyId)
     const rows: any[][] = register.map((r) => [r.code, r.name, String(r.present), String(r.absent), String(r.leave), String(r.halfDay)])
     rows.push(["TOTAL", "", String(totalPresent), String(totalAbsent), String(totalLeave), String(totalHalf)])

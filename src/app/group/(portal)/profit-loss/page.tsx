@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { useEffect, useState, useCallback, useMemo } from "react"
 import { Download, FileSpreadsheet, Printer, TrendingUp, Percent, Layers, Wallet } from "lucide-react"
 import { fmtMoney } from "@/lib/money"
@@ -13,7 +14,7 @@ import { CompanyFilter, PeriodFilter, type Avail } from "../Filters"
 
 interface Payload { group_name: string; from: string; to: string; available: Avail[]; failed: string[]; report: Report }
 
-const niceDate = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+const niceDate = (s: string) => showDate(s)
 
 export default function GroupProfitLossPage() {
   const [preset, setPreset] = useState<PresetKey>("fiscal")

@@ -3,6 +3,7 @@
 // Customer Portal - "I have paid": the customer tells the supplier about a payment.
 // Nothing changes in the books until the supplier checks the money and approves it.
 
+import { activeCompanyToday } from "@/lib/companyTime"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, Landmark, Banknote, Send } from "lucide-react"
@@ -22,7 +23,7 @@ const STATUS: Record<string, { text: string; cls: string }> = {
   cancelled: { text: "Cancelled", cls: "mute" },
 }
 
-const todayStr = () => new Date().toLocaleDateString("en-CA")
+const todayStr = () => activeCompanyToday()
 
 export default function PortalPayPage() {
   const router = useRouter()

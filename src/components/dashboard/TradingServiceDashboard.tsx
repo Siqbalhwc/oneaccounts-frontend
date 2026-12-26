@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useState, useRef, useCallback } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -988,12 +989,12 @@ export default function TradingServiceDashboard({ role }: { role: string }) {
 
   const invoiceBellItems = overdueInvoicesList.map(inv => ({
     title:    inv.invoice_no || `INV-${inv.id}`,
-    subtitle: `Due ${inv.due_date}${inv.customer_name ? " · " + inv.customer_name : ""}`,
+    subtitle: `Due ${showDate(inv.due_date)}${inv.customer_name ? " · " + inv.customer_name : ""}`,
     amount:   `${baseCur} ` + formatPKR(inv.total || 0),
   }))
   const billBellItems = overdueBillsList.map(bill => ({
     title:    bill.invoice_no || `BILL-${bill.id}`,
-    subtitle: `Due ${bill.due_date}${bill.customer_name ? " · " + bill.customer_name : ""}`,
+    subtitle: `Due ${showDate(bill.due_date)}${bill.customer_name ? " · " + bill.customer_name : ""}`,
     amount:   `${baseCur} ` + formatPKR(bill.total || 0),
   }))
 

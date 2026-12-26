@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { showDate } from "@/lib/dates"
 import { fmtQty } from "@/lib/format-number"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -194,7 +195,7 @@ export default function BillDetailPage() {
     ? getWhatsAppLink(
         bill.supplier.phone || "",
         composeMessage(bill.supplier.name, `Your bill ${bill.invoice_no} of ${docAmountText(bill)} has been recorded.`,
-          [`View online: ${docLink}`, `Date: ${bill.date}`, bill.due_date && `Due: ${bill.due_date}`]),
+          [`View online: ${docLink}`, `Date: ${showDate(bill.date)}`, bill.due_date && `Due: ${showDate(bill.due_date)}`]),
         (bill.supplier as any).country_code
       )
     : ""
@@ -344,8 +345,8 @@ export default function BillDetailPage() {
 
       <div className="card">
         <div className="grid-2col">
-          <div><div className="label">Date</div><div className="value">{bill.date}</div></div>
-          <div><div className="label">Due Date</div><div className="value">{bill.due_date}</div></div>
+          <div><div className="label">Date</div><div className="value">{showDate(bill.date)}</div></div>
+          <div><div className="label">Due Date</div><div className="value">{showDate(bill.due_date)}</div></div>
           <div><div className="label">Supplier</div><div className="value">{bill.supplier?.code} – {bill.supplier?.name || "Unknown"}</div></div>
           {isForeignDoc(bill) && <div><div className="label">Foreign currency</div><div className="value" style={{ fontVariantNumeric: "tabular-nums" }}>{(bill as any).currency_code} @ {fmtRate((bill as any).exchange_rate)} = <Cur /> {fmtMoney((bill as any).pkr_total)}</div></div>}
           <div><div className="label">Total</div><div className="value" style={{ fontSize: 18, fontWeight: 700, color: "#F59E0B", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag size={12} code={(bill as any).currency_code || "PKR"} />{fmtMoney(bill.total)}</div></div>

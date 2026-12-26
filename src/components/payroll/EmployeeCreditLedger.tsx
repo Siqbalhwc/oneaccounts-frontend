@@ -1,5 +1,6 @@
 "use client"
 
+import { showDate } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -170,7 +171,7 @@ export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
       logoUrl: logoUrl || null,
       ...contact,
       title,
-      subtitleLines: [`From ${from} to ${to}`],
+      subtitleLines: [`From ${showDate(from)} to ${showDate(to)}`],
       head: ["Date", "Entry", "Description", issuedWord, "Recovered", "Balance"],
       body,
       rightAlignCols: [3, 4, 5],
@@ -281,7 +282,7 @@ export default function EmployeeCreditLedger({ kind }: { kind: Kind }) {
                     {g.rows.length === 0 && <tr><td colSpan={6} style={{ color: "var(--text-muted)" }}>No movement in this period</td></tr>}
                     {g.rows.map((r: any) => (
                       <tr key={r.id}>
-                        <td>{r.date}</td><td>{r.entryNo}</td><td>{r.text}</td>
+                        <td>{showDate(r.date)}</td><td>{r.entryNo}</td><td>{r.text}</td>
                         <td className="num">{r.iss ? fmt(r.iss) : ""}</td>
                         <td className="num">{r.rec ? fmt(r.rec) : ""}</td>
                         <td className="num">{fmt(r.balance)}</td>

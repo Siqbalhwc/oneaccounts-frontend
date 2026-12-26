@@ -1,5 +1,6 @@
 // GROUP PORTAL - PDF and Excel export of the list reports (Stock, Customer balances, Vendor balances).
 // Runs in the browser and uses the data already on screen (all rows, not only the searched ones).
+import { showDateTime } from "@/lib/dates"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./pdf/unicodeText"
 import autoTable from "jspdf-autotable"
@@ -104,7 +105,7 @@ export function exportListPdf(d: ListExportData) {
     doc.text(n, ML, y, { maxWidth: PW - ML - MR }); y += 5
   }
   const pages = doc.getNumberOfPages()
-  const when = new Date().toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+  const when = showDateTime(new Date())
   for (let i = 1; i <= pages; i++) {
     doc.setPage(i)
     doc.setDrawColor(...BORDER); doc.line(ML, 197, PW - MR, 197)

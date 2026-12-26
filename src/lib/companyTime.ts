@@ -67,3 +67,5 @@ export function activeCompanyToday(): string { return todayInTimeZone(activeTime
 export function ymdLocal(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
+
+export function activeTimeZoneName(): string { return zoneOrFallback(activeTimeZone) }
