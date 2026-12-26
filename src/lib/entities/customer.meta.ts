@@ -1,8 +1,10 @@
+import { activePhoneInfo, nationalDigits } from "@/lib/phone";
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import type { EntityConfig } from './types';
 
 const COUNTRY_CODES = [
   { value: "+92", label: "🇵🇰 +92" },
+  { value: "+880", label: "🇧🇩 +880" },
   { value: "+1",  label: "🇺🇸 +1" },
   { value: "+44", label: "🇬🇧 +44" },
   { value: "+971",label: "🇦🇪 +971" },
@@ -17,7 +19,7 @@ const COUNTRY_CODES = [
 ];
 
 const PHONE_LENGTHS: Record<string, number> = {
-  "+92": 10, "+1": 10, "+44": 10, "+971": 9,
+  "+92": 10, "+880": 10, "+1": 10, "+44": 10, "+971": 9,
   "+966": 9, "+91": 10, "+86": 11, "+81": 10,
   "+49": 10, "+33": 9, "+61": 9, "+27": 9,
 };
@@ -36,7 +38,7 @@ export const customerMeta: EntityConfig = {
         label: 'Country Code',
         type: 'select',
         required: true,
-        defaultValue: '+92',
+        get defaultValue() { return activePhoneInfo().dial },
         options: COUNTRY_CODES,
       },
       {
@@ -44,11 +46,11 @@ export const customerMeta: EntityConfig = {
         label: 'Mobile Number',
         type: 'text',
         required: true,
-        placeholder: '300 1234567',
+        get placeholder() { return activePhoneInfo().example },
         validation: (value: string, formValues?: Record<string, any>) => {
           if (!value) return 'Mobile number is required';
-          const digits = value.replace(/\D/g, '');
-          const country = (formValues?.country_code as string) || '+92';
+          const country = (formValues?.country_code as string) || activePhoneInfo().dial;
+          const digits = nationalDigits(value, country);
           const expectedLen = PHONE_LENGTHS[country] || 10;
           if (digits.length !== expectedLen) {
             return `Must be exactly ${expectedLen} digits for ${country}. Currently ${digits.length} digits.`;

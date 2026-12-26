@@ -4,7 +4,8 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import { Eye, EyeOff } from "lucide-react"
-import { normalizePhone } from "@/lib/whatsapp"
+import { phoneInfo, nationalDigits, isValidMobile } from "@/lib/phone"
+import { COUNTRIES, countryByCode, OTHER_BASE_CURRENCIES_OPEN } from "@/lib/countries"
 
 export default function SignupPage() {
   const router = useRouter()
@@ -25,10 +26,14 @@ export default function SignupPage() {
   const [isCreating, setIsCreating] = useState(false)
   const [signupSuccess, setSignupSuccess] = useState(false)
 
-  const validatePakistanPhone = (raw: string): boolean => {
-    const normalized = normalizePhone(raw)
-    return /^3\d{9}$/.test(normalized)
-  }
+  const [country, setCountry] = useState("PK")
+  const [allCountries, setAllCountries] = useState(OTHER_BASE_CURRENCIES_OPEN)
+  const info = phoneInfo(country)
+
+  // Until the other currencies are switched on, other countries show only on /signup?countries=all (testing)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("countries") === "all") setAllCountries(true)
+  }, [])
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
@@ -46,13 +51,15 @@ export default function SignupPage() {
       setLoading(false)
       return
     }
-    if (!validatePakistanPhone(phone)) {
-      setErrorMsg("Please enter a valid Pakistan mobile number (e.g., 0311-1234567 or +92311-1234567)")
+    if (!isValidMobile(phone, country)) {
+      setErrorMsg(`Please enter a valid mobile number for ${countryByCode(country)?.name} (e.g., ${info.dial} ${info.example})`)
       setLoading(false)
       return
     }
 
-    const normalizedPhone = "03" + normalizePhone(phone)
+    // Pakistan numbers are kept as 03XXXXXXXXX (as before); other countries in international form
+    const national = nationalDigits(phone, info.dial)
+    const normalizedPhone = country === "PK" ? "0" + national : info.dial + national
 
     if (hasExistingSession) {
       setErrorMsg("You are already logged in. Please sign out or use an incognito window.")
@@ -69,6 +76,7 @@ export default function SignupPage() {
           company_name: companyName,
           business_type: businessType,
           phone: normalizedPhone,
+          country,
         },
       },
     })
@@ -99,6 +107,7 @@ export default function SignupPage() {
           companyName,
           businessType,
           phone: normalizedPhone,
+          country,
         }),
       })
       const data = await res.json()
@@ -330,12 +339,25 @@ export default function SignupPage() {
             <option value="construction">Construction Business</option>
           </select>
 
+          {allCountries && (
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 4, color: "var(--text)" }}>Country</label>
+              <select
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontSize: 14 }}
+              >
+                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
+            </div>
+          )}
+
           <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 4, color: "var(--text)" }}>
-            Phone Number <span style={{ fontSize: 11, fontWeight: 400, color: "var(--text-muted)" }}>(Pakistan, for WhatsApp follow-up)</span>
+            Phone Number <span style={{ fontSize: 11, fontWeight: 400, color: "var(--text-muted)" }}>({countryByCode(country)?.name}, for WhatsApp follow-up)</span>
           </label>
           <input
             type="tel"
-            placeholder="0311-1234567 or +92311-1234567"
+            placeholder={`${info.dial} ${info.example}`}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             required

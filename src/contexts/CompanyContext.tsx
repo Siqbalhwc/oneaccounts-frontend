@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, ReactNode } from "react"
 import { setActiveCurrency } from "@/lib/baseCurrency"
+import { setActivePhoneCountry } from "@/lib/phone"
 import { setActiveTimeZone } from "@/lib/companyTime"
 import { setMessageBusinessName } from "@/lib/whatsapp"
 
@@ -37,6 +38,7 @@ export function CompanyProvider({
   useEffect(() => { setMessageBusinessName(value.companyName) }, [value.companyName])
   // Set while rendering (browser only) so date fields below already start on the company's date
   if (typeof window !== "undefined") setActiveTimeZone(value.timeZone)
+  if (typeof window !== "undefined") setActivePhoneCountry(value.countryCode)
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>
 }
 

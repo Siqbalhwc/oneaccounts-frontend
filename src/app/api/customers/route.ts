@@ -5,9 +5,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { logDataChange } from '@/lib/audit'
 import { generateNextCode } from '@/lib/generate-code'
 
-const COUNTRY_CODES = ['+971', '+966', '+92', '+1', '+44', '+91', '+86', '+81', '+49', '+33', '+61', '+27']
+const COUNTRY_CODES = ['+971', '+966', '+880', '+92', '+1', '+44', '+91', '+86', '+81', '+49', '+33', '+61', '+27']
 const PHONE_LENGTHS: Record<string, number> = {
-  '+92': 10, '+1': 10, '+44': 10, '+971': 9,
+  '+92': 10, '+880': 10, '+1': 10, '+44': 10, '+971': 9,
   '+966': 9, '+91': 10, '+86': 11, '+81': 10,
   '+49': 10, '+33': 9, '+61': 9, '+27': 9,
 }

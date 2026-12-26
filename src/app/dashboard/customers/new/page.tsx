@@ -1,5 +1,6 @@
 "use client"
 
+import { phoneInfo, nationalDigits } from "@/lib/phone"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -15,6 +16,7 @@ import RecordHistory from "@/components/RecordHistory"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
+  { code: "+880", label: "🇧🇩 +880" },
   { code: "+1",  label: "🇺🇸 +1" },
   { code: "+44", label: "🇬🇧 +44" },
   { code: "+971",label: "🇦🇪 +971" },
@@ -29,7 +31,7 @@ const COUNTRY_CODES = [
 ]
 
 const PHONE_LENGTHS: Record<string, number> = {
-  "+92": 10, "+1": 10, "+44": 10, "+971": 9,
+  "+92": 10, "+880": 10, "+1": 10, "+44": 10, "+971": 9,
   "+966": 9, "+91": 10, "+86": 11, "+81": 10,
   "+49": 10, "+33": 9, "+61": 9, "+27": 9,
 }
@@ -41,7 +43,9 @@ export default function NewCustomerPage() {
   const searchParams = useSearchParams()
   const editId = searchParams.get("id")
 
-  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
+  const homeCountry = useCompany().countryCode
+  const isPkCompany = homeCountry === "PK"   // Pakistan-only tax items
+  const homePhone = phoneInfo(homeCountry)
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -51,7 +55,7 @@ export default function NewCustomerPage() {
   const [customerName, setCustomerName] = useState("")
   const [customerCode, setCustomerCode] = useState("")
   const [oldCustomerId, setOldCustomerId] = useState("")
-  const [countryCode, setCountryCode] = useState("+92")
+  const [countryCode, setCountryCode] = useState(homePhone.dial)
   const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
   const [address, setAddress] = useState("")
@@ -196,7 +200,7 @@ export default function NewCustomerPage() {
     }
 
     // Phone length validation
-    const digitsOnly = phoneNumber.trim().replace(/\D/g, "")
+    const digitsOnly = nationalDigits(phoneNumber, countryCode)
     const expectedLength = PHONE_LENGTHS[countryCode]
     if (expectedLength && digitsOnly.length !== expectedLength) {
       const msg = `Must be ${expectedLength} digits for ${countryCode}. Currently ${digitsOnly.length} digits.`
@@ -208,7 +212,7 @@ export default function NewCustomerPage() {
     setLoading(true)
     setError("")
 
-    const fullPhone = countryCode + (phoneNumber.trim().replace(/\D/g, ""))
+    const fullPhone = countryCode + nationalDigits(phoneNumber, countryCode)
     const fcAmount = parseFloat(openingBalance || "0")
     const rateNum = parseFloat(openingRate || "0")
     if (isForeign && !editId && fcAmount !== 0 && !(rateNum > 0)) {
@@ -391,7 +395,7 @@ export default function NewCustomerPage() {
                   type="tel"
                   value={phoneNumber}
                   onChange={e => handlePhoneChange(e.target.value)}
-                  placeholder="300 1234567"
+                  placeholder={homePhone.example}
                   style={{ borderColor: phoneError ? "var(--danger)" : undefined }}
                 />
               </div>

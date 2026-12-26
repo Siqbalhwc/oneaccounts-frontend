@@ -1,5 +1,7 @@
 "use client"
 
+import { phoneInfo, isValidMobile } from "@/lib/phone"
+import { useCompany } from "@/contexts/CompanyContext"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import BackButton from "@/components/BackButton"
@@ -113,6 +115,8 @@ export default function NewEmployeePage() {
   const [companyId, setCompanyId] = useState("")
   const [employeeCode, setEmployeeCode] = useState("")
   const [fullName, setFullName] = useState("")
+  const homeCountry = useCompany().countryCode
+  const isPkCompany = homeCountry === "PK"
   const [cnic, setCnic] = useState("")
   const [email, setEmail] = useState("")
   const [mobile, setMobile] = useState("")
@@ -223,12 +227,12 @@ export default function NewEmployeePage() {
     if (salaryStructureId && !(Number(salaryAmount) > 0)) { showToast("Enter the salary amount for the selected structure", "error"); return }
     if (!salaryStructureId && salaryAmount.trim()) { showToast("Select a salary structure for this salary", "error"); return }
 
-    if (cnic.trim() && !CNIC_REGEX.test(cnic.trim())) {
+    if (isPkCompany && cnic.trim() && !CNIC_REGEX.test(cnic.trim())) {
       showToast("CNIC format must be 00000-0000000-0", "error")
       return
     }
-    if (mobile.trim() && !MOBILE_REGEX.test(mobile.trim())) {
-      showToast("Mobile format must be 03XX-XXXXXXX", "error")
+    if (mobile.trim() && !(isPkCompany ? MOBILE_REGEX.test(mobile.trim()) : isValidMobile(mobile, homeCountry))) {
+      showToast(isPkCompany ? "Mobile format must be 03XX-XXXXXXX" : `Enter a valid mobile number, for example ${phoneInfo(homeCountry).dial} ${phoneInfo(homeCountry).example}`, "error")
       return
     }
 
@@ -465,8 +469,8 @@ export default function NewEmployeePage() {
             </div>
             <div className="inline-group" style={{ marginBottom: 16 }}>
               <div>
-                <label className="label">CNIC (optional)</label>
-                <input className="input" value={cnic} onChange={e => setCnic(e.target.value)} placeholder="00000-0000000-0" />
+                <label className="label">{isPkCompany ? "CNIC" : "National ID"} (optional)</label>
+                <input className="input" value={cnic} onChange={e => setCnic(e.target.value)} placeholder={isPkCompany ? "00000-0000000-0" : "ID number"} />
               </div>
               <div>
                 <label className="label">Email (optional)</label>
@@ -475,7 +479,7 @@ export default function NewEmployeePage() {
             </div>
             <div>
               <label className="label">Mobile (optional)</label>
-              <input className="input" value={mobile} onChange={e => setMobile(e.target.value)} placeholder="0300-1234567" />
+              <input className="input" value={mobile} onChange={e => setMobile(e.target.value)} placeholder={isPkCompany ? "0300-1234567" : phoneInfo(homeCountry).example} />
             </div>
           </div>
 

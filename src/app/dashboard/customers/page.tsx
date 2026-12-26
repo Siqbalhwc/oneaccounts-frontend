@@ -325,7 +325,7 @@ export default function CustomersPage() {
     if (sortedFiltered.length === 0) { alert("No data to export"); return }
     // column names match the import template, so this file can also be read by Import
     const headers = ["code", "name", "country_code", "phone", "email", "address", "payment_terms", "ntn", "strn", "opening_balance", "currency", "exchange_rate", "old_customer_id", "balance"]
-    const codes = ["+971", "+966", "+92", "+91", "+86", "+81", "+61", "+49", "+44", "+33", "+27", "+1"]
+    const codes = ["+971", "+966", "+880", "+92", "+91", "+86", "+81", "+61", "+49", "+44", "+33", "+27", "+1"]
     const num = (n: any) => Math.round((Number(n) || 0) * 100) / 100
     const cell = (v: any) => {
       let s = String(v ?? "")

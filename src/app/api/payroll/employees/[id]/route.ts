@@ -1,3 +1,5 @@
+import { companyCountryFor } from '@/lib/companyTimeServer'
+import { isValidMobile } from '@/lib/phone'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   createRouteClient, resolvePayrollActor, logPayrollEvent,
@@ -73,9 +75,10 @@ export async function PUT(
   if (!fullName) return NextResponse.json({ error: 'Full name is required' }, { status: 400 })
 
   const cnic = String(d.cnic || '').trim()
-  if (cnic && !CNIC_REGEX.test(cnic)) return NextResponse.json({ error: 'CNIC format must be 00000-0000000-0' }, { status: 400 })
+  const homeCountry = await companyCountryFor(companyId)
+  if (homeCountry === 'PK' && cnic && !CNIC_REGEX.test(cnic)) return NextResponse.json({ error: 'CNIC format must be 00000-0000000-0' }, { status: 400 })
   const mobile = String(d.mobile || '').trim()
-  if (mobile && !MOBILE_REGEX.test(mobile)) return NextResponse.json({ error: 'Mobile format must be 03XX-XXXXXXX' }, { status: 400 })
+  if (mobile && !(homeCountry === 'PK' ? MOBILE_REGEX.test(mobile) : isValidMobile(mobile, homeCountry))) return NextResponse.json({ error: homeCountry === 'PK' ? 'Mobile format must be 03XX-XXXXXXX' : 'Enter a valid mobile number' }, { status: 400 })
   const email = String(d.email || '').trim()
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: 'Email address is not valid' }, { status: 400 })
 

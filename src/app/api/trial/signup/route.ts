@@ -1,3 +1,5 @@
+import { todayInTimeZone } from '@/lib/companyTime'
+import { countryByCode, OTHER_BASE_CURRENCIES_OPEN } from '@/lib/countries'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
@@ -18,7 +20,8 @@ function getPlanCode(businessType: string): string {
 }
 
 export async function POST(request: Request) {
-  const { userId, email, companyName, businessType } = await request.json()
+  const { userId, email, companyName, businessType, country: countryInput } = await request.json()
+  const country = countryByCode(countryInput) || countryByCode('PK')!
 
   // ── 1. Basic input validation ──
   if (!userId || typeof userId !== 'string') {
@@ -94,8 +97,12 @@ export async function POST(request: Request) {
       plan_id: plan.id,
       trial_ends_at: trialEnd,
       is_trial: true,
-      access_until: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date(trialEnd)),
+      access_until: new Intl.DateTimeFormat('en-CA', { timeZone: country.timeZone }).format(new Date(trialEnd)),
       business_type: type,
+      country_code: country.code,
+      timezone: country.timeZone,
+      // Currency follows the country once the other currencies are switched on
+      ...(OTHER_BASE_CURRENCIES_OPEN ? { base_currency_code: country.currency } : {}),
     })
     .select('id')
     .single()
@@ -121,7 +128,7 @@ export async function POST(request: Request) {
     company_id: company.id,
     plan_type: planCode,
     status: 'trial',
-    start_date: new Date().toISOString().split('T')[0],
+    start_date: todayInTimeZone(country.timeZone),
     end_date: trialEnd.split('T')[0],
     max_users: 1,
     trial_count: 1,
@@ -204,7 +211,7 @@ export async function POST(request: Request) {
 
     // Withholding Tax (Section 153) is standard practice for construction
     // contractors in Pakistan — enable by default, same as inventory.
-    const { data: taxFeature } = await supabaseAdmin
+    const { data: taxFeature } = country.code !== 'PK' ? { data: null } : await supabaseAdmin
       .from('features')
       .select('id')
       .eq('code', 'tax_management')

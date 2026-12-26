@@ -1,5 +1,6 @@
 "use client"
 
+import { phoneInfo, nationalDigits } from "@/lib/phone"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
@@ -15,6 +16,7 @@ import { nextCodeFrom, focusFirstField } from "@/lib/saveAndStay"
 
 const COUNTRY_CODES = [
   { code: "+92", label: "🇵🇰 +92" },
+  { code: "+880", label: "🇧🇩 +880" },
   { code: "+1",  label: "🇺🇸 +1" },
   { code: "+44", label: "🇬🇧 +44" },
   { code: "+971",label: "🇦🇪 +971" },
@@ -29,7 +31,7 @@ const COUNTRY_CODES = [
 ]
 
 const PHONE_LENGTHS: Record<string, number> = {
-  "+92": 10, "+1": 10, "+44": 10, "+971": 9,
+  "+92": 10, "+880": 10, "+1": 10, "+44": 10, "+971": 9,
   "+966": 9, "+91": 10, "+86": 11, "+81": 10,
   "+49": 10, "+33": 9, "+61": 9, "+27": 9,
 }
@@ -48,7 +50,9 @@ export default function NewSupplierPage() {
   const editId = searchParams.get("id")   // null for new, string for edit
   const isEdit = Boolean(editId)
 
-  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
+  const homeCountry = useCompany().countryCode
+  const isPkCompany = homeCountry === "PK"   // Pakistan-only tax items
+  const homePhone = phoneInfo(homeCountry)
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -57,7 +61,7 @@ export default function NewSupplierPage() {
   const [companyId, setCompanyId] = useState("")
   const [supplierCode, setSupplierCode] = useState("")
   const [supplierName, setSupplierName] = useState("")
-  const [countryCode, setCountryCode] = useState("+92")
+  const [countryCode, setCountryCode] = useState(homePhone.dial)
   const [phoneNumber, setPhoneNumber] = useState("")
   const [email, setEmail] = useState("")
   const [address, setAddress] = useState("")
@@ -116,7 +120,7 @@ export default function NewSupplierPage() {
           setSupplierCode(supData.code)
           setSupplierName(supData.name)
           const phone = supData.phone || ""
-          let cc = "+92"
+          let cc = homePhone.dial
           let ph = ""
           if (phone && phone.startsWith("+")) {
             const matchedCode = COUNTRY_CODES.slice().sort((a, b) => b.code.length - a.code.length).find(c => phone.startsWith(c.code))
@@ -200,7 +204,7 @@ export default function NewSupplierPage() {
     }
 
     // Phone length validation
-    const digitsOnly = phoneNumber.trim().replace(/\D/g, "")
+    const digitsOnly = nationalDigits(phoneNumber, countryCode)
     const expectedLength = PHONE_LENGTHS[countryCode]
     if (expectedLength && digitsOnly.length !== expectedLength) {
       const msg = `Must be ${expectedLength} digits for ${countryCode}. Currently ${digitsOnly.length} digits.`
@@ -230,7 +234,7 @@ export default function NewSupplierPage() {
     const balance = isForeign
       ? (editId ? storedOpeningPkr : Math.round(fcAmount * rateNum * 100) / 100)
       : parseFloat(openingBalance || "0")
-    const fullPhone = countryCode + (phoneNumber.trim().replace(/\D/g, ""))
+    const fullPhone = countryCode + nationalDigits(phoneNumber, countryCode)
 
     const payload = {
       company_id: companyId,
@@ -360,7 +364,7 @@ export default function NewSupplierPage() {
                   type="tel"
                   value={phoneNumber}
                   onChange={e => handlePhoneChange(e.target.value)}
-                  placeholder="3001234567"
+                  placeholder={homePhone.example}
                   style={{ borderColor: phoneError ? "var(--danger)" : undefined }}
                 />
               </div>

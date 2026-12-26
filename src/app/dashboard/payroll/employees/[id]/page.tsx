@@ -1,5 +1,6 @@
 "use client"
 
+import { useCompany } from "@/contexts/CompanyContext"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect, useCallback } from "react"
 import BackButton from "@/components/BackButton"
@@ -34,6 +35,7 @@ export default function EmployeeProfilePage() {
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
+  const isPkCompany = useCompany().countryCode === "PK"
   const [companyId, setCompanyId] = useState("")
   const [employee, setEmployee] = useState<any>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
@@ -245,7 +247,7 @@ export default function EmployeeProfilePage() {
             <div><span className="label">Joining Date</span><div className="value">{employee.joining_date}</div></div>
             <div><span className="label">Department</span><div className="value">{deptName || "-"}</div></div>
             <div><span className="label">Designation</span><div className="value">{desigName || "-"}</div></div>
-            <div><span className="label">CNIC</span><div className="value">{employee.cnic || "-"}</div></div>
+            <div><span className="label">{isPkCompany ? "CNIC" : "National ID"}</span><div className="value">{employee.cnic || "-"}</div></div>
             <div><span className="label">Email</span><div className="value">{employee.email || "-"}</div></div>
             <div><span className="label">Mobile</span><div className="value">{employee.mobile || "-"}</div></div>
             <div><span className="label">Payment Method</span><div className="value" style={{ textTransform: "capitalize" }}>{employee.payment_method}</div></div>
@@ -277,8 +279,8 @@ export default function EmployeeProfilePage() {
                   {designations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
               </div>
-              <div><span className="label">CNIC</span><input className="input" value={form.cnic} onChange={e => set("cnic", e.target.value)} placeholder="00000-0000000-0" /></div>
-              <div><span className="label">Mobile</span><input className="input" value={form.mobile} onChange={e => set("mobile", e.target.value)} placeholder="0300-1234567" /></div>
+              <div><span className="label">{isPkCompany ? "CNIC" : "National ID"}</span><input className="input" value={form.cnic} onChange={e => set("cnic", e.target.value)} placeholder={isPkCompany ? "00000-0000000-0" : "ID number"} /></div>
+              <div><span className="label">Mobile</span><input className="input" value={form.mobile} onChange={e => set("mobile", e.target.value)} placeholder={isPkCompany ? "0300-1234567" : "Mobile number"} /></div>
               <div><span className="label">Email</span><input className="input" value={form.email} onChange={e => set("email", e.target.value)} /></div>
               <div>
                 <span className="label">Payment Method</span>

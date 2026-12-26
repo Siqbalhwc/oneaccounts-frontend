@@ -1,3 +1,4 @@
+import { activePhoneInfo } from "@/lib/phone"
 // WhatsApp links and message text. One place, so every message looks the same.
 // No emoji: WhatsApp's link service can turn them into broken characters.
 
@@ -29,7 +30,7 @@ export function normalizePhone(raw: string, countryCode?: string | null): string
   const typed = (raw || "").trim()
   let digits = typed.replace(/\D/g, "")
   if (typed.startsWith("+") || digits.startsWith("00")) return digits.replace(/^0+/, "")
-  const code = (countryCode || "").replace(/\D/g, "") || "92"
+  const code = (countryCode || "").replace(/\D/g, "") || activePhoneInfo().dial.replace(/\D/g, "")
   digits = digits.replace(/^0+/, "")
   if (!digits) return ""
   if (digits.startsWith(code) && digits.length > 10) digits = digits.slice(code.length).replace(/^0+/, "")
