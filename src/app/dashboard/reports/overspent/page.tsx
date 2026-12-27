@@ -1,5 +1,6 @@
 "use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -74,6 +75,7 @@ export default function OverspentPage() {
       Overspent: r.over, "Util %": r.pct,
     }))
     const ws = XLSX.utils.json_to_sheet(sheet)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Overspent")
     XLSX.writeFile(wb, `overspent_projects_${fiscalYear}.xlsx`)

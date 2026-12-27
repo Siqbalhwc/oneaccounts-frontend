@@ -1,4 +1,5 @@
 // GROUP PORTAL - PDF and Excel export of the combined reports (runs in the browser, uses the data already on screen).
+import { sheetDates } from "@/lib/dates"
 import { showDateTime } from "@/lib/dates"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./pdf/unicodeText"
@@ -53,6 +54,7 @@ export function exportReportExcel(report: Report, meta: ExportMeta) {
   for (const n of report.notes) { aoa.push([]); aoa.push([n]) }
 
   const ws = XLSX.utils.aoa_to_sheet(aoa)
+  sheetDates(ws)
   ws["!cols"] = [{ wch: 46 }, ...report.columns.map(() => ({ wch: 18 })), ...(showCombined(report) ? [{ wch: 20 }] : [])]
   // number format on all numeric cells
   const range = XLSX.utils.decode_range(ws["!ref"] || "A1")

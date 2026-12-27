@@ -1,5 +1,6 @@
 "use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import Cur from "@/components/Cur"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -98,6 +99,7 @@ export default function BudgetReportPage() {
       Budget: r.budgeted_amount,
     }))
     const ws = XLSX.utils.json_to_sheet(exportData)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Budget Report")
     XLSX.writeFile(wb, "budget_report.xlsx")

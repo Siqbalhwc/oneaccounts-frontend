@@ -8,6 +8,7 @@
 //     letters and handles right-to-left correctly) and placed in the PDF as a sharp image.
 //   - Widths and line wrapping of such text are measured the same way, so tables and wrapped notes line up.
 // Call it once, straight after `new jsPDF(...)`.
+import { textDates } from "@/lib/dates"
 import type jsPDF from "jspdf"
 
 // Greek, Cyrillic, Armenian, Hebrew, Arabic/Urdu/Persian, Indic, Thai, Georgian, CJK, Hangul, ... (surrogate pairs too).
@@ -151,8 +152,11 @@ export function enableUnicodeText(doc: jsPDF): jsPDF {
   const origUnit = d.getStringUnitWidth.bind(d)
   const origSplit = d.splitTextToSize.bind(d)
   const k = (): number => d.internal.scaleFactor || 1
+  // One date format in every PDF. Done for measuring and wrapping too, so columns still fit.
+  const fix = (t: any): any => Array.isArray(t) ? t.map(fix) : typeof t === "string" ? textDates(t) : t
 
-  d.getTextWidth = (text: any) => {
+  d.getTextWidth = (input: any) => {
+    const text = fix(input)
     if (needsUnicode(text) && measureCtx()) {
       const { bold, italic } = styleOf(d)
       return widthPx(text, d.getFontSize() * SCALE, bold, italic) / SCALE / k()
@@ -160,7 +164,8 @@ export function enableUnicodeText(doc: jsPDF): jsPDF {
     return origWidth(text)
   }
 
-  d.getStringUnitWidth = (text: any, options?: any) => {
+  d.getStringUnitWidth = (input: any, options?: any) => {
+    const text = fix(input)
     if (needsUnicode(text) && measureCtx()) {
       const { bold, italic } = styleOf(d)
       return widthPx(text, 100, bold, italic) / 100
@@ -168,7 +173,8 @@ export function enableUnicodeText(doc: jsPDF): jsPDF {
     return origUnit(text, options)
   }
 
-  d.splitTextToSize = (text: any, maxWidth: number, options?: any) => {
+  d.splitTextToSize = (input: any, maxWidth: number, options?: any) => {
+    const text = fix(input)
     const parts: string[] = Array.isArray(text) ? text.map(String) : [String(text)]
     if (!parts.some(needsUnicode) || !measureCtx()) return origSplit(text, maxWidth, options)
     const { bold, italic } = styleOf(d)
@@ -188,7 +194,8 @@ export function enableUnicodeText(doc: jsPDF): jsPDF {
     return out
   }
 
-  d.text = (text: any, x: any, y: any, options?: any, transform?: any) => {
+  d.text = (input: any, x: any, y: any, options?: any, transform?: any) => {
+    const text = fix(input)
     const lines: string[] = Array.isArray(text) ? text.map(String) : [String(text)]
     if (typeof x !== "number" || typeof y !== "number" || !lines.some(needsUnicode) || !measureCtx()) {
       return origText(text, x, y, options, transform)

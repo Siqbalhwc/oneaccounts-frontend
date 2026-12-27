@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect, Fragment, useMemo } from "react"
 import { useSearchParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
@@ -717,6 +718,7 @@ export default function BudgetsPage() {
       }
     }
     const ws = XLSX.utils.json_to_sheet(rows)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Budget vs Actual")
     XLSX.writeFile(wb, `budget_vs_actual_${fiscalYear}.xlsx`)

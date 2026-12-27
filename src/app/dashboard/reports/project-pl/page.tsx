@@ -1,5 +1,6 @@
 "use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import { createBrowserClient } from "@supabase/ssr"
@@ -94,6 +95,7 @@ export default function ProjectProfitLossPage() {
 
   const exportExcel = () => {
     const ws = XLSX.utils.json_to_sheet(data)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Project P&L")
     XLSX.writeFile(wb, `project_pl_${fiscalYear}.xlsx`)

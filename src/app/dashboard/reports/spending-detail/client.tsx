@@ -1,5 +1,6 @@
 "use client"
 
+import { sheetDates } from "@/lib/dates"
 import { showDate } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -156,6 +157,7 @@ export default function SpendingDetailClient() {
       Debit: r.debit, Credit: r.credit, Net: r.net,
     }))
     const ws = XLSX.utils.json_to_sheet(sheet)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Spending Detail")
     XLSX.writeFile(wb, `spending_detail_${fiscalYear}.xlsx`)

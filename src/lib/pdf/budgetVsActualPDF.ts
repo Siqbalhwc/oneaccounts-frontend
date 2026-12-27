@@ -1,4 +1,5 @@
 ﻿import jsPDF from "jspdf"
+import { showDate } from "@/lib/dates"
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
@@ -101,8 +102,8 @@ export async function generateBudgetVsActualPDF(data: BudgetVsActualPDFData): Pr
   lastTextY = Math.max(lastTextY, LOGO_Y + 19)
   if (data.donorName) { doc.text(`Donor: ${data.donorName}`, PW - MR, LOGO_Y + 24, { align: "right" }); lastTextY = Math.max(lastTextY, LOGO_Y + 24) }
   if (data.periodStart || data.periodEnd) {
-    const s = data.periodStart ? new Date(data.periodStart).toLocaleDateString("en-PK") : "-"
-    const e = data.periodEnd ? new Date(data.periodEnd).toLocaleDateString("en-PK") : "-"
+    const s = data.periodStart ? showDate(data.periodStart) : "-"
+    const e = data.periodEnd ? showDate(data.periodEnd) : "-"
     doc.text(`Project Period: ${s} to ${e}`, PW - MR, LOGO_Y + 29, { align: "right" })
     lastTextY = Math.max(lastTextY, LOGO_Y + 29)
   }

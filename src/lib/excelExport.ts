@@ -1,6 +1,7 @@
 // EXCEL-EXPORT: one shared way to turn any list or report into an .xlsx file.
 // Runs in the browser. Numbers stay real numbers (so the user can add / filter / pivot in Excel),
 // dates become real Excel dates, money gets 2 decimals with thousands separators.
+import { textDates, sheetDates, showDateTime } from "@/lib/dates"
 import { activeCompanyToday } from "@/lib/companyTime"
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import * as XLSX from "xlsx"
@@ -49,9 +50,9 @@ export interface ExcelBook {
 }
 
 function buildSheet(book: ExcelBook, s: ExcelSheet): XLSX.WorkSheet {
-  const head: XValue[][] = [[book.title]]
-  if (book.subtitle) head.push([book.subtitle])
-  head.push(["Exported on " + new Date().toLocaleString("en-GB")])
+  const head: XValue[][] = [[textDates(book.title)]]
+  if (book.subtitle) head.push([textDates(book.subtitle)])
+  head.push(["Exported on " + showDateTime(new Date())])
   if (s.pre && s.pre.length) head.push([], ...s.pre)
   head.push([])
   const headerRow = head.length
@@ -76,6 +77,7 @@ function buildSheet(book: ExcelBook, s: ExcelSheet): XLSX.WorkSheet {
   }
 
   const ws = XLSX.utils.aoa_to_sheet(aoa)
+  sheetDates(ws)   // dates in columns or extra lines that were not marked as date
   const range = XLSX.utils.decode_range(ws["!ref"] || "A1")
   for (let R = headerRow + 1; R <= range.e.r; R++) {
     s.cols.forEach((c, C) => {

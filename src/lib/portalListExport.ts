@@ -1,5 +1,6 @@
 // GROUP PORTAL - PDF and Excel export of the list reports (Stock, Customer balances, Vendor balances).
 // Runs in the browser and uses the data already on screen (all rows, not only the searched ones).
+import { sheetDates } from "@/lib/dates"
 import { showDateTime } from "@/lib/dates"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./pdf/unicodeText"
@@ -33,6 +34,7 @@ export function exportListExcel(d: ListExportData) {
   const sheet = (head: string[], rows: (string | number)[][], fmt: ColFmt[], pre: (string | number)[][]) => {
     const aoa: (string | number)[][] = [...pre, [], head, ...rows]
     const ws = XLSX.utils.aoa_to_sheet(aoa)
+    sheetDates(ws)
     ws["!cols"] = head.map((_, i) => ({ wch: i === 0 ? 30 : fmt[i] === "text" ? 26 : 18 }))
     const range = XLSX.utils.decode_range(ws["!ref"] || "A1")
     for (let R = pre.length + 2; R <= range.e.r; R++) for (let C = 0; C <= range.e.c; C++) {
@@ -48,6 +50,7 @@ export function exportListExcel(d: ListExportData) {
   XLSX.utils.book_append_sheet(wb, sheet(d.detailHead, d.detailRows, d.detailFmt, pre), "Detail")
   if (d.notes.length) {
     const ws = XLSX.utils.aoa_to_sheet(d.notes.map(n => [n]))
+    sheetDates(ws)
     ws["!cols"] = [{ wch: 120 }]
     XLSX.utils.book_append_sheet(wb, ws, "Notes")
   }

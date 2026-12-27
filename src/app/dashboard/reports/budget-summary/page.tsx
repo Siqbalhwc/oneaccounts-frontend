@@ -1,5 +1,6 @@
 "use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
 import { usePersistedState } from "@/hooks/useReportFilters"
@@ -114,6 +115,7 @@ export default function BudgetSummaryPage() {
       "Account Name": r.account_name, Budget: r.amount,
     }))
     const ws = XLSX.utils.json_to_sheet(sheet)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Budget Summary")
     XLSX.writeFile(wb, `budget_summary_${fiscalYear}.xlsx`)

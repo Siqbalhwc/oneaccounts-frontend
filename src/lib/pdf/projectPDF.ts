@@ -1,3 +1,4 @@
+import { showDate } from "@/lib/dates"
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
@@ -111,9 +112,9 @@ export async function generateProjectPDF(data: ProjectPDFData): Promise<jsPDF> {
   let Y = HEADER_BOTTOM + 5
   if (data.startDate || data.endDate) {
     const start = data.startDate
-      ? new Date(data.startDate).toLocaleDateString("en-PK") : "—"
+      ? showDate(data.startDate) : "—"
     const end = data.endDate
-      ? new Date(data.endDate).toLocaleDateString("en-PK")   : "—"
+      ? showDate(data.endDate)   : "—"
     doc.setFont("helvetica", "normal")
     doc.setFontSize(8)
     doc.setTextColor(...MUTED)

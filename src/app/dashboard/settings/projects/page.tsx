@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { sheetDates } from "@/lib/dates"
 import { useState, useEffect } from "react"
 import { createBrowserClient } from "@supabase/ssr"
 import {
@@ -318,6 +319,7 @@ export default function ProjectsPage() {
       filename = "location_import_template.xlsx"
     }
     const ws = XLSX.utils.json_to_sheet(rows)
+    sheetDates(ws)
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, ws, "Template")
     XLSX.writeFile(wb, filename)

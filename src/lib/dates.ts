@@ -44,3 +44,29 @@ export function showDateTime(v: Value): string {
   const h = p.hh % 12 || 12
   return `${p.d} ${MONTHS[p.m - 1]} ${p.y}, ${String(h).padStart(2, "0")}:${p.mm} ${p.hh < 12 ? "AM" : "PM"}`
 }
+
+// Dates written as 2026-12-26 (or a time stamp) inside a longer text, e.g. a report heading.
+// Numbers that only look similar, such as a document number INV-2026-12-26, are left alone.
+const IN_TEXT = /(?<![\w\-\/.])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?(?![\w\-\/])/g
+
+export function textDates(text: string): string {
+  return text.replace(IN_TEXT, m => showDate(m))
+}
+
+// Excel sheets built directly: a cell holding only a date becomes a real Excel date shown as 26-Dec-2026
+export function sheetDates(ws: any): void {
+  for (const key of Object.keys(ws)) {
+    const cell = key.startsWith("!") ? null : ws[key]
+    if (!cell || cell.t !== "s" || typeof cell.v !== "string") continue
+    const m = cell.v.match(/^((?:19|20)\d{2})-(\d{2})-(\d{2})$/)
+    if (m) {
+      cell.t = "n"
+      cell.v = (Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) - Date.UTC(1899, 11, 30)) / 86400000
+      cell.z = "dd-mmm-yyyy"
+      delete cell.w
+    } else {
+      const t = textDates(cell.v)
+      if (t !== cell.v) { cell.v = t; delete cell.w }
+    }
+  }
+}
