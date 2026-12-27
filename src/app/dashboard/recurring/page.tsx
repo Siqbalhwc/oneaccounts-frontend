@@ -133,7 +133,7 @@ function RecurringContent() {
     supabase.from("projects").select("id,name,donor_id").eq("company_id", cid).is("deleted_at", null).not("donor_id", "is", null).order("name")
       .then(r => r.data && setProjects(r.data as ProjectOpt[]))
     if (taxOn) {
-      supabase.from("tax_codes").select("id, code, name, rate").eq("company_id", cid).order("code")
+      supabase.from("tax_codes").select("id, code, name, rate, tax_category_code") /* STAGE-A */.eq("company_id", cid).order("code")
         .then(r => r.data && setTaxCodes(r.data as TaxCodeOpt[]))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

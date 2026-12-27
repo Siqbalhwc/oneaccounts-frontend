@@ -33,6 +33,7 @@ export default function NewBankTransferPage() {
   const [totalTransfers, setTotalTransfers] = useState(0)
   const ccyOf = (gl: number | null) => (bankAccounts.find((b: any) => b.account_id === gl)?.currency_code || "PKR") as string
   const fromCcy = ccyOf(fromAccountId)
+  const ccyLabel = (c: string) => (c === "PKR" ? baseCur : c) // STAGE-A: "PKR" on a bank means the company's own currency
   const toCcy = ccyOf(toAccountId)
   const fcCode = fromCcy !== "PKR" ? fromCcy : (toCcy !== "PKR" ? toCcy : "")
   const crossCcy = fcCode !== "" && fromCcy !== toCcy
@@ -215,9 +216,9 @@ export default function NewBankTransferPage() {
                 <div style={{ marginBottom: 16, padding: 14, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-soft)" }}>
                   {crossCcy ? (
                     <div className="inline-group" style={{ marginBottom: 8 }}>
-                      <div><label className="label">{fromCcy === "PKR" ? "Amount sent (PKR) *" : `Amount sent (${fromCcy}) *`}</label>
+                      <div><label className="label">{`Amount sent (${ccyLabel(fromCcy)}) *`}</label>
                         <input className="input" type="number" min="0" step="0.01" value={fromCcy === "PKR" ? amount : amountFc} onChange={e => (fromCcy === "PKR" ? setAmount(e.target.value) : setAmountFc(e.target.value))} placeholder="0.00" /></div>
-                      <div><label className="label">{toCcy === "PKR" ? "Amount received (PKR) *" : `Amount received (${toCcy}) *`}</label>
+                      <div><label className="label">{`Amount received (${ccyLabel(toCcy)}) *`}</label>
                         <input className="input" type="number" min="0" step="0.01" value={toCcy === "PKR" ? amount : amountFc} onChange={e => (toCcy === "PKR" ? setAmount(e.target.value) : setAmountFc(e.target.value))} placeholder="0.00" /></div>
                     </div>
                   ) : (

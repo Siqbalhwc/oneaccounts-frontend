@@ -50,7 +50,9 @@ export default function NewBillPage() {
 
   const { hasFeature } = usePlan()
   const showPO = hasFeature("purchase_orders")
-  const taxEnabled = hasFeature("tax_management")
+  // STAGE-A: a saved document that already carries tax keeps it, even if the feature is now off
+  const [docHasTax, setDocHasTax] = useState(false)
+  const taxEnabled = hasFeature("tax_management") || docHasTax
 
   const [companyId, setCompanyId] = useState("")
   const [businessType, setBusinessType] = useState("")
@@ -247,7 +249,7 @@ export default function NewBillPage() {
         .then(r => { if (r.data) setWhtTaxCodes(r.data) })
 
       supabase.from("tax_codes")
-        .select("id, code, name, rate")
+        .select("id, code, name, rate, is_recoverable")
         .eq("company_id", companyId)
         .in("tax_category_code", ["sales_tax", "vat", "gst"])
         .order("code")
@@ -340,13 +342,14 @@ export default function NewBillPage() {
         setPoId(bill.po_id || null)
         dc.loadStored(bill)
 
-        if (taxEnabled) {
+        {
           const { data: wht } = await supabase
             .from("bill_withholding")
             .select("*")
             .eq("bill_id", bill.id)
             .maybeSingle()
           if (wht) {
+            setDocHasTax(true)
             setSelectedWhtTaxCodeId(wht.wht_tax_code_id || "")
             setWhtRate(wht.wht_rate || 0)
             setWhtAmount(wht.wht_amount || 0)
@@ -375,6 +378,7 @@ export default function NewBillPage() {
             tax_rate: item.tax_rate || 0,
             tax_amount: dc.isStoredForeign(bill) ? round2(Number(item.total_fc || 0) - round2(Number(item.qty || 0) * Number(item.unit_price_fc || 0))) : (item.tax_amount || 0),
           }))
+          if (loaded.some((l: any) => Number(l.tax_amount) > 0)) setDocHasTax(true)
           setItems(loaded)
 
           loaded.forEach(item => {
@@ -658,6 +662,10 @@ export default function NewBillPage() {
     setItems(updated)
   }
 
+  // Product lines stay recoverable: their tax must not enter Inventory until stock cost includes it too
+  const recoverableOf = (line: any) =>
+    line.product_id ? true : (inputTaxCodes.find((t: any) => String(t.id) === String(line.tax_code_id))?.is_recoverable !== false)
+
   const updateTax = (idx: number, codeId: string | null) => {
     const updated = [...items]
     if (codeId) {
@@ -843,7 +851,7 @@ export default function NewBillPage() {
         tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
         tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
         tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
-        is_recoverable: true,
+        is_recoverable: recoverableOf(i),
       }))
 
       try {
@@ -921,7 +929,7 @@ export default function NewBillPage() {
       tax_code_id: taxEnabled ? (i.tax_code_id || null) : null,
       tax_rate: taxEnabled ? (i.tax_rate || 0) : 0,
       tax_amount: taxEnabled ? round2(i.tax_amount || 0) : 0,
-      is_recoverable: true,
+      is_recoverable: recoverableOf(i),
     }))
 
     try {

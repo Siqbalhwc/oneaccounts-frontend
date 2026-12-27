@@ -65,7 +65,18 @@ function NewInvoicePageContent() {
   )
 
   const { hasFeature } = usePlan()
-  const taxEnabled = hasFeature("tax_management")
+  // STAGE-A: a saved document that already carries tax keeps it, even if the feature is now off
+  const taxFeatureOn = hasFeature("tax_management")
+  const [docHasTax, setDocHasTax] = useState(false)
+  const taxEnabled = taxFeatureOn || docHasTax
+  const [defaultTaxId, setDefaultTaxId] = useState("")
+  useEffect(() => {
+    if (!taxFeatureOn) return
+    fetch("/api/settings/tax-settings")
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => setDefaultTaxId(String(j?.settings?.default_sales_tax_code_id || "")))
+      .catch(() => {})
+  }, [taxFeatureOn])
   const automationFeatureEnabled = hasFeature("invoice_automation")
   const { theme: themeMode } = useTheme()
   const isDark = themeMode === "dark"
@@ -262,6 +273,7 @@ function NewInvoicePageContent() {
           .maybeSingle()
           .then(({ data: w }) => {
             if (!w) return
+            setDocHasTax(true)
             const rate = Number(w.wht_rate || 0)
             const amt = Number(w.wht_amount || 0)
             setWhtCodeId(String(w.wht_tax_code_id))
@@ -298,6 +310,7 @@ function NewInvoicePageContent() {
                 discount_type: item.discount_type || null,
                 discount_value: Number(item.discount_value || 0),
               }))
+              if (loaded.some((l: any) => Number(l.tax_amount) > 0)) setDocHasTax(true)
               setItems(loaded)
             }
           })
@@ -381,6 +394,13 @@ function NewInvoicePageContent() {
     p.code.toLowerCase().includes(productSearch.toLowerCase())
   )
 
+  // the company's default sales tax code, used to pre-fill a new line
+  const defaultTax = () => {
+    if (!taxFeatureOn || !defaultTaxId) return null
+    const tc = taxCodes.find((t: any) => String(t.id) === defaultTaxId)
+    return tc && tc.tax_category_code !== "wht" && whtCodeUsable(tc, invoiceDate) ? tc : null
+  }
+
   const addProductItem = (prod: any) => {
     if (so.order) { setError("The items come from the sales order and cannot be added here."); return }
     let newTaxCodeId = prod.default_tax_code_id ? String(prod.default_tax_code_id) : null
@@ -389,10 +409,17 @@ function NewInvoicePageContent() {
 
     if (newTaxCodeId && taxEnabled) {
       const taxCode = taxCodes.find((t: any) => String(t.id) === newTaxCodeId)
-      if (taxCode) {
+      if (taxCode && taxCode.tax_category_code !== "wht") {
         newTaxRate = taxCode.rate
         newTaxAmount = 0
+      } else if (taxCode) {
+        newTaxCodeId = null
       }
+    }
+    const dflt = newTaxCodeId ? null : defaultTax()
+    if (dflt) {
+      newTaxCodeId = String(dflt.id)
+      newTaxRate = dflt.rate
     }
 
     setItems([...items, {
@@ -422,6 +449,7 @@ function NewInvoicePageContent() {
 
   const addManualItem = () => {
     if (so.order) { setError("The items come from the sales order and cannot be added here."); return }
+    const dflt = defaultTax()
     setItems([...items, {
       product_id: null,
       description: "",
@@ -435,8 +463,8 @@ function NewInvoicePageContent() {
       activity_id: tagMode ? (selectedCustomer?.default_activity_id ?? null) : null,
       project_id: null,
       donor_id: null,
-      tax_code_id: null,
-      tax_rate: 0,
+      tax_code_id: dflt ? String(dflt.id) : null,
+      tax_rate: dflt ? dflt.rate : 0,
       tax_amount: 0,
     }])
   }
@@ -1467,7 +1495,7 @@ function NewInvoicePageContent() {
                             <div className="tax-wrapper">
                               <select className="inv-select" style={{ height: 32, fontSize: 11, flex: 1, minWidth: 60 }} value={item.tax_code_id || ""} onChange={e => updateTax(idx, e.target.value || null)}>
                                 <option value="">No Tax</option>
-                                {taxCodes.map((tc: any) => <option key={tc.id} value={String(tc.id)}>{tc.code} ({tc.rate}%)</option>)}
+                                {taxCodes.filter((tc: any) => tc.tax_category_code !== "wht" || String(tc.id) === String(item.tax_code_id)).map((tc: any) => <option key={tc.id} value={String(tc.id)}>{tc.code} ({tc.rate}%)</option>)}
                               </select>
                               {taxBadge ? <span className="tax-badge">{taxBadge}</span> : <span className="tax-badge no-tax">No Tax</span>}
                             </div>

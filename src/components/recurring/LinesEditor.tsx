@@ -21,7 +21,7 @@ export type LineState = {
   tax_rate: number
 }
 
-export type TaxCodeOpt = { id: string | number; code: string; rate: number }
+export type TaxCodeOpt = { id: string | number; code: string; rate: number; tax_category_code?: string } // STAGE-A
 export type ProjectOpt = { id: number; name: string; donor_id: number | null }
 
 export const blankLine = (): LineState => ({
@@ -218,7 +218,7 @@ export default function LinesEditor({
                     }}
                   >
                     <option value="">No Tax</option>
-                    {taxCodes.map(t => (
+                    {taxCodes.filter(t => t.tax_category_code !== "wht" || String(t.id) === String(l.tax_code_id)).map(t => (
                       <option key={String(t.id)} value={String(t.id)}>{t.code} ({t.rate}%)</option>
                     ))}
                   </select>

@@ -250,10 +250,7 @@ function TaxSettingsContent() {
             <input className="input" value={taxOffice} onChange={e => setTaxOffice(e.target.value)} placeholder="e.g., LTO Karachi" />
           </div>
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, cursor: "pointer" }}>
-          <input type="checkbox" checked={pricesIncludeTax} onChange={e => setPricesIncludeTax(e.target.checked)} />
-          <span style={{ fontSize: 13, color: "var(--text)" }}>Prices include tax (inclusive)</span>
-        </label>
+        {/* STAGE-A: "Prices include tax" is hidden until it is built */}
         <button className="btn btn-primary" onClick={handleSaveSettings} disabled={saving}>
           <Save size={14} /> Save Settings
         </button>
