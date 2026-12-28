@@ -4,6 +4,7 @@
  * Both documents share one layout builder so they always look consistent.
  */
 
+import { fetchDocLabels, regText } from "@/lib/docLabels"
 import { getActiveCurrency } from "@/lib/baseCurrency"
 import jsPDF from "jspdf"
 import { enableUnicodeText } from "./unicodeText"
@@ -133,6 +134,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   enableUnicodeText(doc)
   const PW = 210, PH = 297, ML = 14, MR = 14, CW = PW - ML - MR
   const c = cfg.company
+  const L = await fetchDocLabels() // STAGE-B
 
   // ---- Header ----
   const LOGO = 18, LOGO_Y = 6
@@ -151,7 +153,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
     if (c.companyPhone) { doc.text("Phone: " + c.companyPhone, tx, iy); iy += 4 }
     if (c.companyEmail) { doc.text("Email: " + c.companyEmail, tx, iy); iy += 4 }
     if (c.showNtnStrn) {
-      const t = [c.companyNtn ? "NTN: " + c.companyNtn : "", c.companyStrn ? "STRN: " + c.companyStrn : ""].filter(Boolean).join("   ")
+      const t = regText(L, c.companyNtn, c.companyStrn)
       if (t) { doc.text(t, tx, iy); iy += 4 }
     }
     compBottom = Math.max(compBottom, iy - 2)
@@ -193,7 +195,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   }
   pl(cfg.party.email ? "Email: " + cfg.party.email : "")
   if (c.showNtnStrn) {
-    const t = [cfg.party.ntn ? "NTN: " + cfg.party.ntn : "", cfg.party.strn ? "STRN: " + cfg.party.strn : ""].filter(Boolean).join("   ")
+    const t = regText(L, cfg.party.ntn, cfg.party.strn)
     pl(t)
   }
   (cfg.extraParty || []).forEach(([k, v]) => {

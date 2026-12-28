@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { useDocLabels } from "@/hooks/useDocLabels"
 import { usePartyDialCodes } from "@/lib/usePartyDialCodes"
 import { useState, useEffect, useRef } from "react"
 import { useBaseCurrency } from "@/hooks/useBaseCurrency"
@@ -22,7 +23,7 @@ import ExcelButton from "@/components/ExcelButton"
 import { downloadExcel, pickedCols, xToday } from "@/lib/excelExport"
 
 // COLUMN-PICKER: columns a user can show or hide. The first four are the original columns (all ON by default).
-const CUST_COLS = [
+const CUST_COLS_BASE = [ // STAGE-B
   { key: "code", label: "Code", defaultOn: true },
   { key: "name", label: "Name", defaultOn: true },
   { key: "phone", label: "Phone", defaultOn: true },
@@ -71,6 +72,10 @@ function SkeletonRow() {
 }
 
 export default function CustomersPage() {
+  const dl = useDocLabels()
+  const CUST_COLS = CUST_COLS_BASE
+    .filter(c => !(c.key === "ntn" && !dl.reg1) && !(c.key === "strn" && !dl.reg2))
+    .map(c => (c.key === "ntn" ? { ...c, label: dl.reg1 } : c.key === "strn" ? { ...c, label: dl.reg2 } : c))
   const { currency: baseCur } = useBaseCurrency()
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

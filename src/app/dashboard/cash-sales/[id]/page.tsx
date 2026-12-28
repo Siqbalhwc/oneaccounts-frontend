@@ -244,6 +244,7 @@ export default function CashSaleDetailPage() {
 
     // Map cash sale data into the invoice PDF structure
     const pdfData = {
+      title: "INVOICE", // STAGE-B: cash sales carry no tax, so no tax-invoice title
       companyName: companyName || "",
       companyAddress: "",
       companyPhone: "",

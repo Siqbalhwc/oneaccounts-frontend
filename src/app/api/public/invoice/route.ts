@@ -126,6 +126,8 @@ export async function GET(request: NextRequest) {
       address: settings?.address || '',
       phone: settings?.phone || '',
       email: settings?.email || '',
+      // STAGE-B
+      invoice_title: (await supabaseAdmin.from('company_doc_labels').select('invoice_title').eq('company_id', invoice.company_id).maybeSingle()).data?.invoice_title || null,
     },
   })
 }

@@ -1,5 +1,7 @@
 "use client"
 
+import { useDocLabels } from "@/hooks/useDocLabels"
+import DocLabelsCard from "@/components/DocLabelsCard"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect, useRef } from "react"
 import { createBrowserClient } from "@supabase/ssr"
@@ -17,7 +19,7 @@ interface CompanySettings {
 }
 
 export default function CompanySettingsPage() {
-  const isPkCompany = useCompany().countryCode === "PK"   // Pakistan-only tax items
+  const dl = useDocLabels() // STAGE-B
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -281,16 +283,16 @@ export default function CompanySettingsPage() {
               style={{ resize: "vertical" }}
             />
           </div>
-          {isPkCompany && hasFeature("show_ntn_strn") && (
+          {hasFeature("show_ntn_strn") && (dl.reg1 || dl.reg2) && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16, marginBottom: 20 }}>
-              <div>
-                <label className="inv-label">NTN</label>
-                <input className="inv-input" value={coNtn} maxLength={30} placeholder="National Tax Number" onChange={e => setCoNtn(e.target.value)} />
-              </div>
-              <div>
-                <label className="inv-label">STRN</label>
-                <input className="inv-input" value={coStrn} maxLength={30} placeholder="Sales Tax Registration No" onChange={e => setCoStrn(e.target.value)} />
-              </div>
+              {dl.reg1 && <div>
+                <label className="inv-label">{dl.reg1}</label>
+                <input className="inv-input" value={coNtn} maxLength={30} placeholder={dl.reg1} onChange={e => setCoNtn(e.target.value)} />
+              </div>}
+              {dl.reg2 && <div>
+                <label className="inv-label">{dl.reg2}</label>
+                <input className="inv-input" value={coStrn} maxLength={30} placeholder={dl.reg2} onChange={e => setCoStrn(e.target.value)} />
+              </div>}
             </div>
           )}
 
@@ -383,6 +385,7 @@ export default function CompanySettingsPage() {
 
           </section>
 
+          {companyId && <DocLabelsCard companyId={companyId} />}
           {companyId && <RegionalSettingsCard companyId={companyId} />}
         </div>
 

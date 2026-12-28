@@ -72,7 +72,7 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
               {company.email && <div style={{ fontSize: 12, color: "#64748b", marginTop: 1 }}>✉️ {company.email}</div>}
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em" }}>Sales Invoice</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em" }}>{company.invoice_title && company.invoice_title !== "INVOICE" ? company.invoice_title : "Sales Invoice"}</div>{/* STAGE-B */}
               <div style={{ fontSize: 24, fontWeight: 800, color: "#1740c8", marginTop: 4 }}>{invoice.invoice_no}</div>
               <div style={{
                 display: "inline-block", marginTop: 10,

@@ -1,5 +1,6 @@
 "use client"
 
+import { useDocLabels } from "@/hooks/useDocLabels"
 import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { diffLines, diffUpdatedLine, type LineChange } from "@/lib/lineDiff"
@@ -188,6 +189,9 @@ export default function RecordHistory({
   tableName: string
   recordId: string
 }) {
+  const dl = useDocLabels() // STAGE-B
+  LABELS.ntn = dl.reg1 || "Registration 1"
+  LABELS.strn = dl.reg2 || "Registration 2"
   const [rows, setRows] = useState<any[]>([])
   const [next, setNext] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)

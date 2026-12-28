@@ -984,6 +984,7 @@ export default function NewBillPage() {
     if (!selectedSupplier) return
     const billNo = editId ? selectedSupplier.code + "-EDIT" : "PREVIEW"
     const pdfData = {
+      title: "INVOICE", // STAGE-B: the company's invoice title is for sales invoices only
       currency: dc.code,
       companyName: "OneAccounts",
       companyAddress: "",

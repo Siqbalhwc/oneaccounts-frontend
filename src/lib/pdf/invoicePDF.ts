@@ -1,3 +1,4 @@
+import { DocLabels, fetchDocLabels, regText } from "@/lib/docLabels" // STAGE-B
 import { getActiveCurrency, docCurrency } from "@/lib/baseCurrency"
 import { fmtQty } from "../format-number"
 import { fmtMoney, fmtRate } from "../money"
@@ -77,6 +78,10 @@ export interface InvoicePDFData {
   customerNtn?:   string | null
   customerStrn?:  string | null
 
+  // STAGE-B: company wording; read from the company settings when not given
+  labels?:        DocLabels
+  title?:         string
+
   invoiceNo:  string
   date:       string
   dueDate:    string
@@ -120,18 +125,12 @@ export interface InvoicePDFData {
   hideTerms?: boolean   // ← new: set true to suppress payment terms section
 }
 
-// "NTN: 1234567   STRN: 1234567890123" (empty text when both are blank)
-function taxText(ntn?: string | null, strn?: string | null): string {
-  const parts: string[] = []
-  if (ntn && String(ntn).trim()) parts.push("NTN: " + String(ntn).trim())
-  if (strn && String(strn).trim()) parts.push("STRN: " + String(strn).trim())
-  return parts.join("   ")
-}
-
 export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   const cur = docCurrency(data.currency)
   const pkr = (n: number) => cur + " " + fmtMoney(n)
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+  const L = data.labels || (await fetchDocLabels())
+  const taxText = (one?: string | null, two?: string | null) => regText(L, one, two)
 
   enableUnicodeText(doc)
 
@@ -178,7 +177,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.setFont("helvetica", "bold")
   doc.setFontSize(26)
   doc.setTextColor(...NAVY)
-  doc.text("INVOICE", PW - MR, LOGO_Y + 9, { align: "right" })
+  doc.text(data.title || L.title, PW - MR, LOGO_Y + 9, { align: "right" })
 
   const metaY = LOGO_Y + 15
   doc.setFont("helvetica", "normal")
@@ -518,8 +517,8 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
     }
   }
   const taxLabel = hasTax
-    ? (effectiveRate ? `Sales Tax (${effectiveRate}%)` : "Sales Tax")
-    : "Sales Tax (0%)"
+    ? (effectiveRate ? `${L.taxName} (${effectiveRate}%)` : L.taxName)
+    : `${L.taxName} (0%)`
 
   doc.setFont("helvetica", "normal")
   doc.setTextColor(...MUTED)

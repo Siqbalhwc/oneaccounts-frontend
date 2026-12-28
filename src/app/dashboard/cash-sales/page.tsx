@@ -289,6 +289,7 @@ export default function CashSalesListPage() {
       const subTotal = enrichedItems.reduce((s: number, i: any) => s + (i.total || 0), 0)
 
       const pdfData = {
+        title: "INVOICE", // STAGE-B: cash sales carry no tax, so no tax-invoice title
         companyName: companyName || "",
         companyAddress: "",
         companyPhone: "",

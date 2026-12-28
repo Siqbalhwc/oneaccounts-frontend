@@ -1,5 +1,6 @@
 "use client"
 
+import { useDocLabels } from "@/hooks/useDocLabels"
 import { phoneInfo, nationalDigits } from "@/lib/phone"
 import { useCompany } from "@/contexts/CompanyContext"
 import { useState, useEffect } from "react"
@@ -44,6 +45,7 @@ export default function NewCustomerPage() {
   const editId = searchParams.get("id")
 
   const homeCountry = useCompany().countryCode
+  const dl = useDocLabels() // STAGE-B
   const isPkCompany = homeCountry === "PK"   // Pakistan-only tax items
   const homePhone = phoneInfo(homeCountry)
   const supabase = createBrowserClient(
@@ -412,16 +414,16 @@ export default function NewCustomerPage() {
               <input className="input" value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, City" />
             </div>
 
-            {isPkCompany && hasFeature("show_ntn_strn") && (
+            {hasFeature("show_ntn_strn") && (dl.reg1 || dl.reg2) && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 16 }}>
-                <div>
-                  <label className="label">NTN</label>
-                  <input className="input" value={ntn} maxLength={30} onChange={e => setNtn(e.target.value)} placeholder="NTN (optional)" />
-                </div>
-                <div>
-                  <label className="label">STRN</label>
-                  <input className="input" value={strn} maxLength={30} onChange={e => setStrn(e.target.value)} placeholder="STRN (optional)" />
-                </div>
+                {dl.reg1 && <div>
+                  <label className="label">{dl.reg1}</label>
+                  <input className="input" value={ntn} maxLength={30} onChange={e => setNtn(e.target.value)} placeholder={dl.reg1 + " (optional)"} />
+                </div>}
+                {dl.reg2 && <div>
+                  <label className="label">{dl.reg2}</label>
+                  <input className="input" value={strn} maxLength={30} onChange={e => setStrn(e.target.value)} placeholder={dl.reg2 + " (optional)"} />
+                </div>}
               </div>
             )}
 

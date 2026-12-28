@@ -1,5 +1,6 @@
 "use client"
 
+import { fetchDocLabels } from "@/lib/docLabels" // STAGE-B
 import { activeCompanyToday } from "@/lib/companyTime"
 import { useState, useEffect } from "react"
 import AccountPicker from "@/components/AccountPicker"
@@ -31,6 +32,11 @@ function TaxSettingsContent() {
   const [pricesIncludeTax, setPricesIncludeTax] = useState(false)
   const [taxRegNo, setTaxRegNo] = useState("")
   const [taxOffice, setTaxOffice] = useState("")
+  // STAGE-B: the company's own name for its tax
+  const [taxName, setTaxName] = useState("")
+  const [regLabel, setRegLabel] = useState("")
+  useEffect(() => { fetchDocLabels().then(l => { setTaxName(l.taxName); setRegLabel(l.reg1) }) }, [companyId])
+  const taxWord = taxName.trim() || "Tax"
 
   // Modal state
   const [showModal, setShowModal] = useState(false)
@@ -182,6 +188,11 @@ function TaxSettingsContent() {
       }),
     })
     const result = await res.json()
+    if (result.success && taxName.trim()) {
+      const r2 = await fetch("/api/company/doc-labels", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ taxName }) })
+      const j2 = await r2.json().catch(() => ({}))
+      if (!j2.success) { result.success = false; result.error = "Tax name not saved: " + (j2.error || "Unknown") }
+    }
     if (result.success) setMessage("✅ Settings saved!")
     else setMessage("Error: " + (result.error || "Unknown"))
     setSaving(false)
@@ -224,10 +235,10 @@ function TaxSettingsContent() {
         <h3 style={{ margin: "0 0 12px", fontSize: 16, fontWeight: 700 }}>Company Tax Settings</h3>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
           <div>
-            <label className="inv-label">Default Sales Tax Code</label>
+            <label className="inv-label">Default {taxWord} Code</label>
             <select className="select" value={defaultSalesTaxId} onChange={e => setDefaultSalesTaxId(e.target.value)}>
               <option value="">— None —</option>
-              {taxCodes.filter(tc => tc.tax_category_code === 'sales_tax').map(tc => (
+              {taxCodes.filter(tc => ['sales_tax', 'vat', 'gst'].includes(tc.tax_category_code)).map(tc => (
                 <option key={tc.id} value={tc.id}>{tc.code} ({tc.rate}%)</option>
               ))}
             </select>
@@ -242,8 +253,12 @@ function TaxSettingsContent() {
             </select>
           </div>
           <div>
+            <label className="inv-label">Your tax is called</label>
+            <input className="input" value={taxName} maxLength={20} onChange={e => setTaxName(e.target.value)} placeholder="e.g., VAT, GST, Sales Tax" />
+          </div>
+          <div>
             <label className="inv-label">Tax Registration No</label>
-            <input className="input" value={taxRegNo} onChange={e => setTaxRegNo(e.target.value)} placeholder="e.g., NTN" />
+            <input className="input" value={taxRegNo} onChange={e => setTaxRegNo(e.target.value)} placeholder={regLabel ? "e.g., " + regLabel : ""} />
           </div>
           <div>
             <label className="inv-label">Tax Office</label>
@@ -317,9 +332,8 @@ function TaxSettingsContent() {
               <div>
                 <label className="inv-label">Category</label>
                 <select className="select" value={formData.tax_category_code} onChange={e => setFormData({...formData, tax_category_code: e.target.value})}>
-                  <option value="sales_tax">Sales Tax</option>
-                  <option value="vat">VAT</option>
-                  <option value="gst">GST</option>
+                  <option value="sales_tax">{taxWord}</option>
+                  {(formData.tax_category_code === "vat" || formData.tax_category_code === "gst") && <option value={formData.tax_category_code}>{taxWord}</option>}
                   <option value="wht">WHT</option>
                   <option value="advance_tax">Advance Tax</option>
                 </select>
@@ -352,8 +366,8 @@ function TaxSettingsContent() {
                 <div>
                   <label className="inv-label">WHT Calculation Base</label>
                   <select className="select" value={formData.wht_base} onChange={e => setFormData({...formData, wht_base: e.target.value})}>
-                    <option value="net">Net Amount (before GST)</option>
-                    <option value="gross">Gross Amount (incl. GST)</option>
+                    <option value="net">Net Amount (before {taxWord})</option>
+                    <option value="gross">Gross Amount (incl. {taxWord})</option>
                     
                   </select>
                 </div>
