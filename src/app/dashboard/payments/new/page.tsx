@@ -522,7 +522,7 @@ export default function NewPaymentPage() {
     const fxError = fx.validate()
     if (fxError) { setError(fxError); return }
     if (!isDonation && round2(totalNetAllocated - totalAmount) > 0.005) {
-      setError(`Net amount allocated (${fx.code} ${fmtMoney(totalNetAllocated)}) is more than the payment amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the payment amount.`)
+      setError(`Net amount allocated (${fx.label} ${fmtMoney(totalNetAllocated)}) is more than the payment amount (${fx.label} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the payment amount.`)
       return
     }
     if (!supplierId && !isDonation) {
@@ -773,11 +773,11 @@ export default function NewPaymentPage() {
 
               <div className="pay-row" style={{ marginTop: 10 }}>
                 <div>
-                  <label className="pay-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} *</label>
+                  <label className="pay-label">Amount{fx.isForeign ? ` (${fx.label})` : ""} *</label>
                   <NumberInput className="pay-input" min="0" step={fx.isForeign ? "0.01" : "100"} value={paymentAmount} onChange={e => setPaymentAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                   {!isDonation && totalNetAllocated > 0 && (
                     <div className="hint-text">
-                      {fx.isForeign ? "Total being settled" : "Net payable after WHT"}: <strong>{fx.code} {fmtMoney(totalNetAllocated)}</strong>
+                      {fx.isForeign ? "Total being settled" : "Net payable after WHT"}: <strong>{fx.label} {fmtMoney(totalNetAllocated)}</strong>
                     </div>
                   )}
                 </div>
@@ -794,7 +794,7 @@ export default function NewPaymentPage() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 16 }}>
             <div className="pay-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.code}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.label}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Payment Entered</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAmount)}</span>
               </div>
@@ -813,12 +813,12 @@ export default function NewPaymentPage() {
                   </div>
                   {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
                     <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 4 }}>
-                      ⚠️ {difference > 0 ? `Overpaid by ${fx.code} ${fmtMoney(difference)}` : `Underpaid by ${fx.code} ${fmtMoney(Math.abs(difference))}`}
+                      ⚠️ {difference > 0 ? `Overpaid by ${fx.label} ${fmtMoney(difference)}` : `Underpaid by ${fx.label} ${fmtMoney(Math.abs(difference))}`}
                     </div>
                   )}
                   {isOverAllocated && (
                     <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginTop: 4 }}>
-                      ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
+                      ⚠️ Allocation is more than the payment by {fx.label} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
                 </>
@@ -960,12 +960,12 @@ export default function NewPaymentPage() {
                       )}
                       <tr style={{ fontWeight: 600 }}>
                         <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Net Payment from Bank</td>
-                        <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalNetAllocated)}</td>
+                        <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.label} {fmtMoney(totalNetAllocated)}</td>
                       </tr>
                       {totalAmount > 0 && Math.abs(difference) >= 0.01 && (
                         <tr style={{ fontSize: 12, color: "var(--danger)" }}>
                           <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right", paddingTop: 4 }}>
-                            ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} {fx.code} {fmtMoney(Math.abs(difference))}
+                            ⚠️ Payment amount {difference > 0 ? `exceeds net payable by` : `is short by`} {fx.label} {fmtMoney(Math.abs(difference))}
                           </td>
                           <td colSpan={3} style={{ textAlign: "right", paddingTop: 4, fontWeight: 600 }}>
                             {difference > 0 ? `Overpaid` : `Underpaid`}
@@ -975,7 +975,7 @@ export default function NewPaymentPage() {
                       {isOverAllocated && (
                         <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                           <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
-                            ⚠️ Allocation exceeds the payment amount by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
+                            ⚠️ Allocation exceeds the payment amount by {fx.label} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the payment amount.
                           </td>
                         </tr>
                       )}
@@ -997,7 +997,7 @@ export default function NewPaymentPage() {
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
               <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
-                ⚠️ Allocation is more than the payment by {fx.code} {fmtMoney(overAllocatedBy)}
+                ⚠️ Allocation is more than the payment by {fx.label} {fmtMoney(overAllocatedBy)}
               </div>
             )}
             <button className="pay-btn pay-btn-primary" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={loading || isOverAllocated}>
@@ -1009,3 +1009,4 @@ export default function NewPaymentPage() {
     </div>
   )
 }
+// STAGE-B2

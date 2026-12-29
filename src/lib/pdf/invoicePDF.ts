@@ -177,7 +177,7 @@ export async function generateInvoicePDF(data: InvoicePDFData): Promise<jsPDF> {
   doc.setFont("helvetica", "bold")
   doc.setFontSize(26)
   doc.setTextColor(...NAVY)
-  doc.text(data.title || L.title, PW - MR, LOGO_Y + 9, { align: "right" })
+  doc.text(data.title || ((data.totalTax || 0) > 0 ? L.title : L.titleNoTax) /* STAGE-B2 */, PW - MR, LOGO_Y + 9, { align: "right" })
 
   const metaY = LOGO_Y + 15
   doc.setFont("helvetica", "normal")

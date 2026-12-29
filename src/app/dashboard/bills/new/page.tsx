@@ -1741,7 +1741,7 @@ export default function NewBillPage() {
           <div className="mobile-sticky-summary">
             <div className="total-left">
               <div className="total-label">Total</div>
-              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grossTotal)}</div>
+              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.label} />{fmtMoney(grossTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
               {budgetError && <div style={{ fontSize: 10, color: "var(--danger)" }}>⚠️ Budget overrun</div>}
             </div>
@@ -1758,3 +1758,4 @@ export default function NewBillPage() {
     </div>
   )
 }
+// STAGE-B2

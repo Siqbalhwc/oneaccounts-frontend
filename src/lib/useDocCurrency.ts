@@ -2,6 +2,7 @@
 // Multi-Currency for the Invoice and Bill entry screens.
 // The currency of a document is the currency of its customer / vendor (fixed per party).
 // For PKR parties everything here returns "nothing to do", so the screens behave exactly as before.
+import { docCurrency } from "@/lib/baseCurrency" // STAGE-B2
 import { useEffect, useRef, useState } from "react"
 import { useCurrencies, localToday } from "@/lib/useCurrencies"
 
@@ -58,7 +59,7 @@ export function useDocCurrency(
   const billPayload = (): Record<string, any> =>
     isForeign ? { ...payload(), p_wht_tax_code_id: null, p_wht_rate: 0, p_wht_amount: 0, p_po_id: null } : {}
 
-  return { mc, code, isForeign, rate, setRate, rateNote, locked, loadStored, isStoredForeign, validate, payload, billPayload }
+  return { mc, code, label: docCurrency(code), isForeign, rate, setRate, rateNote, locked, loadStored, isStoredForeign, validate, payload, billPayload }
 }
 
 export type DocCurrency = ReturnType<typeof useDocCurrency>

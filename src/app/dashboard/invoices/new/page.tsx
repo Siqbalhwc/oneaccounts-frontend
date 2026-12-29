@@ -1340,7 +1340,7 @@ function NewInvoicePageContent() {
 
             <div className="desktop-summary">
               <div className="inv-card">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{dc.code}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{dc.label}</span></div>
                 {totalDiscount > 0 && (
                   <>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)", marginBottom: 4 }}><span>Amount</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(grossAmount)}</span></div>
@@ -1565,7 +1565,7 @@ function NewInvoicePageContent() {
           <div className="mobile-sticky-summary">
             <div className="total-left">
               <div className="total-label">Total</div>
-              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.code} />{fmtMoney(grandTotal)}</div>
+              <div className="total-amount" style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><CurrencyTag code={dc.label} />{fmtMoney(grandTotal)}</div>
               {taxEnabled && totalTaxAmount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>incl. tax {fmtMoney(totalTaxAmount)}</div>}
               {totalDiscount > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>after discount {fmtMoney(totalDiscount)}</div>}
               {whtEst > 0 && <div style={{ fontSize: 11, color: "var(--text-muted)" }}>WHT est. {fmtMoney(whtEst)}</div>}
@@ -1598,3 +1598,4 @@ export default function Page() {
   )
 }
 // stage3b-sales-officer
+// STAGE-B2

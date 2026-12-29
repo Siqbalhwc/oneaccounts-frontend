@@ -41,6 +41,7 @@ export async function PUT(request: Request) {
     reg_label_1: clean(body?.reg1, now.reg1, 25),
     reg_label_2: clean(body?.reg2, now.reg2, 25),
     invoice_title: clean(body?.title, now.title, 20) || 'INVOICE',
+    invoice_title_no_tax: clean(body?.titleNoTax, now.titleNoTax, 20) || 'INVOICE', // STAGE-B2
     updated_at: new Date().toISOString(),
   }
   const { error } = await supabaseAdmin.from('company_doc_labels').upsert(row)

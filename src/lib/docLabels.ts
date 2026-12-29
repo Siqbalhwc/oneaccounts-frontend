@@ -3,13 +3,14 @@ export interface DocLabels {
   taxName: string
   reg1: string
   reg2: string
-  title: string
+  title: string        // STAGE-B2: title of an invoice that carries tax
+  titleNoTax: string   // title of an invoice without tax
 }
 
 // used only when the settings cannot be read: exactly the wording the app had before
-export const LEGACY_LABELS: DocLabels = { taxName: "Sales Tax", reg1: "NTN", reg2: "STRN", title: "INVOICE" }
+export const LEGACY_LABELS: DocLabels = { taxName: "Sales Tax", reg1: "NTN", reg2: "STRN", title: "INVOICE", titleNoTax: "INVOICE" }
 // a company that has not chosen any wording yet
-export const NEUTRAL_LABELS: DocLabels = { taxName: "Tax", reg1: "Tax Registration No.", reg2: "", title: "INVOICE" }
+export const NEUTRAL_LABELS: DocLabels = { taxName: "Tax", reg1: "Tax Registration No.", reg2: "", title: "INVOICE", titleNoTax: "INVOICE" }
 
 export function labelsFromRow(row: any): DocLabels {
   if (!row) return NEUTRAL_LABELS
@@ -18,6 +19,7 @@ export function labelsFromRow(row: any): DocLabels {
     reg1: String(row.reg_label_1 ?? "").trim(),
     reg2: String(row.reg_label_2 ?? "").trim(),
     title: String(row.invoice_title || "").trim() || NEUTRAL_LABELS.title,
+    titleNoTax: String(row.invoice_title_no_tax ?? row.invoice_title ?? "").trim() || NEUTRAL_LABELS.titleNoTax,
   }
 }
 

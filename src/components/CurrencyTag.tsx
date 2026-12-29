@@ -9,6 +9,6 @@ import { useCompany } from "@/contexts/CompanyContext"
 export default function CurrencyTag({ size = 11, code }: { size?: number; code?: string }) {
   const { currency } = useCompany()
   return (
-    <span style={{ fontSize: size, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4, marginRight: 5 }}>{code || currency}</span>
+    <span style={{ fontSize: size, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4, marginRight: 5 }}>{code && code !== "PKR" ? code : currency /* STAGE-B2 */}</span>
   )
 }

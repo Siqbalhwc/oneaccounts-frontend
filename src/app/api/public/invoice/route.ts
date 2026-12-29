@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   // Fetch invoice by numeric ID – globally unique
   const { data: invoice, error } = await supabaseAdmin
     .from('invoices')
-    .select('id, invoice_no, date, due_date, total, paid, status, reference, notes, party_id, company_id, currency_code, exchange_rate, total_fc, paid_fc')
+    .select('id, invoice_no, date, due_date, total, total_tax, paid, status, reference, notes, party_id, company_id, currency_code, exchange_rate, total_fc, paid_fc')
     .eq('id', id)
     .eq('type', 'sale')
     .single()
@@ -127,7 +127,9 @@ export async function GET(request: NextRequest) {
       phone: settings?.phone || '',
       email: settings?.email || '',
       // STAGE-B
-      invoice_title: (await supabaseAdmin.from('company_doc_labels').select('invoice_title').eq('company_id', invoice.company_id).maybeSingle()).data?.invoice_title || null,
+      // STAGE-B2: the title depends on whether the invoice carries tax
+      invoice_title: await supabaseAdmin.from('company_doc_labels').select('*').eq('company_id', invoice.company_id).maybeSingle()
+        .then(({ data }: any) => (Number((invoice as any).total_tax || 0) > 0 ? data?.invoice_title : data?.invoice_title_no_tax) || null),
     },
   })
 }

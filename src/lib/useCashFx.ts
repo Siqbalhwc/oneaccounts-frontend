@@ -2,6 +2,7 @@
 // Multi-Currency for the Receipt and Payment entry screens.
 // The currency of a receipt / payment is the currency of its customer / vendor.
 // For PKR parties everything here is inert, so the screens behave exactly as before.
+import { docCurrency } from "@/lib/baseCurrency" // STAGE-B2
 import { useEffect, useRef, useState } from "react"
 import { useCurrencies, localToday } from "@/lib/useCurrencies"
 import { fxDerive } from "@/lib/fxPreview"
@@ -63,7 +64,7 @@ export function useCashFx(
     isForeign ? { currency_code: code, amount_fc: amountFc, exchange_rate: byCash ? null : d.rateNum, cash_pkr: byCash ? d.cashNum : null } : {}
 
   return {
-    mc, code, isForeign, rateShown: d.rateShown, cashShown: d.cashShown, rateNum: d.rateNum, cashNum: d.cashNum,
+    mc, code, label: docCurrency(code), isForeign, rateShown: d.rateShown, cashShown: d.cashShown, rateNum: d.rateNum, cashNum: d.cashNum,
     cashEstimate: d.cashNum > 0 ? d.cashNum : 1,   // the old PKR-style 'amount' field, only used to satisfy the call
     rateNote, onRate, onCash, byCash, loadStored, isStoredForeign, validate, payload, routeBody,
   }

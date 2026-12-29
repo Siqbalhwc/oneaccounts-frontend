@@ -25,7 +25,7 @@ export default function DocLabelsCard({ companyId }: { companyId: string }) {
       const res = await fetch("/api/company/doc-labels", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reg1: form.reg1, reg2: form.reg2, title: form.title }),
+        body: JSON.stringify({ reg1: form.reg1, reg2: form.reg2, title: form.title, titleNoTax: form.titleNoTax }), // STAGE-B2
       })
       const j = await res.json()
       if (j.success) {
@@ -39,7 +39,7 @@ export default function DocLabelsCard({ companyId }: { companyId: string }) {
     setSaving(false)
   }
 
-  const field = (key: "title" | "reg1" | "reg2", label: string, max: number, hint: string) => (
+  const field = (key: "title" | "titleNoTax" | "reg1" | "reg2", label: string, max: number, hint: string) => (
     <div>
       <label className="inv-label">{label}</label>
       <input className="inv-input" value={form[key]} maxLength={max} placeholder={hint}
@@ -54,7 +54,8 @@ export default function DocLabelsCard({ companyId }: { companyId: string }) {
         Words printed on your documents. Leave a registration label blank to hide that field.
       </p>
       <div className="cs-two" style={{ marginBottom: 12 }}>
-        {field("title", "Invoice title", 20, "INVOICE")}
+        {field("title", "Invoice title (with tax)", 20, "e.g. TAX INVOICE")}
+        {field("titleNoTax", "Invoice title (without tax)", 20, "INVOICE")}
         {field("reg1", "Registration label 1", 25, "e.g. TRN, NTN, BIN")}
         {field("reg2", "Registration label 2 (optional)", 25, "e.g. STRN")}
       </div>

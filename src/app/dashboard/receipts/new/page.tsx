@@ -577,7 +577,7 @@ export default function NewReceiptPage() {
     const fxError = fx.validate()
     if (fxError) { setError(fxError); return }
     if (!isDonation && round2(cashAllocated - totalAmount) > 0.005) {
-      setError(`Allocated amount (${baseCur} ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (${fx.code} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
+      setError(`Allocated amount (${baseCur} ${fmtMoney(cashAllocated)}${totalWht > 0 ? " after tax withheld" : ""}) is more than the receipt amount (${fx.label} ${fmtMoney(totalAmount)}). Reduce the allocation or increase the amount.`)
       return
     }
     if (!isDonation) {
@@ -865,7 +865,7 @@ export default function NewReceiptPage() {
 
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>
-                  <label className="inv-label">Amount{fx.isForeign ? ` (${fx.code})` : ""} <span style={{ color: "var(--danger)" }}>*</span></label>
+                  <label className="inv-label">Amount{fx.isForeign ? ` (${fx.label})` : ""} <span style={{ color: "var(--danger)" }}>*</span></label>
                   <NumberInput className="inv-input" min="0" step={fx.isForeign ? "0.01" : "100"} value={receiptAmount} onChange={e => setReceiptAmount(e.target.value ? Number(e.target.value) : "")} placeholder="0" />
                 </div>
                 <div>
@@ -895,7 +895,7 @@ export default function NewReceiptPage() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <div className="inv-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.code}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 10px" }}><h3 style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", margin: 0 }}>Summary</h3><span style={{ fontSize: 11, fontWeight: 600, color: "var(--text-muted)", letterSpacing: 0.4 }}>{fx.label}</span></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, fontWeight: 600 }}>
                 <span>Amount</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{fmtMoney(totalAmount)}</span>
               </div>
@@ -914,7 +914,7 @@ export default function NewReceiptPage() {
                   </div>
                   {isOverAllocated && (
                     <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginTop: 4 }}>
-                      ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}. Cannot save.
+                      ⚠️ Allocated is more than the amount by {fx.label} {fmtMoney(overAllocatedBy)}. Cannot save.
                     </div>
                   )}
                 </>
@@ -1053,7 +1053,7 @@ export default function NewReceiptPage() {
                     })}
                     <tr style={{ borderTop: "2px solid var(--border)", fontWeight: 700 }}>
                       <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Allocated (Gross)</td>
-                      <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(totalAllocated)}</td>
+                      <td colSpan={3} style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{fx.label} {fmtMoney(totalAllocated)}</td>
                     </tr>
                     {totalWht > 0 && (
                       <tr style={{ color: "var(--text-muted)" }}>
@@ -1063,7 +1063,7 @@ export default function NewReceiptPage() {
                     )}
                     <tr style={{ fontWeight: 600 }}>
                       <td colSpan={showWht ? 5 : 4} style={{ textAlign: "right" }}>Net Receipt in Bank</td>
-                      <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.code} {fmtMoney(cashAllocated)}</td>
+                      <td colSpan={3} style={{ textAlign: "right", color: "var(--success)", fontVariantNumeric: "tabular-nums" }}>{fx.label} {fmtMoney(cashAllocated)}</td>
                     </tr>
                     {(() => {
                       const bad = Object.keys(allocations).filter(k => k !== "opening" && whtFor(k) > 0 && whtInfo[k] && !whtInfo[k].accountOk)
@@ -1078,14 +1078,14 @@ export default function NewReceiptPage() {
                     {isOverAllocated && (
                       <tr style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600 }}>
                         <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
-                          ⚠️ Net receipt exceeds the amount received by {fx.code} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
+                          ⚠️ Net receipt exceeds the amount received by {fx.label} {fmtMoney(overAllocatedBy)}. Reduce the allocation or increase the amount.
                         </td>
                       </tr>
                     )}
                     {unallocated > 0 && (
                       <tr style={{ fontSize: 12, color: "var(--text-muted)" }}>
                         <td colSpan={showWht ? 8 : 7} style={{ textAlign: "right", paddingTop: 4 }}>
-                          Unallocated (advance): {fx.code} {fmtMoney(unallocated)}
+                          Unallocated (advance): {fx.label} {fmtMoney(unallocated)}
                         </td>
                       </tr>
                     )}
@@ -1114,7 +1114,7 @@ export default function NewReceiptPage() {
           <div style={{ width: "100%" }}>
             {isOverAllocated && (
               <div style={{ fontSize: 12, color: "var(--danger)", fontWeight: 600, marginBottom: 6, textAlign: "center" }}>
-                ⚠️ Allocated is more than the amount by {fx.code} {fmtMoney(overAllocatedBy)}
+                ⚠️ Allocated is more than the amount by {fx.label} {fmtMoney(overAllocatedBy)}
               </div>
             )}
             <button className="inv-btn" style={{ justifyContent: "center", padding: 10, width: "100%" }} onClick={handleSubmit} disabled={loading || isOverAllocated}>
@@ -1127,3 +1127,4 @@ export default function NewReceiptPage() {
   )
 }
 // stage3b-sales-officer
+// STAGE-B2
