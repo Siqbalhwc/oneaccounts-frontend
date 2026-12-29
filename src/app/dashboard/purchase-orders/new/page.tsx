@@ -5,6 +5,7 @@ import Cur from "@/components/Cur"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import BackButton from "@/components/BackButton"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useFreshList } from "@/hooks/useFreshList"
 import { createBrowserClient } from "@supabase/ssr"
 import {
   Plus, Trash2, Search, X, Save, CheckCircle,
@@ -120,6 +121,14 @@ export default function NewPurchaseOrderPage() {
     loadSuppliers()
     setTimeout(() => setRefreshingSuppliers(false), 500)
   }
+
+  // FRESH-LISTS: new orders only. When editing, a reloaded supplier list would re-load the saved order
+  // and overwrite what was typed.
+  useFreshList(showSupplierList, () => {
+    if (editId) return
+    loadSuppliers()
+    loadProducts()
+  })
 
   // Supplier search/filter
   const filteredSuppliers = suppliers.filter(s => !s.archived_at).filter(s =>

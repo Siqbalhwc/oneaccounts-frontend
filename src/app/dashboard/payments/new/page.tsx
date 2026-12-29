@@ -15,6 +15,7 @@ import { Search, X, CheckCircle, RefreshCw, Paperclip, ChevronDown, FileText, Up
 import { round2, fmtMoney } from "@/lib/money"
 import { normBase, baseFactor, fetchTaxTotals } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useFreshList } from "@/hooks/useFreshList"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
 
@@ -102,7 +103,8 @@ export default function NewPaymentPage() {
     })
   }, [])
 
-  const loadSuppliers = async () => {
+  // FRESH-LISTS: listOnly reloads the list without touching the chosen supplier or anything typed on the form
+  const loadSuppliers = async (listOnly = false) => {
     if (!companyId) return
     setRefreshingSuppliers(true)
     try {
@@ -113,6 +115,7 @@ export default function NewPaymentPage() {
         .order("name")
       if (data) {
         setSuppliers(data)
+        if (listOnly) return
         const currentSupplier = selectedSupplierRef.current
         if (currentSupplier) {
           const updated = data.find((s: any) => s.id === currentSupplier.id)
@@ -136,6 +139,8 @@ export default function NewPaymentPage() {
       .in("type", ["Expense", "Asset"]).eq("company_id", companyId).order("code")
       .then(r => r.data && setExpenseAccounts(r.data))
   }, [companyId])
+
+  useFreshList(showSupplierList, () => loadSuppliers(true))
 
   // ── Load existing payment data when editing ──────────
   useEffect(() => {
@@ -717,7 +722,7 @@ export default function NewPaymentPage() {
                     {selectedSupplier ? (
                       <div className="sup-selected-badge" onClick={clearSupplier}>
                         <span>🚚</span><span style={{ flex: 1 }}>{selectedSupplier.code} — {selectedSupplier.name}</span>
-                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: <Cur /> {fmtMoney(selectedSupplier.balance || 0)}</span>
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: <Cur /> {fmtMoney((suppliers.find((s: any) => s.id === selectedSupplier.id) || selectedSupplier).balance || 0)}</span>
                         <button style={{ marginLeft: 4, background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); clearSupplier(); }}><X size={14} /></button>
                         <button
                           style={{ marginLeft: 2, background: "none", border: "none", color: "var(--primary)", cursor: "pointer", opacity: refreshingSuppliers ? 0.5 : 1 }}

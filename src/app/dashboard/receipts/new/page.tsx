@@ -20,6 +20,7 @@ import SalesOfficerField from "@/components/SalesOfficerField"
 import { round2, fmtMoney } from "@/lib/money"
 import { normBase, baseFactor, fetchTaxTotals } from "@/lib/wht"
 import CurrencyTag from "@/components/CurrencyTag"
+import { useFreshList } from "@/hooks/useFreshList"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
 
@@ -120,7 +121,8 @@ export default function NewReceiptPage() {
     })
   }, [])
 
-  const loadCustomers = async () => {
+  // FRESH-LISTS: listOnly reloads the list without touching the chosen customer or anything typed on the form
+  const loadCustomers = async (listOnly = false) => {
     if (!companyId) return
     setRefreshingCustomers(true)
     try {
@@ -132,6 +134,7 @@ export default function NewReceiptPage() {
         .order("name")
       if (data) {
         setCustomers(data)
+        if (listOnly) return
         const currentCustomer = selectedCustomerRef.current
         if (currentCustomer) {
           const updated = data.find((c: any) => c.id === currentCustomer.id)
@@ -158,6 +161,8 @@ export default function NewReceiptPage() {
       .in("type", ["Revenue","Income"]).eq("company_id", companyId).order("code")
       .then(r => r.data && setIncomeAccounts(r.data))
   }, [companyId])
+
+  useFreshList(showCustomerList, () => loadCustomers(true))
 
   // ── Load existing receipt data when editing ──
   useEffect(() => {
@@ -809,7 +814,7 @@ export default function NewReceiptPage() {
                     {selectedCustomer ? (
                       <div className="cust-selected-badge" onClick={clearCustomer}>
                         <span>👤</span><span style={{ flex: 1 }}>{selectedCustomer.code} — {selectedCustomer.name}{selectedCustomer.old_customer_id ? ` (Old ID: ${selectedCustomer.old_customer_id})` : ""}</span>
-                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: <Cur /> {fmtMoney(selectedCustomer.balance || 0)}</span>
+                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Bal: <Cur /> {fmtMoney((customers.find((c: any) => c.id === selectedCustomer.id) || selectedCustomer).balance || 0)}</span>
                         <button style={{ marginLeft: 4, background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); clearCustomer(); }}><X size={14} /></button>
                         <button
                           style={{ marginLeft: 2, background: "none", border: "none", color: "var(--primary)", cursor: "pointer", opacity: refreshingCustomers ? 0.5 : 1 }}

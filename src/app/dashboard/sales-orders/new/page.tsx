@@ -4,6 +4,7 @@ import NumberInput from "@/components/NumberInput"
 import DateField from "@/components/DateField"
 import { currencySign } from "@/lib/baseCurrency"
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { useFreshList } from "@/hooks/useFreshList"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { createBrowserClient } from "@supabase/ssr"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -120,6 +121,17 @@ function SalesOrderFormContent() {
       .eq("company_id", companyId).order("code")
       .then(r => r.data && setTaxCodes(r.data))
   }, [companyId, taxEnabled, supabase])
+
+  // FRESH-LISTS: new customers / products and current stock, without touching the order being typed
+  useFreshList(showCustomers || openPicker !== null, () => {
+    if (!companyId) return
+    supabase.from("customers").select("id, code, old_customer_id, name, phone, currency_code, archived_at, default_sales_officer_id")
+      .eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setCustomers(r.data))
+    supabase.from("products").select("id, code, name, alt_name, sale_price, qty_on_hand, default_tax_code_id")
+      .eq("company_id", companyId).is("deleted_at", null).order("name")
+      .then(r => r.data && setProducts(r.data))
+  })
 
   // ---- load an order for editing ----
   useEffect(() => {
