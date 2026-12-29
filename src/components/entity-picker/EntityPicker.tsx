@@ -112,7 +112,10 @@ export default function EntityPicker({
   useEffect(() => {
     if (!isOpen || !companyId || !tableName) return
     // ✅ if clearCacheOnOpen is true, ignore the cached records and refetch
-    if (allRecords !== null && !clearCacheOnOpen) return
+    // FRESH-LISTS: customers, vendors and products are reloaded on every open (new records and balances show
+    // without refreshing the page). The previous list stays on screen while the new one loads.
+    const alwaysFresh = entityType === "customer" || entityType === "supplier" || entityType === "product"
+    if (allRecords !== null && !clearCacheOnOpen && !alwaysFresh) return
 
     setLoadError(null)
 
