@@ -1,7 +1,7 @@
 import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
-import { FEATURE_CODES, PERIODS } from '@/lib/featureCatalog'
+import { FEATURE_CODES, PERIODS, currencyFor } from '@/lib/featureCatalog'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -57,12 +57,17 @@ export async function POST(request: Request) {
       .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false })
     if (upErr) return NextResponse.json({ error: 'Could not upload the receipt: ' + upErr.message }, { status: 500 })
 
+    // The currency comes from the company's country, never from the browser
+    const { data: co } = await supabaseAdmin.from('companies').select('country_code').eq('id', companyId).maybeSingle()
+    const currency = currencyFor((co as any)?.country_code)
+
     const { data: signed } = await supabaseAdmin.storage.from('receipts').createSignedUrl(path, 60 * 60 * 24 * 30)
 
     const { error: insErr } = await supabaseAdmin.from('payment_notifications').insert({
       company_id: companyId,
       user_id: user.id,
       amount,
+      ...(currency === 'USD' ? { currency } : {}),
       period,
       plan_code: planCode || null,
       topups,

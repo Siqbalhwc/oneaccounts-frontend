@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { useCompany } from "@/contexts/CompanyContext"
 import {
   FEATURE_CODES, PERIODS, PERIOD_META, addonPrice, featureName,
-  SUPPORT, fmtNum, type BillingPeriod,
+  SUPPORT, fmtMoney, toCurrency, round2, type BillingPeriod, type Currency,
 } from "@/lib/featureCatalog"
 import { UPGRADE_CSS } from "@/lib/upgradeStyles"
 
@@ -43,6 +43,8 @@ function PaymentInner() {
   const rawPeriod = sp.get("period") as BillingPeriod
   const period: BillingPeriod = PERIODS.includes(rawPeriod) ? rawPeriod : "yearly"
   const planCode = sp.get("plan") || ""
+  const cur: Currency = sp.get("cur") === "USD" ? "USD" : "PKR"
+  const money = (n: number) => fmtMoney(n, cur)
   const base = Number(sp.get("base") || 0)
   const users = Math.max(0, Math.min(100, parseInt(sp.get("users") || "0", 10) || 0))
   const topups = (sp.get("topups") || "").split(",").filter(c => FEATURE_CODES.includes(c))
@@ -54,7 +56,7 @@ function PaymentInner() {
   const [doneRef, setDoneRef] = useState("")
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const perAddon = addonPrice(period)
+  const perAddon = toCurrency(addonPrice(period), cur)
 
   const submit = async () => {
     if (!file) { setError("Please choose your transfer receipt first."); return }
@@ -86,14 +88,14 @@ function PaymentInner() {
   )
 
   if (doneRef) {
-    const msg = `Hello, I have paid for OneAccounts. Company: ${companyName}. Reference: ${doneRef}. Amount: Rs ${fmtNum(amount)}.`
+    const msg = `Hello, I have paid for OneAccounts. Company: ${companyName}. Reference: ${doneRef}. Amount: ${money(amount)}.`
     return (
       <div className="oup">
         <style>{UPGRADE_CSS}</style>
         {header}
         <div className="oup-card" style={{ maxWidth: 640, margin: "20px auto" }}>
           <h2 style={{ fontSize: 20 }}>Payment received, pending verification</h2>
-          <p className="oup-sub">Reference <b>{doneRef}</b> · Rs {fmtNum(amount)}</p>
+          <p className="oup-sub">Reference <b>{doneRef}</b> · {money(amount)}</p>
           <p>We will check your transfer and update your account. To speed this up, message us with your reference and a screenshot of the transfer.</p>
           <div className="oup-ct">
             <a className="g" target="_blank" rel="noreferrer" href={`https://wa.me/${SUPPORT.whatsappNumber}?text=${encodeURIComponent(msg)}`}>WhatsApp {SUPPORT.whatsappDisplay}</a>
@@ -118,6 +120,9 @@ function PaymentInner() {
           <div className="oup-card">
             <h2>Bank transfer</h2>
             <p className="oup-note" style={{ marginTop: 0 }}>Transfer the total to either account and write this reference in the transfer note.</p>
+            {cur === "USD" && (
+              <p className="oup-note">Paying from outside Pakistan? Please <a href={`https://wa.me/${SUPPORT.whatsappNumber}`} target="_blank" rel="noreferrer">message us on WhatsApp</a> first for international transfer details.</p>
+            )}
             <div className="oup-ref"><span>Payment reference: <b>{reference}</b></span><CopyBtn text={reference} /></div>
             {BANKS.map(b => (
               <div key={b.bank}>
@@ -146,12 +151,12 @@ function PaymentInner() {
         <div>
           <div className="oup-card oup-sum">
             <div className="oup-lbl">Your order</div>
-            <div className="oup-line"><span>Plan, {PERIOD_META[period].label}</span><span>{fmtNum(base)}</span></div>
-            {users > 0 && <div className="oup-line"><span>{users} extra user{users > 1 ? "s" : ""}</span><span>{fmtNum(users * base)}</span></div>}
+            <div className="oup-line"><span>Plan, {PERIOD_META[period].label}</span><span>{money(base)}</span></div>
+            {users > 0 && <div className="oup-line"><span>{users} extra user{users > 1 ? "s" : ""}</span><span>{money(round2(users * base))}</span></div>}
             {topups.map(c => (
-              <div key={c} className="oup-line"><span>{featureName(c)}{users > 0 ? ` x ${1 + users} users` : ""}</span><span>{fmtNum(perAddon * (1 + users))}</span></div>
+              <div key={c} className="oup-line"><span>{featureName(c)}{users > 0 ? ` x ${1 + users} users` : ""}</span><span>{money(round2(perAddon * (1 + users)))}</span></div>
             ))}
-            <div className="oup-tot"><span>Total (PKR)</span><span>{fmtNum(amount)}</span></div>
+            <div className="oup-tot"><span>Total ({cur})</span><span>{money(amount)}</span></div>
             <p className="oup-note">Access runs for {PERIOD_META[period].label.toLowerCase()} once we verify your payment.</p>
           </div>
         </div>

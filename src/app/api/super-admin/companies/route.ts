@@ -29,7 +29,7 @@ export async function GET() {
   const { data: companies, error } = await supabaseAdmin
     .from('companies')
     .select(`
-      id, name, plan_id, trial_ends_at, is_trial,
+      id, name, plan_id, trial_ends_at, is_trial, business_type,
       access_until, suspended_at, suspended_reason,
       plans(name),
       user_roles(count)
@@ -82,6 +82,7 @@ export async function GET() {
       plan: c.plans?.name || 'Basic',
       is_trial: c.is_trial,
       trial_ends_at: c.trial_ends_at,
+      business_type: c.business_type,
       access_until: c.access_until,
       suspended_at: c.suspended_at,
       suspended_reason: c.suspended_reason,

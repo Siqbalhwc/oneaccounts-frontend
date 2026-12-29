@@ -11,6 +11,7 @@ import {
   QUICK_PERIODS, applyQuickPeriod, renewalBase, fmtLongDate, isValidDateStr,
   addMonthsStr, addDaysStr, todayPK, GRACE_DAYS_PAID, type AccessStatus,
 } from "@/lib/access"
+import { PACKS, packSwitches, featureName, type Pack } from "@/lib/featureCatalog"
 
 const FEATURE_CODES = [
   "asset_management",           // ← added
@@ -40,12 +41,8 @@ const FEATURE_LABELS: Record<string, string> = {
   sales_orders: "Sales Orders (order, invoice and return in one connected flow; Trading)",
   sales_officers: "Sales Officers (default officer on customers, frozen on invoices, cash sales and receipts; reports by officer)",
 }
-const ADDON_FEATURES = ["whatsapp_invoice", "inventory", "purchase_orders"]
-const ADDON_LABELS: Record<string, string> = {
-  whatsapp_invoice: "WhatsApp Integration",
-  inventory: "Inventory",
-  purchase_orders: "Purchase Orders",
-}
+const ADDON_FEATURES = PACKS.map(p => p.code)
+const ADDON_LABELS: Record<string, string> = Object.fromEntries(PACKS.map(p => [p.code, p.name]))
 
 const CLEANUP_ENTITIES = [
   { entity: "journal", label: "Delete Journal Entries" },
@@ -73,6 +70,7 @@ interface Company {
   name: string
   plan: string
   is_trial: boolean
+  business_type?: string | null
   trial_ends_at: string | null
   access_until: string | null
   suspended_at: string | null
@@ -207,6 +205,25 @@ export default function SuperAdminPage() {
       }),
     })
     showMessage(`✅ ${FEATURE_LABELS[code] || code} updated`)
+    fetchCompanies()
+  }
+
+  // One switch for a whole pack: turns all of its features on or off
+  const togglePack = async (pack: Pack) => {
+    if (!selectedCompanyForFeatures) return
+    const codes = packSwitches(pack, (selectedCompanyForFeatures.business_type || "").toLowerCase())
+    const enabled = !codes.every(c => featureStates[c])
+    let failed = ""
+    for (const code of codes) {
+      const res = await fetch("/api/super-admin/features/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId: selectedCompanyForFeatures.id, featureCode: code, enabled }),
+      })
+      if (res.ok) setFeatureStates(prev => ({ ...prev, [code]: enabled }))
+      else failed = (await res.json().catch(() => ({}))).error || "Update failed"
+    }
+    showMessage(failed || `✅ ${pack.name} pack ${enabled ? "switched on" : "switched off"}`, !!failed)
     fetchCompanies()
   }
 
@@ -721,11 +738,11 @@ export default function SuperAdminPage() {
                 {payments.map((p: any) => (
                   <tr key={p.id}>
                     <td>{p.companies?.name || '—'}</td>
-                    <td>PKR {p.amount?.toLocaleString()}</td>
+                    <td>{p.currency === "USD" ? "USD" : "PKR"} {p.amount?.toLocaleString()}</td>
                     <td>{p.plan_code} / {p.period}</td>
                     <td>
                       {p.topups && p.topups.length > 0
-                        ? p.topups.map((t: string) => ADDON_LABELS[t] || t).join(', ')
+                        ? p.topups.map((t: string) => ADDON_LABELS[t] || featureName(t)).join(', ')
                         : '—'}
                     </td>
                     <td>
@@ -752,6 +769,25 @@ export default function SuperAdminPage() {
               <h2>{selectedCompanyForFeatures.name}</h2>
               <button className="sa-btn" onClick={() => setShowFeatureModal(false)}><X size={16}/></button>
             </div>
+            <div style={{ fontSize: 13, fontWeight: 700, margin: "4px 0" }}>Packs (what customers buy)</div>
+            {PACKS.map(pack => {
+              const codes = packSwitches(pack, (selectedCompanyForFeatures.business_type || "").toLowerCase())
+              const count = codes.filter(c => featureStates[c]).length
+              return (
+                <div key={pack.code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+                  <span style={{ fontSize: 13 }}>
+                    <b style={{ color: "var(--text)" }}>{pack.name}</b>
+                    <span style={{ display: "block", fontSize: 11, color: "var(--text-muted)" }}>
+                      {codes.map(c => FEATURE_LABELS[c]?.split(" (")[0] || c).join(", ")}{count > 0 && count < codes.length ? " · partly on" : ""}
+                    </span>
+                  </span>
+                  <button type="button" aria-label={`Switch ${pack.name} pack`} onClick={() => togglePack(pack)} style={{ background: "none", border: "none", cursor: "pointer" }}>
+                    {count === codes.length ? <ToggleRight size={26} color="#10B981" /> : <ToggleLeft size={26} color={count ? "#F59E0B" : "var(--text-muted)"} />}
+                  </button>
+                </div>
+              )
+            })}
+            <div style={{ fontSize: 13, fontWeight: 700, margin: "16px 0 4px" }}>Single switches</div>
             {FEATURE_CODES.map(code => (
               <div key={code} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
                 <span style={{ fontSize: 13 }}>{FEATURE_LABELS[code] || code}</span>

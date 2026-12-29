@@ -62,7 +62,7 @@ export default function PremiumGuard({
           {featureDesc}
         </p>
         <button
-          onClick={() => router.push("/dashboard/settings")}
+          onClick={() => router.push("/dashboard/upgrade")}
           style={{
             display: "inline-flex",
             alignItems: "center",

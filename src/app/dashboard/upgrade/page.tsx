@@ -5,23 +5,21 @@ import { useRouter } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
 import {
   Check, Plus, Users, MessageCircle, Package, Warehouse, ClipboardList, Receipt,
-  Building2, Repeat, TrendingUp, PieChart, Mail, FileSpreadsheet, BellRing, Box, Printer,
-  type LucideIcon,
+  Building2, Repeat, MapPin, Coins, ShieldCheck, Box, type LucideIcon,
 } from "lucide-react"
 import { useCompany } from "@/contexts/CompanyContext"
 import { fmtLongDate, type AccessStatus } from "@/lib/access"
 import {
-  FEATURES, PERIODS, PERIOD_META, PLAN_PRICING, ADDON_PRICE_MONTHLY, addonPrice,
-  bestForLabel, featureName, SUPPORT, fmtNum, COMPETITORS, COMPETITORS_NGO, competitorPkr, type BillingPeriod,
+  PACKS, PERIODS, PERIOD_META, PLAN_PRICING, ADDON_PRICE_MONTHLY, addonPrice, SUPPORT,
+  COMPETITORS, COMPETITORS_NGO, competitorPkr, currencyFor, toCurrency, fmtMoney, round2, USD_RATE,
+  type BillingPeriod, type Currency, type Pack,
 } from "@/lib/featureCatalog"
 import { UPGRADE_CSS } from "@/lib/upgradeStyles"
 
 const ICONS: Record<string, LucideIcon> = {
-  payroll: Users, whatsapp_invoice: MessageCircle, inventory: Package,
-  material_management: Warehouse, purchase_orders: ClipboardList, tax_management: Receipt,
-  asset_management: Building2, invoice_automation: Repeat, investors: TrendingUp,
-  profit_allocation: PieChart, email_reports: Mail, csv_import_export: FileSpreadsheet,
-  payment_reminders: BellRing, thermal_slip: Printer,
+  payroll: Users, whatsapp_invoice: MessageCircle, asset_management: Building2,
+  purchase_orders: ClipboardList, tax_management: Receipt, sales_officers: MapPin, inventory: Package,
+  material_management: Warehouse, recurring_billing: Repeat, multi_currency: Coins, role_access: ShieldCheck,
 }
 
 const CORE_CHIPS = [
@@ -39,7 +37,7 @@ function useCountUp(target: number) {
     const t0 = performance.now()
     const tick = (t: number) => {
       const k = Math.min(1, (t - t0) / 600)
-      setV(Math.round(target * (1 - Math.pow(1 - k, 3))))
+      setV(round2(target * (1 - Math.pow(1 - k, 3))))
       if (k < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
@@ -58,6 +56,8 @@ export default function UpgradePage() {
 
   const [plan, setPlan] = useState<any>(null)
   const [businessType, setBusinessType] = useState("")
+  const [cur, setCur] = useState<Currency>("PKR")
+  const [pkrBooks, setPkrBooks] = useState(true)
   const [isTrial, setIsTrial] = useState(false)
   const [access, setAccess] = useState<AccessStatus | null>(null)
   const [activeCodes, setActiveCodes] = useState<string[]>([])
@@ -74,13 +74,15 @@ export default function UpgradePage() {
       try {
         const { data: company } = await supabase
           .from("companies")
-          .select("business_type, is_trial, plans(code, name, monthly_price_per_user, half_yearly_price_per_user, yearly_price_per_user)")
+          .select("business_type, is_trial, country_code, base_currency_code, plans(code, name, monthly_price_per_user, half_yearly_price_per_user, yearly_price_per_user)")
           .eq("id", companyId)
           .single()
         if (company && !cancelled) {
           setPlan(Array.isArray(company.plans) ? company.plans[0] : company.plans)
           setBusinessType((company.business_type || "").toLowerCase())
           setIsTrial(!!company.is_trial)
+          setCur(currencyFor(company.country_code))
+          setPkrBooks((company.base_currency_code || "PKR") === "PKR")
         }
         const { data: acc } = await supabase.rpc("company_access_status")
         if (acc && !cancelled) setAccess(acc as AccessStatus)
@@ -90,7 +92,12 @@ export default function UpgradePage() {
           .select("features(code)")
           .eq("company_id", companyId)
           .eq("enabled", true)
-        if (!cancelled) setActiveCodes((rows || []).map((r: any) => r.features?.code).filter(Boolean))
+        const codes: string[] = (rows || []).map((r: any) => r.features?.code).filter(Boolean)
+        if (!cancelled) {
+          setActiveCodes(codes)
+          // Trial: packs already switched on start as selected, and can be removed
+          if (company?.is_trial) setSelected(PACKS.map(p => p.code).filter(c => codes.includes(c)))
+        }
       } catch (e) {
         console.error(e)
       }
@@ -100,22 +107,33 @@ export default function UpgradePage() {
   }, [companyId, supabase])
 
   const pricing = PLAN_PRICING[businessType] || PLAN_PRICING.service
-  const basePrice = (p: BillingPeriod): number => {
+  const basePricePkr = (p: BillingPeriod): number => {
     if (plan) {
       const v = p === "monthly" ? plan.monthly_price_per_user
         : p === "half_yearly" ? plan.half_yearly_price_per_user : plan.yearly_price_per_user
-      if (v && v > 0) return v
+      if (v && Number(v) > 0) return Number(v)
     }
     return pricing[p]
   }
+  const basePrice = (p: BillingPeriod) => toCurrency(basePricePkr(p), cur)
+  const money = (n: number) => fmtMoney(n, cur)
 
   const months = PERIOD_META[period].months
-  const perAddon = addonPrice(period)
+  const perAddon = toCurrency(addonPrice(period), cur)
+  const listAddon = toCurrency(ADDON_PRICE_MONTHLY, cur)
   const seats = 1 + users
   const extraUser = basePrice(period) // an extra user costs the same as a plan user
-  const total = (basePrice(period) + selected.length * perAddon) * seats
-  const monthlyRate = (basePrice("monthly") + selected.length * ADDON_PRICE_MONTHLY) * seats
-  const saving = Math.round(monthlyRate * months - total)
+
+  const isFree = (p: Pack) => !!p.freeFor?.includes(businessType)
+  const isActive = (p: Pack) => activeCodes.includes(p.code)
+  // A paid company keeps what it has: active packs are part of the renewal
+  const isLocked = (p: Pack) => isActive(p) && !isTrial && !isFree(p)
+  const shown = PACKS.filter(p => !p.pkrBooksOnly || pkrBooks || isActive(p))
+  const billed = shown.filter(p => !isFree(p) && (isLocked(p) || selected.includes(p.code)))
+
+  const total = round2((basePrice(period) + billed.length * perAddon) * seats)
+  const monthlyRate = (basePrice("monthly") + billed.length * listAddon) * seats
+  const saving = round2(monthlyRate * months - total)
   const animTotal = useCountUp(total)
 
   const toggle = (code: string) =>
@@ -124,7 +142,7 @@ export default function UpgradePage() {
   const goPay = () => {
     const q = new URLSearchParams({
       amount: String(total), period, plan: plan?.code || "", base: String(basePrice(period)),
-      users: String(users), topups: selected.join(","),
+      users: String(users), topups: billed.map(p => p.code).join(","), cur,
     })
     router.push(`/dashboard/upgrade/payment?${q.toString()}`)
   }
@@ -202,7 +220,7 @@ export default function UpgradePage() {
       <div className="oup-now">
         <span><b>{planName}</b> <span className="m">{statusText}</span></span>
         <span className="m">
-          Core accounting{activeCodes.length ? ` + ${activeCodes.map(featureName).join(", ")}` : ""}
+          Core accounting{shown.filter(isActive).length ? ` + ${shown.filter(isActive).map(p => p.name).join(", ")}` : ""}
         </span>
         <button type="button" className="oup-link" onClick={() => setShowIncluded(v => !v)}>
           {showIncluded ? "Hide" : "View included"}
@@ -210,7 +228,7 @@ export default function UpgradePage() {
         {showIncluded && (
           <div className="oup-chips" style={{ flexBasis: "100%" }}>
             {CORE_CHIPS.map(c => <span key={c} className="oup-chip core">{c}</span>)}
-            {activeCodes.map(c => <span key={c} className="oup-chip">Active: {featureName(c)}</span>)}
+            {shown.filter(isActive).map(p => <span key={p.code} className="oup-chip">Active: {p.name}</span>)}
           </div>
         )}
       </div>
@@ -227,8 +245,8 @@ export default function UpgradePage() {
                   <button key={p} type="button" className={`oup-p ${period === p ? "on" : ""}`} onClick={() => setPeriod(p)}>
                     {p === "yearly" && <span className="oup-pill">Best value</span>}
                     <small>{PERIOD_META[p].label}</small>
-                    <div className="v">Rs {fmtNum(basePrice(p))}</div>
-                    <small>Rs {fmtNum(basePrice(p) / PERIOD_META[p].months)} / month</small>
+                    <div className="v">{money(basePrice(p))}</div>
+                    <small>{money(round2(basePrice(p) / PERIOD_META[p].months))} / month</small>
                     {pct > 0 ? <small className="oup-ok">Save {pct}%</small> : <small>&nbsp;</small>}
                   </button>
                 )
@@ -239,7 +257,7 @@ export default function UpgradePage() {
               <button type="button" aria-label="Fewer users" onClick={() => setUsers(u => Math.max(0, u - 1))}>-</button>
               <b>{users}</b>
               <button type="button" aria-label="More users" onClick={() => setUsers(u => u + 1)}>+</button>
-              <span className="oup-note" style={{ margin: 0 }}>Rs {fmtNum(extraUser)} each per {unit}</span>
+              <span className="oup-note" style={{ margin: 0 }}>{money(extraUser)} each per {unit}</span>
             </div>
           </div>
         </div>
@@ -247,48 +265,61 @@ export default function UpgradePage() {
         <div>
           <div className="oup-card oup-sum">
             <div className="oup-lbl">Order summary</div>
-            <div className="oup-line"><span>{planName}, {PERIOD_META[period].label}</span><span>{fmtNum(basePrice(period))}</span></div>
-            {users > 0 && <div className="oup-line"><span>{users} extra user{users > 1 ? "s" : ""}</span><span>{fmtNum(users * extraUser)}</span></div>}
-            {selected.map(c => (
-              <div key={c} className="oup-line"><span>{featureName(c)}{users > 0 ? ` x ${seats} users` : ""}</span><span>{fmtNum(perAddon * seats)}</span></div>
+            <div className="oup-line"><span>{planName}, {PERIOD_META[period].label}</span><span>{money(basePrice(period))}</span></div>
+            {users > 0 && <div className="oup-line"><span>{users} extra user{users > 1 ? "s" : ""}</span><span>{money(round2(users * extraUser))}</span></div>}
+            {billed.map(p => (
+              <div key={p.code} className="oup-line"><span>{p.name}{users > 0 ? ` x ${seats} users` : ""}</span><span>{money(round2(perAddon * seats))}</span></div>
             ))}
-            <div className="oup-tot"><span>Total (PKR)</span><span>{fmtNum(animTotal)}</span></div>
-            {saving > 0 && <div className="oup-save">You save Rs {fmtNum(saving)} compared with paying monthly.</div>}
+            <div className="oup-tot"><span>Total ({cur})</span><span>{money(animTotal)}</span></div>
+            {saving > 0 && <div className="oup-save">You save {money(saving)} compared with paying monthly.</div>}
             <button type="button" className="oup-cta" onClick={goPay} disabled={basePrice(period) === 0}>Continue to payment</button>
             <p className="oup-note">{endsNote}</p>
+            {cur === "USD" && <p className="oup-note">Prices are in US dollars, converted at Rs {USD_RATE} per dollar.</p>}
           </div>
         </div>
       </div>
 
       <div className="oup-card">
-        <h2 className="oup-h">Add modules</h2>
-        <p className="oup-note" style={{ margin: "-8px 0 12px" }}>Rs {fmtNum(ADDON_PRICE_MONTHLY)} per user per month each, with the same period discount.</p>
-        <div className="oup-add">
-          {FEATURES.map(f => {
-            const have = activeCodes.includes(f.code)
-            const on = selected.includes(f.code)
-            const Icon = ICONS[f.code] || Box
-            const tag = bestForLabel(f)
-            return (
-              <div key={f.code} className={`oup-a ${have ? "have" : on ? "on" : ""}`}>
-                <div className="oup-ai">
-                  <span className="oup-ic"><Icon size={18} /></span>
-                  <div><div className="n">{f.name}</div><div className="d">{f.short}</div>{tag && !have && <span className="oup-tag">{tag}</span>}</div>
-                </div>
-                <div className="oup-af">
-                  <span className="oup-ap">Rs {fmtNum(ADDON_PRICE_MONTHLY)}<span style={{ fontWeight: 400, fontSize: 12, color: "var(--text-muted)" }}> /mo</span></span>
-                  {have ? (
-                    <span className="oup-ab have"><Check size={14} /> Active</span>
-                  ) : (
-                    <button type="button" className={`oup-ab ${on ? "on" : ""}`} onClick={() => toggle(f.code)}>
-                      {on ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <h2 className="oup-h">Add feature packs</h2>
+        <p className="oup-note" style={{ margin: "-8px 0 14px" }}>One price per pack: {money(listAddon)} per user per month, with the same period discount.</p>
+        {[true, false].map(main => (
+          <div key={String(main)}>
+            {!main && <div className="oup-lbl" style={{ marginTop: 18 }}>More tools</div>}
+            <div className="oup-add">
+              {shown.filter(p => p.main === main).map(p => {
+                const free = isFree(p)
+                const locked = isLocked(p)
+                const on = selected.includes(p.code)
+                const Icon = ICONS[p.code] || Box
+                return (
+                  <div key={p.code} className={`oup-a ${free || locked ? "have" : on ? "on" : ""}`} style={{ "--acc": p.color } as React.CSSProperties}>
+                    <div className="oup-ai">
+                      <span className="oup-ic"><Icon size={20} /></span>
+                      <div><div className="n">{p.name}</div><div className="d">{p.short}</div></div>
+                    </div>
+                    <ul className="oup-in">
+                      {p.items.filter(i => !i.only || i.only.includes(businessType)).map(i => (
+                        <li key={i.text}><Check size={14} /><span>{i.text}</span></li>
+                      ))}
+                    </ul>
+                    <div className="oup-af">
+                      <span className="oup-ap">{free ? "Free" : money(listAddon)}{!free && <span> /user /mo</span>}</span>
+                      {free ? (
+                        <span className="oup-ab have"><Check size={14} /> Included</span>
+                      ) : locked ? (
+                        <span className="oup-ab have"><Check size={14} /> Active</span>
+                      ) : (
+                        <button type="button" className={`oup-ab ${on ? "on" : ""}`} aria-pressed={on} onClick={() => toggle(p.code)}>
+                          {on ? <><Check size={14} /> Added</> : <><Plus size={14} /> Add</>}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="oup-card oup-cmp sm">
@@ -296,21 +327,21 @@ export default function UpgradePage() {
           const mine = basePrice("monthly")
           const isNgo = businessType === "ngo"
           const comp = isNgo ? COMPETITORS_NGO : COMPETITORS
-          const rows = comp.items.map(c => ({ ...c, pkr: competitorPkr(c.usd) }))
+          const rows = comp.items.map(c => ({ ...c, pkr: cur === "USD" ? c.usd : competitorPkr(c.usd) }))
           const max = Math.max(mine, ...rows.map(r => r.pkr))
           const maxRow = rows.reduce((m, r) => (r.pkr > m.pkr ? r : m), rows[0])
           const cut = Math.round((1 - mine / maxRow.pkr) * 100)
           return (
             <>
               <div className="oup-lbl">Why OneAccounts{cut > 0 ? ` - up to ${cut}% less than ${maxRow.name}` : ""}</div>
-              <div className="r"><span className="nm">OneAccounts</span><div className="tr"><div className="fl" style={{ width: `${Math.max(18, (mine / max) * 100)}%`, background: "var(--primary)" }}>Rs {fmtNum(mine)}</div></div></div>
+              <div className="r"><span className="nm">OneAccounts</span><div className="tr"><div className="fl" style={{ width: `${Math.max(18, (mine / max) * 100)}%`, background: "var(--primary)" }}>{money(mine)}</div></div></div>
               {rows.map(r => (
-                <div className="r" key={r.name} title={r.note}><span className="nm">{r.name}</span><div className="tr"><div className="fl" style={{ width: `${(r.pkr / max) * 100}%`, background: "#8a94a0" }}>about Rs {fmtNum(r.pkr)}{r.plusTax ? " + tax" : ""}</div></div></div>
+                <div className="r" key={r.name} title={r.note}><span className="nm">{r.name}</span><div className="tr"><div className="fl" style={{ width: `${(r.pkr / max) * 100}%`, background: "#8a94a0" }}>about {money(r.pkr)}{r.plusTax ? " + tax" : ""}</div></div></div>
               ))}
               {isNgo ? (
-                <p className="oup-note">NGO needs budgets and projects. Zoho Books is shown at the plan with budgeting, per organisation (up to 10 users), US list price. QuickBooks is its entry plan. Odoo is per user, plus tax, and its donor and budget-control setup is extra work. OneAccounts NGO includes donors, projects, budgets and a budget check on every bill. Per month, billed yearly. Checked {comp.asOf}, at Rs {comp.usdToPkr} per US dollar.</p>
+                <p className="oup-note">NGO needs budgets and projects. Zoho Books is shown at the plan with budgeting, per organisation (up to 10 users), US list price. QuickBooks is its entry plan. Odoo is per user, plus tax, and its donor and budget-control setup is extra work. OneAccounts NGO includes donors, projects, budgets and a budget check on every bill. Per month, billed yearly. Checked {comp.asOf}{cur === "PKR" ? `, at Rs ${comp.usdToPkr} per US dollar` : ""}.</p>
               ) : (
-                <p className="oup-note">Entry plan, per month, billed yearly. Odoo at the price paid per user, plus tax. Others at US list price. Checked {comp.asOf}, at Rs {comp.usdToPkr} per US dollar.</p>
+                <p className="oup-note">Entry plan, per month, billed yearly. Odoo at the price paid per user, plus tax. Others at US list price. Checked {comp.asOf}{cur === "PKR" ? `, at Rs ${comp.usdToPkr} per US dollar` : ""}.</p>
               )}
             </>
           )
@@ -318,8 +349,8 @@ export default function UpgradePage() {
       </div>
 
       <div className="oup-bar">
-        <div className="c">{selected.length ? `${selected.length} add-on${selected.length > 1 ? "s" : ""} selected` : "No add-ons selected yet"}</div>
-        <div>Total <b>{fmtNum(animTotal)}</b></div>
+        <div className="c">{billed.length ? `${billed.length} pack${billed.length > 1 ? "s" : ""} in your order` : "No packs selected yet"}</div>
+        <div>Total <b>{money(animTotal)}</b></div>
         <button type="button" className="oup-cta" onClick={goPay} disabled={basePrice(period) === 0}>Continue to payment</button>
       </div>
     </div>
