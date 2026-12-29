@@ -47,3 +47,5 @@ next-env.d.ts
 /apply_fix.js
 /mc*_patch.json
 *.backup
+
+_backup*/
