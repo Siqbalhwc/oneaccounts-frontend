@@ -96,6 +96,9 @@ export default function NewBillPage() {
   const { today } = useCompanyTime()
 
   const [billDate, setBillDate] = useState(today)
+  const savedPartyRef = useRef<any>(null)
+  const savedDueKey = useRef<string | null>(null)
+  const [savedParty, setSavedParty] = useState<any>(null)
   const [dueDate, setDueDate] = useState(() => addDaysISO(today(), 30))
   const [reference, setReference] = useState("")
   const [manualNo, setManualNo] = useState("")
@@ -331,8 +334,9 @@ export default function NewBillPage() {
         // A returned bill is locked: send the user to its read-only page instead
         if (bill.status === "Returned") { router.replace(`/dashboard/bills/${bill.id}`); return }
         setSupplierId(bill.party_id)
-        const supp = suppliers.find((s: any) => s.id === bill.party_id)
-        if (supp) { setSelectedSupplier(supp); setSupplierSearch(supp.name) }
+        savedPartyRef.current = bill.party_id
+        savedDueKey.current = `${bill.party_id}|${bill.date}`
+        setSavedParty(bill.party_id)
         setBillDate(bill.date)
         setDueDate(bill.due_date)
         setReference(bill.reference || "")
@@ -392,10 +396,22 @@ export default function NewBillPage() {
           })
         }
       })
-  }, [editId, companyId, suppliers, taxEnabled])
+  }, [editId, companyId])
+
+  // the saved supplier is selected once, when the supplier list has arrived
+  useEffect(() => {
+    if (!savedPartyRef.current) return
+    const supp = suppliers.find((s: any) => s.id === savedPartyRef.current)
+    if (!supp) return
+    savedPartyRef.current = null
+    setSelectedSupplier(supp); setSupplierSearch(supp.name)
+  }, [suppliers, savedParty])
 
   useEffect(() => {
     if (!selectedSupplier || !billDate) return
+    // editing: keep the saved due date until the bill date or supplier is changed
+    if (savedDueKey.current === `${selectedSupplier.id}|${billDate}`) return
+    savedDueKey.current = null
     const term = (selectedSupplier.payment_terms || "").toLowerCase()
     let days = 30
     if (term.includes("receipt")) days = 0
@@ -406,7 +422,7 @@ export default function NewBillPage() {
     const dt = new Date(billDate)
     dt.setDate(dt.getDate() + days)
     setDueDate(dt.toISOString().split("T")[0])
-  }, [selectedSupplier, billDate])
+  }, [selectedSupplier?.id, billDate])
 
   const filteredSuppliers = suppliers.filter(s =>
     s.name.toLowerCase().includes(supplierSearch.toLowerCase()) ||

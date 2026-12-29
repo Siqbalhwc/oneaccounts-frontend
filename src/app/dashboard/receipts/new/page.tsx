@@ -23,6 +23,7 @@ import CurrencyTag from "@/components/CurrencyTag"
 import { useFreshList } from "@/hooks/useFreshList"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
+import PaymentMethodField, { methodFor } from "@/components/PaymentMethodField"
 
 // ── WHT math helpers (same rule as the Payments screen and the database: tax = gross x rate, 2 decimals) ──
 function whtFromGross(gross: number, rate: number) {
@@ -74,6 +75,7 @@ export default function NewReceiptPage() {
 
   const [banks, setBanks] = useState<any[]>([])
   const [selectedBankId, setSelectedBankId] = useState<number | null>(null)
+  const [chosenMethod, setChosenMethod] = useState<string | null>(null)   // null = follow the account
 
   const [incomeAccounts, setIncomeAccounts] = useState<any[]>([])
   const [selectedIncomeAccountId, setSelectedIncomeAccountId] = useState<number | null>(null)
@@ -180,6 +182,7 @@ export default function NewReceiptPage() {
         setReference(data.reference || "")
         setNotes(data.notes || "")
         setSelectedBankId(data.bank_account_id)
+        setChosenMethod(data.payment_method || null)
         setSelectedIncomeAccountId(data.income_account_id)
         setIsDonation(!!data.income_account_id)
 
@@ -577,7 +580,7 @@ export default function NewReceiptPage() {
 
   const handleSubmit = async () => {
     if (!companyId) { setError("Company not loaded"); return }
-    if (!selectedBankId) { setError("Please select a bank account"); return }
+    if (!selectedBankId) { setError("Please select the account the money was received into"); return }
     if (totalAmount <= 0) { setError("Enter a valid receipt amount"); return }
     const fxError = fx.validate()
     if (fxError) { setError(fxError); return }
@@ -639,6 +642,8 @@ export default function NewReceiptPage() {
           setLoading(false)
           return
         }
+        const { error: mErr } = await supabase.rpc('set_receipt_method', { p_receipt_id: parseInt(editId), p_method: method })
+        if (mErr) { setError("Receipt updated, but the method was not saved: " + mErr.message); setLoading(false); return }
         setFlash("✅ Receipt updated successfully!")
         setTimeout(() => router.push("/dashboard/receipts"), 1500)
       } else {
@@ -664,6 +669,8 @@ export default function NewReceiptPage() {
           return
         }
         setFlash("✅ Receipt saved successfully!")
+        const { error: mErr } = await supabase.rpc('set_receipt_method', { p_receipt_id: data.receipt_id, p_method: method })
+        if (mErr) setError("Receipt saved, but the method was not saved: " + mErr.message)
         {
           const offErr = await officer.save("receipt", data?.receipt_id)
           if (offErr) setFlash("Receipt saved. BUT the sales officer could not be set (" + offErr + "). An admin can change it from the receipt.")
@@ -680,7 +687,7 @@ export default function NewReceiptPage() {
         setTempAttachKey(`temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
         // Reset form
         setCustomerId(null); setSelectedCustomer(null); setCustomerSearch(""); setShowCustomerList(false)
-        setInvoices([]); setAllocations({}); setReceiptAmount(""); setNotes(""); setReference("")
+        setInvoices([]); setAllocations({}); setReceiptAmount(""); setNotes(""); setReference(""); setChosenMethod(null)
         setCustomerOpeningBalance(0)
         setLoading(false)
         setTimeout(() => loadCustomers(), 500)
@@ -692,6 +699,8 @@ export default function NewReceiptPage() {
       setLoading(false)
     }
   }
+
+  const method = methodFor(chosenMethod, banks.find((b: any) => b.id === selectedBankId)?.name)
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
 
@@ -861,12 +870,14 @@ export default function NewReceiptPage() {
               )}
 
               <div style={{ marginTop: 10 }}>
-                <label className="inv-label">Bank Account <span style={{ color: "var(--danger)" }}>*</span></label>
-                <select className="inv-select" value={selectedBankId ?? ""} onChange={e => setSelectedBankId(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">— Select Bank —</option>
+                <label className="inv-label">Received Into <span style={{ color: "var(--danger)" }}>*</span></label>
+                <select className="inv-select" value={selectedBankId ?? ""} onChange={e => { setSelectedBankId(e.target.value ? Number(e.target.value) : null); setChosenMethod(null) }}>
+                  <option value="">— Select Account —</option>
                   {banks.filter((b: any) => b.ccy === "PKR" || (fx.isForeign && b.ccy === fx.code)).map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.ccy !== "PKR" ? ` [${b.ccy}]` : ""}{b.glCode ? ` (${b.glCode})` : ""}</option>)}
                 </select>
               </div>
+
+              <PaymentMethodField value={method} onChange={setChosenMethod} />
 
               <div className="inv-row" style={{ marginTop: 10 }}>
                 <div>

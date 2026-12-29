@@ -18,6 +18,7 @@ import CurrencyTag from "@/components/CurrencyTag"
 import { useFreshList } from "@/hooks/useFreshList"
 import { useCashFx } from "@/lib/useCashFx"
 import FxCashBox from "@/components/FxCashBox"
+import PaymentMethodField, { methodFor } from "@/components/PaymentMethodField"
 
 // ── WHT math helpers ──────────────────────────────────────
 // Rounding policy: WHT is calculated to 2 decimals (paisa) - the same maths as the database.
@@ -62,6 +63,7 @@ export default function NewPaymentPage() {
 
   const [banks, setBanks] = useState<any[]>([])
   const [selectedBankId, setSelectedBankId] = useState<number | null>(null)
+  const [chosenMethod, setChosenMethod] = useState<string | null>(null)   // null = follow the account
 
   const [isDonation, setIsDonation] = useState(false)
   const [expenseAccounts, setExpenseAccounts] = useState<any[]>([])
@@ -163,6 +165,7 @@ export default function NewPaymentPage() {
       setNotes(payment.notes || "")
       setReference(payment.reference || "")
       setSelectedBankId(payment.bank_account_id)
+      setChosenMethod(payment.payment_method || null)
       setIsDonation(!!payment.expense_account_id)
       setSelectedExpenseAccountId(payment.expense_account_id || null)
 
@@ -558,7 +561,7 @@ export default function NewPaymentPage() {
           p_party_id: supplierId,
           p_payment_date: paymentDate,
           p_amount: fx.isForeign ? fx.cashEstimate : totalAmount,
-          p_payment_method: "Bank Transfer",
+          p_payment_method: method,
           p_bank_account_id: selectedBankId,
           p_allocations: allocationsPayload,
           p_opening_allocation: ownOpeningLoaded ? round2(openingNet || 0) : null,
@@ -587,7 +590,7 @@ export default function NewPaymentPage() {
           body: JSON.stringify({
             party_id: supplierId,
             amount: fx.isForeign ? fx.cashEstimate : totalAmount,
-            payment_method: "Bank Transfer",
+            payment_method: method,
             bank_account_id: selectedBankId,
             expense_account_id: isDonation ? selectedExpenseAccountId : null,
             date: paymentDate,
@@ -620,7 +623,7 @@ export default function NewPaymentPage() {
         setTempAttachKey(`temp-${Date.now()}-${Math.random().toString(36).slice(2)}`)
         // Reset form
         setSupplierId(null); setSelectedSupplier(null); setSupplierSearch("")
-        setBills([]); setNetAllocations({}); setRateEdits({}); setPaymentAmount(""); setNotes(""); setReference("")
+        setBills([]); setNetAllocations({}); setRateEdits({}); setPaymentAmount(""); setNotes(""); setReference(""); setChosenMethod(null)
         setSupplierOpeningBalance(0)
         setLoading(false)
         setTimeout(() => loadSuppliers(), 500)
@@ -632,6 +635,8 @@ export default function NewPaymentPage() {
       setLoading(false)
     }
   }
+
+  const method = methodFor(chosenMethod, banks.find((b: any) => b.id === selectedBankId)?.name)
 
   if (!companyId) return <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>Loading company data…</div>
 
@@ -769,12 +774,14 @@ export default function NewPaymentPage() {
               )}
 
               <div style={{ marginTop: 10 }}>
-                <label className="pay-label">Bank Account *</label>
-                <select className="pay-select" value={selectedBankId ?? ""} onChange={e => setSelectedBankId(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">— Select Bank —</option>
+                <label className="pay-label">Paid From *</label>
+                <select className="pay-select" value={selectedBankId ?? ""} onChange={e => { setSelectedBankId(e.target.value ? Number(e.target.value) : null); setChosenMethod(null) }}>
+                  <option value="">— Select Account —</option>
                   {banks.filter((b: any) => b.ccy === "PKR" || (fx.isForeign && b.ccy === fx.code)).map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.ccy !== "PKR" ? ` [${b.ccy}]` : ""}{b.glCode ? ` (${b.glCode})` : ""}</option>)}
                 </select>
               </div>
+
+              <PaymentMethodField value={method} onChange={setChosenMethod} />
 
               <div className="pay-row" style={{ marginTop: 10 }}>
                 <div>
