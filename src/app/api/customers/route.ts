@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { logDataChange } from '@/lib/audit'
+import { repostOpening } from '@/lib/openingReversal'
 import { generateNextCode } from '@/lib/generate-code'
 
 const COUNTRY_CODES = ['+971', '+966', '+880', '+92', '+1', '+44', '+91', '+86', '+81', '+49', '+33', '+61', '+27']
@@ -364,89 +365,19 @@ export async function PUT(request: NextRequest) {
         oldEntryDate = (oldHdr as any)?.date || null
       }
 
-      // 2. Reverse the old entry if it exists and old balance wasn't zero
-      if (oldEntry && oldOpeningBalance !== 0) {
-        // Get old lines
-        const { data: oldLines } = await serviceSupabase
-          .from('journal_lines')
-          .select('*')
-          .eq('entry_id', oldEntry.id)
-
-        if (oldLines && oldLines.length === 2) {
-          // Create reversal entry
-          const reversalDate = oldEntryDate || reqDate || (await companyTodayFor(companyId))
-          const { data: reversalEntry, error: revError } = await serviceSupabase
-            .from('journal_entries')
-            .insert({
-              company_id: companyId,
-              entry_no: `JE-REV-${id}-${Date.now()}`,
-              date: reversalDate,
-              description: `Reversal of old opening balance for customer ${id}`,
-            })
-            .select('id')
-            .single()
-
-          if (!revError && reversalEntry) {
-            // Swap debit/credit for reversal
-            const reversalLines = oldLines.map(line => ({
-              entry_id: reversalEntry.id,
-              account_id: line.account_id,
-              debit: line.credit,
-              credit: line.debit,
-              company_id: companyId,
-              source_type: 'opening_balance',
-              source_id: id,
-            }))
-            await serviceSupabase.from('journal_lines').insert(reversalLines)
-
-            // Update account balances (reverse the old effect)
-            const { arAccount, equityAccount } = await getAccounts()
-            await serviceSupabase
-              .from('accounts')
-              .update({ balance: (arAccount.balance || 0) - oldOpeningBalance })
-              .eq('id', arAccount.id)
-            await serviceSupabase
-              .from('accounts')
-              .update({ balance: (equityAccount.balance || 0) + oldOpeningBalance })
-              .eq('id', equityAccount.id)
-          }
-        }
-      }
-
-      // 3. Create new entry for the new opening balance (if non-zero)
-      if (newOpeningBalance !== 0) {
+      // 2 + 3. Cancel whatever is actually posted (even from a combined entry) and post the new amount, all or nothing
+      {
         const { arAccount, equityAccount } = await getAccounts()
-        const newEntryDate = reqDate || oldEntryDate || (await companyTodayFor(companyId))
-
-        const { data: newEntry, error: newEntryErr } = await serviceSupabase
-          .from('journal_entries')
-          .insert({
-            company_id: companyId,
-            entry_no: `JE-OP-${id}-${Date.now()}`,
-            date: newEntryDate,
-            description: `Opening balance for customer ${id}`,
-          })
-          .select('id')
-          .single()
-
-        if (newEntryErr) throw newEntryErr
-
-        const newLines = [
-          { entry_id: newEntry.id, account_id: arAccount.id, debit: Math.max(newOpeningBalance, 0), credit: Math.max(-newOpeningBalance, 0), company_id: companyId, source_type: 'opening_balance', source_id: id },
-          { entry_id: newEntry.id, account_id: equityAccount.id, debit: Math.max(-newOpeningBalance, 0), credit: Math.max(newOpeningBalance, 0), company_id: companyId, source_type: 'opening_balance', source_id: id },
-        ]
-        const { error: linesErr } = await serviceSupabase.from('journal_lines').insert(newLines)
-        if (linesErr) throw linesErr
-
-        // Update account balances
-        await serviceSupabase
-          .from('accounts')
-          .update({ balance: (arAccount.balance || 0) + newOpeningBalance })
-          .eq('id', arAccount.id)
-        await serviceSupabase
-          .from('accounts')
-          .update({ balance: (equityAccount.balance || 0) - newOpeningBalance })
-          .eq('id', equityAccount.id)
+        const oldDate = oldEntryDate || reqDate || (await companyTodayFor(companyId))
+        await repostOpening(serviceSupabase, {
+          companyId, partyId: id,
+          readSourceTypes: ['opening_balance', 'customer_opening'],
+          writeSourceType: 'opening_balance',
+          controlAccountId: arAccount.id, equityAccountId: equityAccount!.id,
+          newNet: Number(newOpeningBalance), newDate: reqDate || oldDate, oldDate,
+          newEntry: { prefix: 'JE-OP', description: `Opening balance for customer ${id}` },
+          reversal: { prefix: 'JE-REV', description: `Reversal of old opening balance for customer ${id}` },
+        })
       }
 
       // 4. Move the stored balance by the CHANGE in the opening amount only (invoices and receipts already posted stay in it)
@@ -459,7 +390,11 @@ export async function PUT(request: NextRequest) {
 
     } catch (err) {
       console.error('Error handling opening balance change:', err)
-      return NextResponse.json({ error: 'Failed to update opening balance journal entry' }, { status: 500 })
+      // put the old opening figures back, so saving again retries the posting
+      await supabase.from('customers')
+        .update({ opening_balance: oldCustomer.opening_balance, opening_date: oldCustomer.opening_date })
+        .eq('id', id)
+      return NextResponse.json({ error: 'The opening balance could not be posted, so it was not changed. Please try saving again.' }, { status: 500 })
     }
   }
 
