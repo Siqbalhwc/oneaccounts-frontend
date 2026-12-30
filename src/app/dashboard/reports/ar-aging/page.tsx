@@ -4,6 +4,7 @@ import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { netOffsets } from "@/lib/agingNet"
+import { partyPick } from "@/lib/partyPick"
 import { useAgingTagFilter, AgingTagFilters } from "@/components/AgingTagFilters"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -147,6 +148,8 @@ export default function ARAgingPage() {
   const [ageBasis, setAgeBasis] = usePersistedState<"invoice" | "due">("ageBasis", "invoice")
   const [customers, setCustomers] = useState<any[]>([])
   const [selectedCustomerIds, setSelectedCustomerIds] = usePersistedState<number[]>("selectedCustomerIds", [])
+  const [excludedCustomerIds, setExcludedCustomerIds] = usePersistedState<number[]>("excludedCustomerIds", [])
+  const pick = partyPick(selectedCustomerIds, excludedCustomerIds, customers.map((p) => Number(p.id)))
   const [customerSearch, setCustomerSearch] = useState("")
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false)
   const customerDropdownRef = useRef<HTMLDivElement>(null)
@@ -184,6 +187,7 @@ export default function ARAgingPage() {
     setLoadError("")
     setOffsetNet(false)
 
+    let stale = false // a newer choice was made while this one was loading
     supabase
       // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
       .rpc("get_ar_aging_asof_fc", { p_company_id: companyId, p_as_of_date: asOfDate })
@@ -195,6 +199,7 @@ export default function ARAgingPage() {
           invoices = again.data
           error = again.error
         }
+        if (stale) return
         if (error) {
           console.error("AR Aging RPC error:", error)
           setGroups([])
@@ -210,10 +215,8 @@ export default function ARAgingPage() {
         }
 
         let filteredInvoices: ARInvoice[] = invoices
-        if (selectedCustomerIds.length > 0) {
-          filteredInvoices = invoices.filter((inv: ARInvoice) =>
-            selectedCustomerIds.includes(inv.customer_id)
-          )
+        if (selectedCustomerIds.length > 0 || excludedCustomerIds.length > 0) {
+          filteredInvoices = invoices.filter((inv: ARInvoice) => pick.isOn(inv.customer_id))
         }
 
         // Customer/Vendor Offset: apply to the oldest documents first, show only what is still open
@@ -291,7 +294,8 @@ export default function ARAgingPage() {
         setGroups(groupList)
         setLoading(false)
       })
-  }, [companyId, asOfDate, ageBasis, selectedCustomerIds, reloadKey])
+    return () => { stale = true }
+  }, [companyId, asOfDate, ageBasis, selectedCustomerIds, excludedCustomerIds, reloadKey])
 
   // Location / Activity filter (from the default saved on each record). Screen, totals, PDF and Excel all use this list.
   const tags = useAgingTagFilter("customers")
@@ -328,9 +332,12 @@ export default function ARAgingPage() {
 
   // Customer filter
   function toggleCustomerSelection(id: number) {
-    setSelectedCustomerIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]))
+    const next = pick.toggle(id)
+    setSelectedCustomerIds(next.selected)
+    setExcludedCustomerIds(next.excluded)
   }
-  function clearCustomerFilter() { setSelectedCustomerIds([]) }
+  function clearCustomerFilter() { setSelectedCustomerIds([]); setExcludedCustomerIds([]) } // = select all
+  function deselectAllCustomers() { setSelectedCustomerIds(pick.noneIds); setExcludedCustomerIds([]) }
   const filteredCustomerOptions = customers.filter((c) =>
     c.name.toLowerCase().includes(customerSearch.toLowerCase())
   )
@@ -339,8 +346,7 @@ export default function ARAgingPage() {
   // EXCEL-EXPORT: sheet 1 one row per party, sheet 2 every open document (same figures as the screen and PDF)
   const exportExcel = () => {
     if (groups.length === 0) return alert("No data to export")
-    const sel = selectedCustomerIds
-    const filterLabel = (sel.length === 0 ? "All Customers" : sel.length === 1 ? (customers.find((x: any) => x.id === sel[0])?.name || "Selected") : `${sel.length} Customers`)
+    const filterLabel = pick.label("Customer", "Customers", (id) => customers.find((x: any) => Number(x.id) === id)?.name)
       + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date") + tags.label
     exportAgingExcel({
       kind: "AR", asOfDate, filterLabel,
@@ -363,10 +369,7 @@ export default function ARAgingPage() {
   const exportPDF = async () => {
     if (groups.length === 0) return alert("No data to export")
     const contact = await fetchCompanyContact(supabase, companyId)
-    const filterLabel =
-      selectedCustomerIds.length === 0 ? "All Customers"
-      : selectedCustomerIds.length === 1 ? (customers.find((c) => c.id === selectedCustomerIds[0])?.name || "Selected Customer")
-      : `${selectedCustomerIds.length} Customers`
+    const filterLabel = pick.label("Customer", "Customers", (id) => customers.find((x: any) => Number(x.id) === id)?.name)
     const doc = await generateAgingPDF({
       kind: "AR",
       companyName: companyName || "OneAccounts",
@@ -491,7 +494,7 @@ export default function ARAgingPage() {
   onClick={() => setShowCustomerDropdown(!showCustomerDropdown)}
   style={{ minWidth: 280 }}
 >
-            <span>{selectedCustomerIds.length === 0 ? "All Customers" : `${selectedCustomerIds.length} selected`}</span>
+            <span>{pick.button("Customers")}</span>
             <X size={14} color="var(--text-muted)" onClick={(e) => { e.stopPropagation(); clearCustomerFilter(); }} />
           </button>
           {showCustomerDropdown && (
@@ -510,13 +513,14 @@ export default function ARAgingPage() {
                   autoFocus
                 />
               </div>
-              <button
-                onClick={clearCustomerFilter}
-                style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", cursor: "pointer", border: "none", background: "transparent", color: selectedCustomerIds.length === 0 ? "var(--text)" : "var(--text-muted)", fontSize: 13 }}
-              >
-                <span style={{ fontWeight: selectedCustomerIds.length === 0 ? 600 : 400 }}>All customers</span>
-                {selectedCustomerIds.length === 0 && <Check size={14} color="var(--primary)" />}
-              </button>
+              <div style={{ display: "flex", gap: 8, padding: "8px 12px", borderBottom: "1px solid var(--border)" }}>
+                <button type="button" className="ar-btn" style={{ flex: 1, justifyContent: "center", padding: "8px 6px" }} onClick={clearCustomerFilter}>
+                  <Check size={14} /> Select all
+                </button>
+                <button type="button" className="ar-btn" style={{ flex: 1, justifyContent: "center", padding: "8px 6px" }} onClick={deselectAllCustomers}>
+                  <X size={14} /> Deselect all
+                </button>
+              </div>
               {filteredCustomerOptions.map(c => (
                 <button
                   key={c.id}
@@ -524,7 +528,7 @@ export default function ARAgingPage() {
                   style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", cursor: "pointer", border: "none", background: "transparent", color: "var(--text)", fontSize: 13 }}
                 >
                   <span>{c.name}</span>
-                  {selectedCustomerIds.includes(c.id) && <Check size={14} color="var(--primary)" />}
+                  {pick.isOn(c.id) && <Check size={14} color="var(--primary)" />}
                 </button>
               ))}
             </div>
@@ -598,7 +602,7 @@ export default function ARAgingPage() {
           </div>
         )}
         {!loading && tags.error && <div role="alert" style={{ padding: 16, color: "var(--danger)", fontSize: 13 }}>The Location / Activity filter could not be applied: {tags.error}</div>}
-        {!loading && !tags.pending && !tags.error && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding invoices found.</div>}
+        {!loading && !tags.pending && !tags.error && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>{pick.none ? "No customer selected." : "No outstanding invoices found."}</div>}
 
         {!loading && groups.map(g => {
           const isOpen = expanded.has(g.customerId)

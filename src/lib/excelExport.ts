@@ -210,7 +210,7 @@ export function exportAgingExcel(o: {
   const anyFc = o.groups.some(g => !!g.fcLabel || g.rows.some(r => !!r.fcLabel))
   const fcCol: XCol[] = anyFc ? [{ key: "fcLabel", label: "Foreign balance" }] : []
   const detail = o.groups.flatMap(g => g.rows.map(r => ({ ...r, party: g.name })))
-  const num = (row: any, k: string) => (k === "name" || k === "party" || k === "docNo" || k === "docDate" || k === "fcLabel") ? (row[k] ?? "") : Number(row[k] || 0)
+  const num = (row: any, k: string) => (row.isHead && k !== "name") ? "" : (k === "name" || k === "party" || k === "docNo" || k === "docDate" || k === "fcLabel") ? (row[k] ?? "") : Number(row[k] || 0)
   downloadExcel({
     fileBase: (o.kind === "AR" ? "AR_Aging_" : "AP_Aging_") + o.asOfDate,
     title: o.kind === "AR" ? "Accounts Receivable Aging" : "Accounts Payable Aging",
@@ -218,9 +218,14 @@ export function exportAgingExcel(o: {
     sheets: [
       // FOLD-EXPORT: customers / vendors unfolded on screen show their documents here too; folded ones open with +
       { name: "Aging", value: num, cols: [{ key: "name", label: party + " / Document" }, { key: "docDate", label: "Date", kind: "date" }, ...buckets, ...fcCol],
-        rows: o.groups.flatMap(g => [{ ...g, docDate: "" }, ...g.rows.map(r => ({ ...r, name: "    " + r.docNo, isDoc: true, open: g.open }))]),
-        level: (r) => (r.isDoc ? 1 : 0), hidden: (r) => !!r.isDoc && !r.open, totalAbove: true,
-        countInTotal: (r) => !r.isDoc },
+        // name line, its documents, then its total underneath. A folded party shows only the total line.
+        rows: o.groups.flatMap((g): any[] => [
+          { name: g.name, isHead: true, isDoc: true, open: g.open },
+          ...g.rows.map(r => ({ ...r, name: "    " + r.docNo, isDoc: true, open: g.open })),
+          { ...g, name: "Total " + g.name, docDate: "" },
+        ]),
+        level: (r) => (r.isDoc ? 1 : 0), hidden: (r) => !!r.isDoc && !r.open, totalAbove: false,
+        totalsLabel: "Grand Total", countInTotal: (r) => !r.isDoc },
       { name: "Documents", rows: detail, value: num,
         cols: [{ key: "party", label: party }, { key: "docNo", label: "Document #" }, { key: "docDate", label: "Date", kind: "date" }, ...buckets, ...fcCol] },
     ],

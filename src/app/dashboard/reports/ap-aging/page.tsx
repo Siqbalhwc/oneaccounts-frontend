@@ -4,6 +4,7 @@ import { showDate } from "@/lib/dates"
 import { useState, useEffect, useRef, useMemo } from "react"
 import { useCompanyTime } from "@/hooks/useCompanyTime"
 import { netOffsets } from "@/lib/agingNet"
+import { partyPick } from "@/lib/partyPick"
 import { useAgingTagFilter, AgingTagFilters } from "@/components/AgingTagFilters"
 import { usePersistedState } from "@/hooks/useReportFilters"
 import BackButton from "@/components/BackButton"
@@ -148,6 +149,8 @@ export default function APAgingPage() {
   const [ageBasis, setAgeBasis] = usePersistedState<"invoice" | "due">("ageBasis", "invoice")
   const [suppliers, setSuppliers] = useState<any[]>([])
   const [selectedSupplierIds, setSelectedSupplierIds] = usePersistedState<number[]>("selectedSupplierIds", [])
+  const [excludedSupplierIds, setExcludedSupplierIds] = usePersistedState<number[]>("excludedSupplierIds", [])
+  const pick = partyPick(selectedSupplierIds, excludedSupplierIds, suppliers.map((p) => Number(p.id)))
   const [supplierSearch, setSupplierSearch] = useState("")
   const [showSupplierDropdown, setShowSupplierDropdown] = useState(false)
   const supplierDropdownRef = useRef<HTMLDivElement>(null)
@@ -185,6 +188,8 @@ export default function APAgingPage() {
     setLoadError("")
     setOffsetNet(false)
 
+    let stale = false // a newer choice was made while this one was loading
+
     supabase
       // Multi-Currency: the _fc version adds foreign (USD...) columns; if it is not installed yet the PKR function is used
       .rpc("get_ap_aging_asof_fc", { p_company_id: companyId, p_as_of_date: asOfDate })
@@ -196,6 +201,7 @@ export default function APAgingPage() {
           invoices = again.data
           error = again.error
         }
+        if (stale) return
         if (error) {
           console.error("AP Aging RPC error:", error)
           setGroups([])
@@ -211,10 +217,8 @@ export default function APAgingPage() {
         }
 
         let filteredInvoices: APInvoice[] = invoices
-        if (selectedSupplierIds.length > 0) {
-          filteredInvoices = invoices.filter((inv: APInvoice) =>
-            selectedSupplierIds.includes(inv.supplier_id)
-          )
+        if (selectedSupplierIds.length > 0 || excludedSupplierIds.length > 0) {
+          filteredInvoices = invoices.filter((inv: APInvoice) => pick.isOn(inv.supplier_id))
         }
 
         // Customer/Vendor Offset: apply to the oldest documents first, show only what is still open
@@ -296,7 +300,8 @@ export default function APAgingPage() {
         setGroups(groupList)
         setLoading(false)
       })
-  }, [companyId, asOfDate, ageBasis, selectedSupplierIds, reloadKey])
+    return () => { stale = true }
+  }, [companyId, asOfDate, ageBasis, selectedSupplierIds, excludedSupplierIds, reloadKey])
 
   // Location / Activity filter (from the default saved on each record). Screen, totals, PDF and Excel all use this list.
   const tags = useAgingTagFilter("suppliers")
@@ -333,9 +338,12 @@ export default function APAgingPage() {
 
   // Supplier filter
   function toggleSupplierSelection(id: number) {
-    setSelectedSupplierIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]))
+    const next = pick.toggle(id)
+    setSelectedSupplierIds(next.selected)
+    setExcludedSupplierIds(next.excluded)
   }
-  function clearSupplierFilter() { setSelectedSupplierIds([]) }
+  function clearSupplierFilter() { setSelectedSupplierIds([]); setExcludedSupplierIds([]) } // = select all
+  function deselectAllSuppliers() { setSelectedSupplierIds(pick.noneIds); setExcludedSupplierIds([]) }
   const filteredSupplierOptions = suppliers.filter((s) =>
     s.name.toLowerCase().includes(supplierSearch.toLowerCase())
   )
@@ -344,8 +352,7 @@ export default function APAgingPage() {
   // EXCEL-EXPORT: sheet 1 one row per party, sheet 2 every open document (same figures as the screen and PDF)
   const exportExcel = () => {
     if (groups.length === 0) return alert("No data to export")
-    const sel = selectedSupplierIds
-    const filterLabel = (sel.length === 0 ? "All Suppliers" : sel.length === 1 ? (suppliers.find((x: any) => x.id === sel[0])?.name || "Selected") : `${sel.length} Suppliers`)
+    const filterLabel = pick.label("Supplier", "Suppliers", (id) => suppliers.find((x: any) => Number(x.id) === id)?.name)
       + " | Age from: " + (ageBasis === "invoice" ? "Invoice date" : "Due date") + tags.label
     exportAgingExcel({
       kind: "AP", asOfDate, filterLabel,
@@ -368,10 +375,7 @@ export default function APAgingPage() {
   const exportPDF = async () => {
     if (groups.length === 0) return alert("No data to export")
     const contact = await fetchCompanyContact(supabase, companyId)
-    const filterLabel =
-      selectedSupplierIds.length === 0 ? "All Suppliers"
-      : selectedSupplierIds.length === 1 ? (suppliers.find((s) => s.id === selectedSupplierIds[0])?.name || "Selected Supplier")
-      : `${selectedSupplierIds.length} Suppliers`
+    const filterLabel = pick.label("Supplier", "Suppliers", (id) => suppliers.find((x: any) => Number(x.id) === id)?.name)
     const doc = await generateAgingPDF({
       kind: "AP",
       companyName: companyName || "OneAccounts",
@@ -496,7 +500,7 @@ export default function APAgingPage() {
             onClick={() => setShowSupplierDropdown(!showSupplierDropdown)}
             style={{ minWidth: 280 }}
           >
-            <span>{selectedSupplierIds.length === 0 ? "All Suppliers" : `${selectedSupplierIds.length} selected`}</span>
+            <span>{pick.button("Suppliers")}</span>
             <X size={14} color="var(--text-muted)" onClick={(e) => { e.stopPropagation(); clearSupplierFilter(); }} />
           </button>
           {showSupplierDropdown && (
@@ -527,13 +531,14 @@ export default function APAgingPage() {
                   </button>
                 )}
               </div>
-              <button
-                onClick={clearSupplierFilter}
-                style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", cursor: "pointer", border: "none", background: "transparent", color: selectedSupplierIds.length === 0 ? "var(--text)" : "var(--text-muted)", fontSize: 13 }}
-              >
-                <span style={{ fontWeight: selectedSupplierIds.length === 0 ? 600 : 400 }}>All suppliers</span>
-                {selectedSupplierIds.length === 0 && <Check size={14} color="var(--primary)" />}
-              </button>
+              <div style={{ display: "flex", gap: 8, padding: "8px 12px", borderBottom: "1px solid var(--border)" }}>
+                <button type="button" className="ap-btn" style={{ flex: 1, justifyContent: "center", padding: "8px 6px" }} onClick={clearSupplierFilter}>
+                  <Check size={14} /> Select all
+                </button>
+                <button type="button" className="ap-btn" style={{ flex: 1, justifyContent: "center", padding: "8px 6px" }} onClick={deselectAllSuppliers}>
+                  <X size={14} /> Deselect all
+                </button>
+              </div>
               {filteredSupplierOptions.map(s => (
                 <button
                   key={s.id}
@@ -541,7 +546,7 @@ export default function APAgingPage() {
                   style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", cursor: "pointer", border: "none", background: "transparent", color: "var(--text)", fontSize: 13 }}
                 >
                   <span>{s.name}</span>
-                  {selectedSupplierIds.includes(s.id) && <Check size={14} color="var(--primary)" />}
+                  {pick.isOn(s.id) && <Check size={14} color="var(--primary)" />}
                 </button>
               ))}
             </div>
@@ -615,7 +620,7 @@ export default function APAgingPage() {
           </div>
         )}
         {!loading && tags.error && <div role="alert" style={{ padding: 16, color: "var(--danger)", fontSize: 13 }}>The Location / Activity filter could not be applied: {tags.error}</div>}
-        {!loading && !tags.pending && !tags.error && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>No outstanding payables found.</div>}
+        {!loading && !tags.pending && !tags.error && groups.length === 0 && !loadError && <div style={{ padding: 40, textAlign: "center", color: "var(--text-muted)" }}>{pick.none ? "No supplier selected." : "No outstanding payables found."}</div>}
 
         {!loading && groups.map(g => {
           const isOpen = expanded.has(g.supplierId)

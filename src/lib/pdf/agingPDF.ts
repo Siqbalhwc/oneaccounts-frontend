@@ -5,7 +5,7 @@ import { enableUnicodeText } from "./unicodeText"
 import autoTable from "jspdf-autotable"
 import { fmtMoney } from "../money"
 import {
-  NAVY, DARK, WHITE, BORDER, ROW_ALT, ML, MR,
+  NAVY, DARK, WHITE, BORDER, ROW_ALT,
   drawReportHeader, addFooterAndPageNumbers, CompanyHeaderInfo,
 } from "./reportCommon"
 
@@ -41,10 +41,12 @@ export interface AgingPDFData extends CompanyHeaderInfo {
   totals: { current: number; days1to30: number; days31to60: number; days61to90: number; over90: number; total: number }
 }
 
+const SIDE = 6 // left / right margin in mm (A4 portrait, so 198 mm is left for the table)
+
 const f = (n: number) => (n ? fmtMoney(n) : "\u2013")
 
 export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" })
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
   enableUnicodeText(doc)
   const isAR = data.kind === "AR"
 
@@ -55,7 +57,8 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
     [
       `${isAR ? "Customer" : "Supplier"}: ${data.filterLabel}`,
       `As of: ${data.asOfDate}`,
-    ]
+    ],
+    { margin: SIDE, titleSize: 17 }
   )
 
   const headers = [
@@ -74,7 +77,7 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
   const types: ("group" | "doc" | "sub" | "grand")[] = []
 
   data.groups.forEach(g => {
-    body.push([g.name, "", "", "", "", "", "", "", ""]); types.push("group")
+    body.push([{ content: g.name, colSpan: 9 }]); types.push("group")
     g.rows.forEach(r => {
       body.push(["", r.docNo, r.docDate, f(r.current), f(r.days1to30), f(r.days31to60), f(r.days61to90), f(r.over90), f(r.total) + (r.fcLabel ? "\n" + r.fcLabel : "")])
       types.push("doc")
@@ -87,29 +90,29 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
 
   autoTable(doc, {
     startY,
-    margin: { top: 14, left: ML, right: MR, bottom: 18 },
+    margin: { top: 14, left: SIDE, right: SIDE, bottom: 18 },
     head: [headers],
     body,
     styles: {
-      fontSize: 7.5,
-      cellPadding: { top: 2, bottom: 2, left: 2, right: 2 },
+      fontSize: 7,
+      cellPadding: { top: 1.8, bottom: 1.8, left: 1.2, right: 1.2 },
       textColor: DARK,
       lineColor: BORDER,
       lineWidth: 0.2,
       overflow: "linebreak",
     },
-    headStyles: { fillColor: NAVY, textColor: WHITE, fontStyle: "bold", fontSize: 8 },
+    headStyles: { fillColor: NAVY, textColor: WHITE, fontStyle: "bold", fontSize: 7.5 },
     alternateRowStyles: { fillColor: ROW_ALT },
     columnStyles: {
       0: { halign: "left" },
-      1: { halign: "left", cellWidth: 36 },
-      2: { halign: "left", cellWidth: 26 },
-      3: { halign: "right", cellWidth: 28 },
-      4: { halign: "right", cellWidth: 28 },
-      5: { halign: "right", cellWidth: 28 },
-      6: { halign: "right", cellWidth: 28 },
-      7: { halign: "right", cellWidth: 28 },
-      8: { halign: "right", cellWidth: 32, fontStyle: "bold" },
+      1: { halign: "left", cellWidth: 25 },
+      2: { halign: "left", cellWidth: 17 },
+      3: { halign: "right", cellWidth: 21.5 },
+      4: { halign: "right", cellWidth: 21.5 },
+      5: { halign: "right", cellWidth: 21.5 },
+      6: { halign: "right", cellWidth: 21.5 },
+      7: { halign: "right", cellWidth: 21.5 },
+      8: { halign: "right", cellWidth: 28, fontStyle: "bold" },
     },
     didParseCell: (h: any) => {
       if (h.section === "head" && h.column.index >= 3) h.cell.styles.halign = "center"
@@ -129,6 +132,6 @@ export async function generateAgingPDF(data: AgingPDFData): Promise<jsPDF> {
     },
   })
 
-  addFooterAndPageNumbers(doc, data.companyName, data.companyTagline)
+  addFooterAndPageNumbers(doc, data.companyName, data.companyTagline, SIDE)
   return doc
 }
