@@ -252,13 +252,23 @@ export default function NewReceiptPage() {
     }
 
     const fetchInvoicesWithPaid = async () => {
+      // RECEIPT-EDIT-PAID-FIX: when editing, keep the invoices this receipt already paid visible
+      let ownIds: number[] = []
+      if (editId) {
+        const { data: own } = await supabase
+          .from("receipt_allocations")
+          .select("invoice_id")
+          .eq("receipt_id", parseInt(editId))
+        ownIds = (own || []).map((a: any) => a.invoice_id).filter(Boolean)
+      }
+
       const { data: invs } = await supabase
         .from("invoices")
         .select("id, invoice_no, date, due_date, total, paid, status, currency_code, total_fc, paid_fc, exchange_rate")
         .eq("company_id", companyId)
         .eq("party_id", customerId)
         .eq("type", "sale")
-        .in("status", ["Unpaid", "Partial"])
+        .or(ownIds.length > 0 ? `status.in.(Unpaid,Partial),id.in.(${ownIds.join(",")})` : "status.in.(Unpaid,Partial)")
         .neq("status", "Returned")
         .order("date")
 
