@@ -329,9 +329,23 @@ export default function LoginPage() {
           .oa-spinner{animation-duration:2s}
           .oa-seg,.oa-btn{transition:none}
         }
+      
+/* product colour and motion: appearance only */
+.oa-page .oa-right,.oa-page .oa-example{border-left-color:var(--acc)}
+.oa-page .oa-btn{background:var(--acc)}
+.oa-page .oa-btn:hover:not(:disabled){background:var(--acc);filter:brightness(.88)}
+.oa-page .oa-ex-row,.oa-page .oa-ex-result{animation:oa-in .5s ease-out backwards}
+.oa-page .oa-ex-row:nth-of-type(even){animation-delay:.25s}
+.oa-page .oa-ex-result{animation-delay:.6s;color:var(--acc)}
+@keyframes oa-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.oa-page .oa-ex-row,.oa-page .oa-ex-result{animation:none}}
+.oa-page{--acc:#0B0A5C}
+.oa-page[data-s="ngo"]{--acc:#0F7B5F}
+.oa-page[data-s="property"]{--acc:#96590A}
+.oa-page[data-s="trading"]{--acc:#2456D6}
       `}</style>
 
-      <main className="oa-page oa-bg">
+      <main className="oa-page oa-bg" data-s={activeSegment}>
         {/* ══ LEFT: brand and sector panel ══ */}
         <section className="oa-left" aria-label="About OneAccounts">
           <div className="oa-brand">
@@ -369,7 +383,7 @@ export default function LoginPage() {
 
           <p className="oa-outcome" aria-live="polite">{OUTCOME_LINE[activeSegment]}</p>
 
-          <div className="oa-example">
+          <div className="oa-example" key={activeSegment}>
             <div className="oa-ex-kick">Follow one entry through the books</div>
             <div className="oa-ex-title">{ex.entry}</div>
             {ex.rows.map(([label, value]) => (
