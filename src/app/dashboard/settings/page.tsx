@@ -53,6 +53,15 @@ export default function SettingsHubPage() {
           color: "var(--warning)",
         }]
       : []),
+    ...(hasFeature("fbr_einvoicing")
+      ? [{
+          title: "FBR e-Invoicing",
+          desc: "Details FBR asks for: province, HS codes, buyer registration and token",
+          icon: <ShieldCheck size={22} />,
+          href: "/dashboard/settings/fbr",
+          color: "var(--success)",
+        }]
+      : []),
     ...(hasFeature("tax_management")
       ? [
           {

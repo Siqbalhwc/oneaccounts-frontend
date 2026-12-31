@@ -31,6 +31,7 @@ const FEATURE_CODES = [
   "manual_invoice_no",
   "sales_orders",
   "sales_officers",
+  "fbr_einvoicing",
 ]
 
 interface PlanContextType {

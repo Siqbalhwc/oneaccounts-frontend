@@ -18,9 +18,10 @@ const FEATURE_CODES = [
   "invoice_automation","profit_allocation","inventory","investors",
   "balance_sheet","whatsapp_invoice","payment_reminders",
   "csv_import_export","email_reports","purchase_orders","tax_management",
-  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no","sales_orders","sales_officers","hide_balance_box",
+  "payroll","material_management","thermal_slip","secure_share_links","recurring_billing","analytic_tags","group_portal","role_access","multi_currency","portal","hide_invoice_logo","show_ntn_strn","manual_invoice_no","sales_orders","sales_officers","hide_balance_box","fbr_einvoicing",
 ]
 const FEATURE_LABELS: Record<string, string> = {
+  fbr_einvoicing: "FBR e-Invoicing (Pakistan; sales tax registered companies)",
   asset_management: "Fixed Asset Management",   // ← added
   invoice_automation:"Invoice Automation", profit_allocation:"Profit Allocation",
   inventory:"Inventory", investors:"Investors", balance_sheet:"Balance Sheet",
