@@ -37,7 +37,7 @@ export default function NewCompanyPage() {
 
   const [companyName, setCompanyName] = useState("")
   const [selectedPlan, setSelectedPlan] = useState("basic")
-  const [paymentMethod, setPaymentMethod] = useState<"jazzcash" | "bank">("jazzcash")
+  const [paymentMethod, setPaymentMethod] = useState<"jazzcash" | "bank">("bank") /* JAZZCASH-OFF */
   const [loadingJazzCash, setLoadingJazzCash] = useState(false)
   const [errorMsg, setErrorMsg] = useState("")
 
@@ -198,21 +198,6 @@ export default function NewCompanyPage() {
 
         <label style={{ fontSize: 13, fontWeight: 600, display: "block", marginBottom: 6 }}>Payment Method</label>
         <div className="payment-group" style={{ marginBottom: 16 }}>
-          <button
-            className="btn-payment"
-            onClick={() => setPaymentMethod("jazzcash")}
-            style={{
-              padding: "8px 0",
-              borderRadius: 8,
-              border: paymentMethod === "jazzcash" ? "2px solid #1D4ED8" : "1px solid #E2E8F0",
-              background: paymentMethod === "jazzcash" ? "#EEF2FF" : "white",
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            💳 JazzCash
-          </button>
           <button
             className="btn-payment"
             onClick={() => setPaymentMethod("bank")}
