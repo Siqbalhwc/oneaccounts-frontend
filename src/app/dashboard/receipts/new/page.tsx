@@ -254,12 +254,14 @@ export default function NewReceiptPage() {
     const fetchInvoicesWithPaid = async () => {
       // RECEIPT-EDIT-PAID-FIX: when editing, keep the invoices this receipt already paid visible
       let ownIds: number[] = []
+      const ownPaid: Record<number, number> = {} // OFFSET-PAID: what this receipt itself settled
       if (editId) {
         const { data: own } = await supabase
           .from("receipt_allocations")
-          .select("invoice_id")
+          .select("invoice_id, amount")
           .eq("receipt_id", parseInt(editId))
         ownIds = (own || []).map((a: any) => a.invoice_id).filter(Boolean)
+        ;(own || []).forEach((a: any) => { ownPaid[a.invoice_id] = (ownPaid[a.invoice_id] || 0) + Number(a.amount || 0) })
       }
 
       const { data: invs } = await supabase
@@ -310,7 +312,7 @@ export default function NewReceiptPage() {
             pkr_paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0),
           }
         }
-        return { ...inv, paid: editId ? (paidMap[inv.id] || 0) : Math.max(inv.paid || 0, paidMap[inv.id] || 0) }
+        return { ...inv, paid: editId ? Math.max(0, Number(inv.paid || 0) - (ownPaid[inv.id] || 0)) : Math.max(inv.paid || 0, paidMap[inv.id] || 0) }
       })
       const stillDue = enriched.filter(inv => inv.total - inv.paid > 0.001)
 
