@@ -15,6 +15,7 @@ import {
   type BillingPeriod, type Currency, type Pack,
 } from "@/lib/featureCatalog"
 import { UPGRADE_CSS } from "@/lib/upgradeStyles"
+import MyPayments from "@/components/MyPayments" // BILLING-1
 
 const ICONS: Record<string, LucideIcon> = {
   payroll: Users, whatsapp_invoice: MessageCircle, asset_management: Building2,
@@ -216,6 +217,7 @@ export default function UpgradePage() {
       </div>
 
       {banner}
+      <MyPayments />
 
       <div className="oup-now">
         <span><b>{planName}</b> <span className="m">{statusText}</span></span>

@@ -718,6 +718,7 @@ export default function SuperAdminPage() {
 
       <div className="sa-section">
         <div className="sa-section-title" style={{ fontSize: 14, fontWeight: 700, marginBottom: 10 }}>📬 Payment Notifications ({payments.length})</div>
+        <a href="/admin/payments" /* BILLING-1 */ style={{ display: "inline-block", marginBottom: 10, padding: "9px 16px", borderRadius: 8, background: "var(--primary, #0d9488)", color: "#fff", fontWeight: 700, fontSize: 13, textDecoration: "none" }}>Review and approve payments</a>
         {payments.length === 0 ? (
           <div style={{ background: "var(--card)", borderRadius: 8, padding: 16, textAlign: "center", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
             No payment notifications yet.

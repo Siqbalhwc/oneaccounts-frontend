@@ -110,6 +110,7 @@ export async function POST(request: Request) {
       amount,
       plan_code: planType,
       period: `${start} to ${end}`,
+      status: 'approved', // BILLING-1
       topups: topups || [],
     })
 
