@@ -84,7 +84,8 @@ export default function InvoicesPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role } = useRole()
-  const { hasFeature } = usePlan()
+  const { hasFeature, businessType } = usePlan()
+  const itemReturns = hasFeature("sales_orders") || businessType === "trading"   // same rule as the invoice page
   const canView = role === "admin" || role === "accountant"
   const canEdit = role === "admin" || role === "accountant"
 
@@ -306,9 +307,9 @@ export default function InvoicesPage() {
                               key: "return",
                               label: "Return invoice",
                               color: "#EF4444",
-                              hidden: !(canEdit && inv.status !== "Returned"),
+                              hidden: !(canEdit && inv.status !== "Returned" && !isForeignDoc(inv)),
                               icon: <Undo2 size={14} />,
-                              onClick: () => setReturnInvoice(inv),
+                              onClick: () => (itemReturns ? router.push(`/dashboard/sales-returns/create?invoice=${inv.id}`) : setReturnInvoice(inv)),
                             },
                             {
                               key: "reminder",

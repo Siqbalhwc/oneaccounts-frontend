@@ -113,6 +113,7 @@ interface BuildConfig {
   title: string
   meta: [string, string][]               // small label / value pairs under the title
   partyLabel: string
+  partyCodeLabel?: string                // "Customer code" unless told otherwise
   party: SalesDocParty
   extraParty?: [string, string][]        // lines such as "Against invoice"
   badge?: { text: string; color: RGB }
@@ -187,7 +188,7 @@ async function build(cfg: BuildConfig): Promise<jsPDF> {
   Y += 5
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(...MUTED)
   const pl = (t?: string) => { const s = (t ?? "").trim(); if (s) { doc.text(s, ML, Y); Y += 4.5 } }
-  if (cfg.party.code) pl("Customer code: " + cfg.party.code)
+  if (cfg.party.code) pl((cfg.partyCodeLabel || "Customer code") + ": " + cfg.party.code)
   pl(cfg.party.phone ? "Phone: " + cfg.party.phone : "")
   if ((cfg.party.address ?? "").trim()) {
     const lines = doc.splitTextToSize((cfg.party.address as string).trim(), CW * 0.55)
@@ -326,6 +327,35 @@ export async function generateSalesOrderPDF(d: SalesOrderPDFData): Promise<jsPDF
     items: d.items, amountColumnLabel: "", noPrices: true,
     summary, grandLabel: "Total Quantity", grandValue: totalQty, grandText: qtyText(totalQty),
     boxes: [], notesTitle: "NOTES", notes: (d.notes || "").trim() || "Thank you for your order.",
+    footerLeft: [d.companyName, d.companyTagline].filter(Boolean).join(" - "),
+  })
+}
+
+export interface DebitNotePDFData extends SalesDocCompany {
+  debitNoteNo: string
+  date: string
+  originalBillNo?: string | null
+  supplier: SalesDocParty
+  items: SalesDocLine[]
+  subtotal: number
+  totalTax: number
+  total: number
+  reason?: string | null
+}
+
+export async function generateDebitNotePDF(d: DebitNotePDFData): Promise<jsPDF> {
+  const summary: BuildConfig["summary"] = [{ label: "Subtotal", value: pkr(d.subtotal) }]
+  if (Number(d.totalTax) > 0) summary.push({ label: "Tax reversed", value: pkr(d.totalTax) })
+  return build({
+    company: d, title: "DEBIT NOTE",
+    meta: [["Debit Note No", d.debitNoteNo], ["Date", d.date]],
+    partyLabel: "SUPPLIER", partyCodeLabel: "Supplier code", party: d.supplier,
+    extraParty: [["Against bill", d.originalBillNo || "-"]],
+    badge: { text: "Debit issued", color: GREEN },
+    items: d.items, amountColumnLabel: `Debit (${getActiveCurrency()})`,
+    summary, grandLabel: "Total Debit", grandValue: d.total,
+    notesTitle: "REASON / NOTES",
+    notes: (d.reason || "").trim() || "Goods returned to the supplier.",
     footerLeft: [d.companyName, d.companyTagline].filter(Boolean).join(" - "),
   })
 }

@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
     let allocations: { invoice_id: number; amount: number }[] = []
     if (ids.length > 0) {
       const { data: invs, error: ie } = await portalDb.from('invoices').select('id, total, paid, date, due_date')
-        .eq('company_id', user.companyId).eq('party_id', claim.customer_id).eq('type', 'sale').is('deleted_at', null).in('id', ids)
+        .eq('company_id', user.companyId).eq('party_id', claim.customer_id).eq('type', 'sale').neq('status', 'Returned').is('deleted_at', null).in('id', ids)
       if (ie) { await release(); return bad('Could not read the invoices. Please try again.', 500) }
       const sorted = (invs || []).map((i: any) => ({ id: i.id as number, out: r2(r2(i.total) - r2(i.paid)), key: String(i.due_date || i.date || '') }))
         .filter(i => i.out > 0).sort((a, b) => a.key.localeCompare(b.key) || a.id - b.id)

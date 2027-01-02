@@ -271,7 +271,7 @@ export default function BillsPage() {
                               key: "return",
                               label: "Return bill",
                               color: "#EF4444",
-                              hidden: !(canEdit && bill.status !== "Returned"),
+                              hidden: !(canEdit && bill.status !== "Returned" && !isForeignDoc(bill)),
                               icon: <Undo2 size={14} />,
                               onClick: () => setReturnBill(bill),
                             },

@@ -40,8 +40,8 @@ export default function BillViewerClient({ id }: { id: string }) {
   )
 
   const { bill, items, company } = data
-  const balanceDue = (bill.total || 0) - (bill.paid || 0)
-  const statusColor = bill.status === "Paid" ? "#10b981" : bill.status === "Partial" ? "#f59e0b" : "#ef4444"
+  const balanceDue = bill.status === "Returned" ? 0 : (bill.total || 0) - (bill.paid || 0)
+  const statusColor = bill.status === "Returned" ? "#3b82f6" : bill.status === "Paid" ? "#10b981" : bill.status === "Partial" ? "#f59e0b" : "#ef4444"
 
   // A document marked "PKR" (or not marked) is in the company's own currency
   const base: string = company.currency || "PKR"

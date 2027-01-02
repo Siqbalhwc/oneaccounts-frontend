@@ -40,8 +40,8 @@ export default function InvoiceViewerClient({ id, apiUrl }: { id: string; apiUrl
   )
 
   const { invoice, items, company } = data
-  const balanceDue = (invoice.total || 0) - (invoice.paid || 0)
-  const statusColor = invoice.status === "Paid" ? "#10b981" : invoice.status === "Partial" ? "#f59e0b" : "#ef4444"
+  const balanceDue = invoice.status === "Returned" ? 0 : (invoice.total || 0) - (invoice.paid || 0)
+  const statusColor = invoice.status === "Returned" ? "#3b82f6" : invoice.status === "Paid" ? "#10b981" : invoice.status === "Partial" ? "#f59e0b" : "#ef4444"
 
   // A document marked "PKR" (or not marked) is in the company's own currency
   const base: string = company.currency || "PKR"

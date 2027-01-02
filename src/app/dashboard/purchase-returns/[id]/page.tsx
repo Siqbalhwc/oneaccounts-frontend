@@ -8,7 +8,10 @@ import BackButton from "@/components/BackButton"
 import { useBreadcrumbContext } from "@/contexts/BreadcrumbContext"
 import { useRouter, useParams } from "next/navigation"
 import { createBrowserClient } from "@supabase/ssr"
-import { Printer } from "lucide-react"
+import { Printer, FileText } from "lucide-react"
+import { useCompany } from "@/contexts/CompanyContext"
+import { useInvoiceOptions } from "@/lib/useInvoiceOptions"
+import { generateDebitNotePDF } from "@/lib/pdf/salesDocsPDF"
 import RecordHistory from "@/components/RecordHistory"
 import { fmtMoney, fmtRate } from "@/lib/money"
 import CurrencyTag from "@/components/CurrencyTag"
@@ -59,6 +62,9 @@ export default function PurchaseReturnDetailPage() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
+
+  const { companyName, companyTagline, logoUrl } = useCompany()
+  const invOpts = useInvoiceOptions()
 
   const [ret, setRet] = useState<PurchaseReturn | null>(null)
   const { setCurrentLabel } = useBreadcrumbContext()
@@ -167,6 +173,34 @@ export default function PurchaseReturnDetailPage() {
   const totalDebit = journalLines.reduce((s, l) => s + l.debit, 0)
   const totalCredit = journalLines.reduce((s, l) => s + l.credit, 0)
 
+  const handleDebitNotePDF = async () => {
+    try {
+      const { data: sp } = await supabase.from("suppliers").select("*").eq("id", ret.party_id).maybeSingle()
+      const s: any = sp || {}
+      const lines = (ret.items || []).map((i: any) => ({
+        description: i.description || i.product_name || "",
+        qty: Number(i.qty || 0), unit_price: Number(i.unit_price || 0),
+        tax_rate: Number(i.tax_rate || 0), tax_amount: Number(i.tax_amount || 0), total: Number(i.total || 0),
+      }))
+      const totalTax = lines.reduce((t, l) => t + l.tax_amount, 0)
+      const m = String(ret.notes || "").match(/Reason:\s*([\s\S]*)$/)
+      const doc = await generateDebitNotePDF({
+        companyName: companyName || "", companyAddress: "", companyPhone: "", companyEmail: "",
+        companyTagline: companyTagline || "", logoUrl, hideLogo: invOpts.hideLogo,
+        showNtnStrn: invOpts.showNtnStrn, companyNtn: invOpts.companyNtn, companyStrn: invOpts.companyStrn,
+        debitNoteNo: ret.invoice_no, date: showDate(ret.date),
+        originalBillNo: ret.original_invoice_no || ret.reference || null,
+        supplier: { name: s.name || ret.supplier?.name || "", code: s.code, phone: s.phone, address: s.address, email: s.email, ntn: s.ntn, strn: s.strn },
+        items: lines,
+        subtotal: Number(ret.total) - totalTax, totalTax, total: Number(ret.total),
+        reason: m ? m[1] : null,
+      })
+      doc.save("DebitNote_" + String(ret.invoice_no).replace(/\//g, "-") + ".pdf")
+    } catch (e: any) {
+      window.alert(e?.message || "Could not create the debit note PDF")
+    }
+  }
+
   return (
     <div style={{ padding: 24, background: "var(--bg)", minHeight: "100vh", fontFamily: "'Inter', sans-serif", color: "var(--text)" }}>
       <style>{`
@@ -201,6 +235,7 @@ export default function PurchaseReturnDetailPage() {
           </div>
         </div>
         <div className="oa-detail-actions no-print">
+          <button className="oa-btn" onClick={handleDebitNotePDF}><FileText size={14} /> Debit Note PDF</button>
           <button className="oa-btn" onClick={() => window.print()}><Printer size={14} /> Print</button>
         </div>
       </div>
